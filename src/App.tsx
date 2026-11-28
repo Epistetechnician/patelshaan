@@ -153,6 +153,7 @@ type SocialLink = {
 
 type YouTubePlayer = {
   destroy: () => void
+  getCurrentTime?: () => number
   getPlayerState: () => number
   pauseVideo: () => void
   playVideo: () => void
@@ -184,6 +185,28 @@ declare global {
 }
 
 const landingMusicVideoId = 'oe8kgXNqLFI'
+
+type AmbientAudioSnapshot = {
+  playing: boolean
+  userMuted: boolean
+  timeSec: number
+  source: 'yt' | 'synth'
+  videoId: string
+}
+
+const ambientAudioBridge: {
+  snapshot: () => AmbientAudioSnapshot
+  duckForPortal: (totalDurationMs: number) => void
+} = {
+  snapshot: () => ({
+    playing: false,
+    userMuted: false,
+    timeSec: 0,
+    source: 'yt',
+    videoId: landingMusicVideoId,
+  }),
+  duckForPortal: () => undefined,
+}
 
 type SynthEngine = {
   ctx: AudioContext
@@ -262,6 +285,7 @@ function AmbientSoundControl() {
   const ytPlayingRef = useRef(false)
   const userMutedRef = useRef(false)
   const pendingPlayOnReadyRef = useRef(true)
+  const synthStartedAtRef = useRef<number | null>(null)
   const [playback, setPlayback] = useState<'idle' | 'loading' | 'playing' | 'paused'>('loading')
 
   const fadeSynth = useCallback((active: boolean) => {
@@ -271,6 +295,9 @@ function AmbientSoundControl() {
     if (active) {
       if (synth.ctx.state === 'suspended') {
         void synth.ctx.resume().catch(() => undefined)
+      }
+      if (synthStartedAtRef.current === null) {
+        synthStartedAtRef.current = performance.now()
       }
       synth.master.gain.cancelScheduledValues(now)
       synth.master.gain.setTargetAtTime(0.085, now, 0.45)
@@ -469,6 +496,49 @@ function AmbientSoundControl() {
       host.replaceChildren()
     }
   }, [ensureSynthPlaying, startPlayer])
+
+  useEffect(() => {
+    let duckTimeout: number | undefined
+    ambientAudioBridge.snapshot = () => {
+      const player = playerRef.current
+      let timeSec = 0
+      if (ytPlayingRef.current && player) {
+        try {
+          const t = player.getCurrentTime?.()
+          if (typeof t === 'number' && Number.isFinite(t) && t >= 0) {
+            timeSec = t
+          }
+        } catch {
+          /* ignore */
+        }
+      } else if (synthStartedAtRef.current !== null && !userMutedRef.current) {
+        timeSec = (performance.now() - synthStartedAtRef.current) / 1000
+      }
+      const playing = !userMutedRef.current && (ytPlayingRef.current || playback === 'playing')
+      return {
+        playing,
+        userMuted: userMutedRef.current,
+        timeSec,
+        source: ytPlayingRef.current ? 'yt' : 'synth',
+        videoId: landingMusicVideoId,
+      }
+    }
+    ambientAudioBridge.duckForPortal = (totalDurationMs: number) => {
+      const delay = Math.max(0, totalDurationMs - 160)
+      if (duckTimeout !== undefined) window.clearTimeout(duckTimeout)
+      duckTimeout = window.setTimeout(() => {
+        fadeSynth(false)
+        try {
+          playerRef.current?.setVolume?.(18)
+        } catch {
+          /* ignore */
+        }
+      }, delay)
+    }
+    return () => {
+      if (duckTimeout !== undefined) window.clearTimeout(duckTimeout)
+    }
+  }, [fadeSynth, playback])
 
   const toggleSound = () => {
     const player = playerRef.current
@@ -1146,6 +1216,177 @@ function readInitialLightMode(): boolean {
   }
 }
 
+function formatSyncTime(sec: number): string {
+  const s = Math.max(0, Math.floor(sec))
+  const m = Math.floor(s / 60)
+  const r = s % 60
+  return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`
+}
+
+/** High-DPI ASCII gravitational singularity portal bridging shaan4d.xyz into os.shaan4d.xyz. */
+function BlackholePortalOverlay({
+  active,
+  reducedMotion,
+  audioSyncSec,
+  audioActive,
+}: {
+  active: boolean
+  reducedMotion: boolean
+  audioSyncSec: number
+  audioActive: boolean
+}) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null)
+
+  useEffect(() => {
+    if (!active || reducedMotion) return
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
+
+    const chars = ' .·:-=+*#%@'
+    const LUT_N = 128
+    const goldLut = new Array<string>(LUT_N)
+    const steelLut = new Array<string>(LUT_N)
+    const whiteLut = new Array<string>(LUT_N)
+    for (let i = 0; i < LUT_N; i++) {
+      const a = (i / (LUT_N - 1)).toFixed(3)
+      goldLut[i] = `rgba(223,208,178,${a})`
+      steelLut[i] = `rgba(91,138,166,${a})`
+      whiteLut[i] = `rgba(245,238,220,${a})`
+    }
+
+    const cell = 13
+    let w = 0
+    let h = 0
+    let cols = 0
+    let rows = 0
+    const resize = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2)
+      w = window.innerWidth
+      h = window.innerHeight
+      canvas.width = Math.ceil(w * dpr)
+      canvas.height = Math.ceil(h * dpr)
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      cols = Math.ceil(w / cell)
+      rows = Math.ceil(h / cell)
+    }
+    resize()
+    window.addEventListener('resize', resize)
+
+    const t0 = performance.now()
+    const totalMs = 860
+    let raf = 0
+
+    const tick = (now: number) => {
+      const elapsed = (now - t0) / 1000
+      const p = Math.min(1, (now - t0) / totalMs)
+      const pull = p * p * (3 - 2 * p)
+      const collapse = p * p * p
+
+      ctx.clearRect(0, 0, w, h)
+      const cx = cols * 0.5
+      const cy = rows * 0.46
+      const cxPx = cx * cell
+      const cyPx = cy * cell
+      const maxRPx = Math.hypot(w, h) * 0.65
+
+      const bgAlpha = Math.min(1, 0.12 + pull * 0.88)
+      const horizonR = Math.max(12, maxRPx * (1 - collapse * 0.94))
+      const veil = ctx.createRadialGradient(cxPx, cyPx, horizonR * 0.14, cxPx, cyPx, Math.max(horizonR, 80))
+      veil.addColorStop(0, `rgba(20,20,20,${Math.min(1, 0.08 + collapse * 0.94).toFixed(3)})`)
+      veil.addColorStop(0.55, `rgba(20,20,20,${Math.min(1, bgAlpha * 0.82).toFixed(3)})`)
+      veil.addColorStop(1, `rgba(20,20,20,${Math.min(1, bgAlpha * 1.05).toFixed(3)})`)
+      ctx.fillStyle = veil
+      ctx.fillRect(0, 0, w, h)
+
+      const ringR = Math.max(16, Math.min(w, h) * (0.44 * (1 - pull * 0.86)))
+      const ringGlow = ctx.createRadialGradient(cxPx, cyPx, Math.max(0, ringR - 30), cxPx, cyPx, ringR + 52)
+      const ringIntensity = Math.sin(p * Math.PI) * 0.62 + (1 - collapse) * 0.18
+      ringGlow.addColorStop(0, 'rgba(223,208,178,0)')
+      ringGlow.addColorStop(0.45, `rgba(223,208,178,${(ringIntensity * 0.55).toFixed(3)})`)
+      ringGlow.addColorStop(0.72, `rgba(91,138,166,${(ringIntensity * 0.28).toFixed(3)})`)
+      ringGlow.addColorStop(1, 'rgba(20,20,20,0)')
+      ctx.fillStyle = ringGlow
+      ctx.fillRect(0, 0, w, h)
+
+      ctx.font = `600 ${cell - 1}px ui-monospace, SFMono-Regular, Menlo, monospace`
+      ctx.textBaseline = 'top'
+
+      const ringCellR = ringR / cell
+      const band = 5.5
+      const twist = 2.6 + pull * 3.2
+
+      for (let y = 0; y < rows; y++) {
+        const dy = y - cy
+        const py = y * cell
+        for (let x = 0; x < cols; x++) {
+          const dx = x - cx
+          const r = Math.hypot(dx, dy)
+          const ang = Math.atan2(dy, dx) + elapsed * twist - r * (0.085 + pull * 0.04)
+          const spiral = 0.5 + 0.5 * Math.sin(r * 0.27 + elapsed * 5.8 + Math.cos(ang * 3) * 1.45)
+          const distRing = Math.abs(r - ringCellR)
+          const onRing = distRing < band
+          const doppler = 0.5 + 0.5 * Math.cos(Math.atan2(dy, dx) + 0.65)
+          const v = onRing
+            ? Math.min(0.999, 0.52 + (1 - distRing / band) * 0.45 + spiral * 0.2)
+            : spiral * (0.28 + pull * 0.72)
+
+          const idx = Math.min(chars.length - 1, Math.floor(v * chars.length))
+          if (idx <= 0) continue
+
+          let alpha = pull * (0.2 + v * 0.76)
+          if (onRing) {
+            alpha = Math.min(1, (0.45 + pull * 0.55) * (0.55 + (1 - distRing / band) * 0.45))
+          }
+          if (p > 0.84) {
+            const settle = (p - 0.84) / 0.16
+            if (r > ringCellR + 2.5) alpha *= 1 - settle * 0.55
+          }
+          const lutIdx = Math.max(0, Math.min(LUT_N - 1, (alpha * (LUT_N - 1)) | 0))
+          if (lutIdx <= 1) continue
+
+          ctx.fillStyle =
+            onRing && v > 0.82 && doppler > 0.45
+              ? whiteLut[lutIdx]
+              : v > 0.56 || (onRing && doppler > 0.5)
+                ? goldLut[lutIdx]
+                : steelLut[lutIdx]
+          ctx.fillText(chars[idx], x * cell, py)
+        }
+      }
+
+      if (p < 1) {
+        raf = requestAnimationFrame(tick)
+      }
+    }
+
+    raf = requestAnimationFrame(tick)
+    return () => {
+      cancelAnimationFrame(raf)
+      window.removeEventListener('resize', resize)
+    }
+  }, [active, reducedMotion])
+
+  if (!active) return null
+
+  return (
+    <div
+      className={`portal-overlay${reducedMotion ? ' portal-overlay--reduced' : ''}`}
+      aria-hidden="true"
+    >
+      {!reducedMotion ? <canvas ref={canvasRef} className="portal-overlay__canvas" /> : null}
+      <div className="portal-overlay__hud">
+        <span className="portal-overlay__dot" />
+        <span>EVENT HORIZON // HANDOFF → os.shaan4d.xyz</span>
+        {audioActive ? (
+          <span className="portal-overlay__meta">AUDIO SYNC · {formatSyncTime(audioSyncSec)}</span>
+        ) : null}
+      </div>
+    </div>
+  )
+}
+
 function App() {
   const heroVideoSrc = '/ascii/hero-blackhole.mp4'
   const heroPosterSrc = '/ascii/hero-blackhole-poster.webp'
@@ -1292,24 +1533,74 @@ function App() {
 
   const activeCli = cliCommands[cliTab] ?? cliCommands[0]
   const [blackholePortal, setBlackholePortal] = useState(false)
+  const [portalReducedMotion, setPortalReducedMotion] = useState(false)
+  const [portalAudioMeta, setPortalAudioMeta] = useState<{ active: boolean; timeSec: number }>({
+    active: false,
+    timeSec: 0,
+  })
+  const portalTimerRef = useRef<number | undefined>(undefined)
   const osUrl = import.meta.env.VITE_OS_URL || 'https://os.shaan4d.xyz'
+
+  // Reset portal state if returning via browser back/forward cache.
+  useEffect(() => {
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) {
+        if (portalTimerRef.current !== undefined) {
+          window.clearTimeout(portalTimerRef.current)
+          portalTimerRef.current = undefined
+        }
+        setBlackholePortal(false)
+      }
+    }
+    window.addEventListener('pageshow', onPageShow)
+    return () => {
+      window.removeEventListener('pageshow', onPageShow)
+      if (portalTimerRef.current !== undefined) {
+        window.clearTimeout(portalTimerRef.current)
+      }
+    }
+  }, [])
 
   const launchOS = useCallback(
     (e: React.MouseEvent<HTMLAnchorElement>) => {
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return
       e.preventDefault()
       if (blackholePortal) return
+
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      const durationMs = reduced ? 180 : 860
+      const snap = ambientAudioBridge.snapshot()
+      const handoffSec = snap.playing ? Math.round((snap.timeSec + durationMs / 1000) * 10) / 10 : 0
+
+      setPortalReducedMotion(reduced)
+      setPortalAudioMeta({ active: snap.playing, timeSec: snap.timeSec })
       setBlackholePortal(true)
-      window.scrollTo({ top: 0, behavior: 'smooth' })
-      window.setTimeout(() => {
-        window.location.href = `${osUrl.replace(/\/$/, '')}/?portal=1`
-      }, 820)
+      ambientAudioBridge.duckForPortal(durationMs)
+
+      const target = new URL(osUrl.replace(/\/$/, '') + '/')
+      target.searchParams.set('portal', '1')
+      target.searchParams.set('audio', snap.playing ? '1' : '0')
+      if (snap.playing && handoffSec > 0) {
+        target.searchParams.set('t', String(handoffSec))
+      }
+      target.searchParams.set('src', snap.source)
+      target.searchParams.set('v', snap.videoId)
+
+      portalTimerRef.current = window.setTimeout(() => {
+        window.location.assign(target.toString())
+      }, durationMs)
     },
     [blackholePortal, osUrl],
   )
 
   return (
     <div className={`page-shell${blackholePortal ? ' is-blackhole-suck' : ''}`} id="top">
+      <BlackholePortalOverlay
+        active={blackholePortal}
+        reducedMotion={portalReducedMotion}
+        audioActive={portalAudioMeta.active}
+        audioSyncSec={portalAudioMeta.timeSec}
+      />
       <SiteHeader
         onOpenWiki={openWiki}
         lightMode={lightMode}
@@ -1702,9 +1993,8 @@ function App() {
               </p>
               <p style={{ marginTop: '0.75rem' }}>
                 <a
-                  href={import.meta.env.VITE_OS_URL || 'https://os.shaan4d.xyz'}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  href={osUrl}
+                  onClick={launchOS}
                   className="ether-head-btn is-accent"
                   style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', textDecoration: 'none' }}
                 >

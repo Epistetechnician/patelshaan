@@ -5574,33 +5574,99 @@ button:focus-visible {
 .page-shell.is-blackhole-suck .site-nav,
 .page-shell.is-blackhole-suck .hero__content,
 .page-shell.is-blackhole-suck .ed-section {
-  transition: transform 0.78s cubic-bezier(0.7, 0, 0.84, 0), opacity 0.62s ease-in, filter 0.65s ease-in;
-  transform: scale(0.08) rotate(-5deg);
+  transform-origin: 50% 46vh;
+  transition: transform 0.84s cubic-bezier(0.76, 0, 0.24, 1), opacity 0.62s ease-in, filter 0.68s ease-in;
+  transform: scale(0.14) rotate(-3.5deg);
   opacity: 0;
-  filter: blur(10px);
+  filter: blur(8px);
 }
 
 .page-shell.is-blackhole-suck .hero__canvas {
-  position: fixed;
-  inset: 0;
-  z-index: 9999;
-  transition: transform 0.82s cubic-bezier(0.7, 0, 0.84, 0), filter 0.82s ease-in;
-  transform: scale(2.4) rotate(14deg);
-  filter: contrast(1.45) brightness(1.35);
+  transform-origin: 50% 46%;
+  transition: transform 0.86s cubic-bezier(0.76, 0, 0.24, 1), filter 0.86s ease-in;
+  transform: scale(2.15) rotate(11deg);
+  filter: contrast(1.38) brightness(1.22);
 }
 
-.page-shell.is-blackhole-suck::after {
-  content: '';
+.portal-overlay {
   position: fixed;
   inset: 0;
   z-index: 10000;
   pointer-events: none;
-  background: radial-gradient(circle at 50% 42%, transparent 0%, rgba(20, 20, 20, 0.65) 45%, #141414 100%);
-  animation: shaan-singularity 0.82s cubic-bezier(0.7, 0, 0.84, 0) forwards;
+  overflow: hidden;
+  opacity: 0;
+  animation: portal-overlay-in 0.22s ease-out forwards;
 }
 
-@keyframes shaan-singularity {
-  0% { opacity: 0; transform: scale(1.6); }
-  55% { opacity: 0.75; transform: scale(1.0); }
-  100% { opacity: 1; transform: scale(0.15); background: #141414; }
+.portal-overlay__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.portal-overlay__hud {
+  position: fixed;
+  left: 50%;
+  bottom: max(2rem, env(safe-area-inset-bottom, 0px) + 1.5rem);
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.42rem 0.85rem;
+  border-radius: 999px;
+  border: 1px solid rgba(223, 208, 178, 0.22);
+  background: rgba(20, 20, 20, 0.78);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #dfd0b2;
+  white-space: nowrap;
+  opacity: 0;
+  animation: portal-hud-lifecycle 0.86s ease-out forwards;
+}
+
+.portal-overlay__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #dfd0b2;
+  box-shadow: 0 0 10px rgba(223, 208, 178, 0.85);
+}
+
+.portal-overlay__meta {
+  color: rgba(148, 176, 196, 0.9);
+}
+
+.portal-overlay--reduced {
+  background: #141414;
+  animation: portal-overlay-in 0.18s ease-out forwards;
+}
+
+@keyframes portal-overlay-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes portal-hud-lifecycle {
+  0% { opacity: 0; transform: translate(-50%, 8px); }
+  22% { opacity: 1; transform: translate(-50%, 0); }
+  80% { opacity: 1; transform: translate(-50%, 0); }
+  100% { opacity: 0; transform: translate(-50%, -4px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-shell.is-blackhole-suck .site-nav,
+  .page-shell.is-blackhole-suck .hero__content,
+  .page-shell.is-blackhole-suck .ed-section,
+  .page-shell.is-blackhole-suck .hero__canvas {
+    transition: opacity 0.16s ease-out;
+    transform: none;
+    filter: none;
+    opacity: 0;
+  }
 }

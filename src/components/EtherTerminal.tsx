@@ -1081,6 +1081,15 @@ export function EtherTerminal() {
               clear
             </button>
           )}
+          <a
+            className="ether-head-btn is-accent"
+            href={import.meta.env.VITE_OS_URL || 'https://os.shaan4d.xyz'}
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Boot full browser-powered Linux OS (unkernel)"
+          >
+            shaanOS ↗
+          </a>
           <button
             type="button"
             className="ether-head-btn"

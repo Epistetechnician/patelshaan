@@ -1642,10 +1642,11 @@ function App() {
                     {String(globalIdx + 1).padStart(2, '0')}
                   </span>
                   <div className="essay-row__body">
+                    <span className="essay-row__meta">{writing.meta}</span>
                     <h3>{writing.title}</h3>
                     <p>{writing.summary}</p>
                   </div>
-                  <span className="essay-row__meta">{writing.meta}</span>
+                  <span className="essay-row__arrow" aria-hidden="true">→</span>
                 </div>
               )
             })}
@@ -1679,6 +1680,17 @@ function App() {
                 fallback. Query any paper or confound live, run interactive
                 tools, or open eight Braille/ASCII worlds from human
                 psychohistory to deep time.
+              </p>
+              <p style={{ marginTop: '0.75rem' }}>
+                <a
+                  href={import.meta.env.VITE_OS_URL || 'https://os.shaan4d.xyz'}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="ether-head-btn is-accent"
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', textDecoration: 'none' }}
+                >
+                  Boot full browser Linux OS (shaanOS) ↗
+                </a>
               </p>
             </div>
           </div>

@@ -1018,10 +1018,12 @@ function SiteHeader({
   onOpenWiki,
   lightMode,
   onToggleTheme,
+  onLaunchOS,
 }: {
   onOpenWiki: (id: string) => void
   lightMode: boolean
   onToggleTheme: () => void
+  onLaunchOS: (e: React.MouseEvent<HTMLAnchorElement>) => void
 }) {
   const [isScrolled, setIsScrolled] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -1069,7 +1071,7 @@ function SiteHeader({
           <a href="#archive">Work</a>
           <a href="#frontiers">Proofs</a>
           <a href="#writings">Writing</a>
-          <a href="#install">Terminal</a>
+          <a href={import.meta.env.VITE_OS_URL || 'https://os.shaan4d.xyz'} onClick={onLaunchOS}>shaanOS ↗</a>
           <a href="#/research">Research</a>
         </nav>
 
@@ -1289,13 +1291,30 @@ function App() {
   }, [writingCat])
 
   const activeCli = cliCommands[cliTab] ?? cliCommands[0]
+  const [blackholePortal, setBlackholePortal] = useState(false)
+  const osUrl = import.meta.env.VITE_OS_URL || 'https://os.shaan4d.xyz'
+
+  const launchOS = useCallback(
+    (e: React.MouseEvent<HTMLAnchorElement>) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return
+      e.preventDefault()
+      if (blackholePortal) return
+      setBlackholePortal(true)
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+      window.setTimeout(() => {
+        window.location.href = `${osUrl.replace(/\/$/, '')}/?portal=1`
+      }, 820)
+    },
+    [blackholePortal, osUrl],
+  )
 
   return (
-    <div className="page-shell" id="top">
+    <div className={`page-shell${blackholePortal ? ' is-blackhole-suck' : ''}`} id="top">
       <SiteHeader
         onOpenWiki={openWiki}
         lightMode={lightMode}
         onToggleTheme={toggleTheme}
+        onLaunchOS={launchOS}
       />
 
       <main className="page-main">
@@ -1352,8 +1371,8 @@ function App() {
                 <a href="#frontiers" className="btn-quiet">
                   Selected proofs ↓
                 </a>
-                <a href="#install" className="btn-quiet">
-                  My terminal ↓
+                <a href={osUrl} className="btn-quiet" onClick={launchOS}>
+                  Enter shaanOS ↗
                 </a>
               </div>
             </div>

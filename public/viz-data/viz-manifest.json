@@ -98,18 +98,18 @@
       ]
     },
     "mech-interp-audit.json": {
-      "sha256": "d3e9e1e34ebdecb16c1004757f0575cb9cb3f634d8856e075a9ee009a29c6d7b",
-      "bytes": 12149,
+      "sha256": "731ceaf0aec58bf1a237d2d62a9bf6723a454b6ef93acd9c18b8fbf231fccbc6",
+      "bytes": 12477,
       "sources": [
         {
           "path": "primitives/results/real_interp_audit_qwen3_1_7b.json",
           "scope": "repo",
-          "sha256": "aa0c38a046a5eff0ee93b42bfbf498645b2598d87defd3a400680da8c96699ac"
+          "sha256": "d218256be8c8d6c43355ac78eb40eb3310875a1eef7db13737777a5fea60e4af"
         },
         {
           "path": "primitives/results/real_interp_audit_qwen2_5_0_5b.json",
           "scope": "repo",
-          "sha256": "03d14a97c68cd3ae3a7acaa41e7cca21d67d528c4f1505f0818126e7b1511ae4"
+          "sha256": "c5339b71236c1f3cf9d43b509e3e991ee7ef99887e7fcf4819da35e82d0e43b7"
         }
       ]
     },
@@ -529,6 +529,43 @@
           "path": "site/src/replays.json",
           "scope": "repo",
           "sha256": "8a4cd177534b611965d5de7bb85b205461883133417bd07a6a89f7df337f19cc"
+        }
+      ]
+    },
+    "echelon-nullspace.json": {
+      "sha256": "f636bff2cdf5ffbe660d05023203ddeed8717d7d9929b347496f04af41a4ea0e",
+      "bytes": 128767,
+      "sources": [
+        {
+          "path": "echelon_nullspace/results/echelon_nullspace_receipt.json",
+          "scope": "repo",
+          "sha256": "ac6c532096172019080865d79f1d0ecde3a37a6e90eb95ef9a088669fe8ec5de"
+        },
+        {
+          "path": "echelon_nullspace/results/fleet_scale_receipt.json",
+          "scope": "repo",
+          "sha256": "54e6eb73082f38467f2cb5517c0608522b0446a4b308f11cd7c84059d8e19048"
+        },
+        {
+          "path": "primitives/lean_superinfo/Superinformation/EchelonNullspace.lean",
+          "scope": "repo",
+          "sha256": "af404848dd0ac0b56ae8c0739e1a251013594be86de6b2109f2cbb86ddc200bf"
+        }
+      ]
+    },
+    "abzu-substrate.json": {
+      "sha256": "2dfa7f434627657f89c6b6c095c1427ee1c42bf2d852d74ba1d3294ca6016294",
+      "bytes": 3419,
+      "sources": [
+        {
+          "path": "abzu/abzu_receipt.json",
+          "scope": "repo",
+          "sha256": "c672dce5bc9b487e029995205362a20f820eb59c4887ec564e7d44dbce921802"
+        },
+        {
+          "path": "abzu/abzu_1b_l40s_receipt.json",
+          "scope": "repo",
+          "sha256": "4b39796afa594d807781709ddb1ba157d81beeebdb0a82b59d33f1481550134c"
         }
       ]
     }

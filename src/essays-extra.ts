@@ -13,6 +13,112 @@ type Extra = {
 const arxiv = (id: string) => `https://arxiv.org/abs/${id}`
 
 const extras: Record<string, Extra> = {
+  'abzu-substrate': {
+    voice: [
+      'Most agent frameworks treat security, durability, post-quantum cryptography, and continual self-improvement as separate afterthoughts bolted onto a chat loop. Abzu starts from the opposite premise: all four belong in one minimal `#![forbid(unsafe_code)]` Rust + Lean 4 substrate.',
+      'Running `./scripts/repro.sh` on macOS or Linux compiles all 7 Lean 4 modules with zero sorry, enforces kernel-level `sandbox-exec`/`bwrap` containment, tests 50 adversarial red-team attacks (0% ASR), runs a live `X25519MLKEM768` PQAI mesh, certifies Bi-Orthogonal Null-Space RSI while rejecting Saturated-Q plasticity starvation, and emits a SHA-256-attested receipt.',
+    ],
+    sources: [
+      {
+        label: 'Debenedetti et al. (2025), Defeating Prompt Injections by Design (CaMeL)',
+        url: arxiv('2503.18813'),
+        why: 'Dual-LLM capability/data-flow separation extended by Abzu into cross-stack OAuth 2.1 / DPoP / DCST leases.',
+      },
+      {
+        label: 'Costa et al. (2025), Securing AI Agents with Information-Flow Control (FIDES)',
+        url: arxiv('2505.23643'),
+        why: 'Confidentiality/integrity IFC labeling unified with Abzu’s formal DualLattice and taint-preserving context shards.',
+      },
+      {
+        label: 'NIST FIPS 203 / 204 / 205 & RFC 9449 / RFC 10024',
+        url: 'https://csrc.nist.gov/projects/post-quantum-cryptography',
+        why: 'ML-KEM-768, ML-DSA-65, SLH-DSA-128f, and DPoP sender-constrained tokens wired directly into abzu-pqai and abzu-oauth.',
+      },
+      {
+        label: 'Null-Space Bi-Orthogonal Echelon (Dual Anytime Gate Theorem #14)',
+        url: '/research/echelon-nullspace',
+        why: 'Fused into abzu-eprocess and Lean 4 Abzu.MultiTurnEProcess to close the Saturated-Q zero-drift dead-model loophole.',
+      },
+    ],
+    context: {
+      title: 'How Abzu unifies the entire research portfolio into one daily-driver substrate',
+      body: [
+        'Abzu synthesizes `playbox` (Biscuit capability grants, AtlasKV compression), `tessera` (monotonic PQAI assumption ladders and IT-OTP), `veriloop` (anytime-valid e-process holdouts and signed receipts), `echelon-nullspace` (Bi-Orthogonal Null-Space projection and Dual Anytime Gate Theorem #14), and `strata-hub` (sub-50ms local-first UI and macOS Touch ID CIBA) into one open, vendor-neutral operating substrate.',
+      ],
+    },
+    roadmap: {
+      kind: 'roadmap',
+      title: 'Where Abzu stands today',
+      done: [
+        '7 Lean 4 modules compiled with 0 sorry and [propext, Quot.sound] only (SovereignTheorem + Dual Anytime Gate Theorem #14)',
+        '12 #![forbid(unsafe_code)] Rust crates passing clippy -D warnings, 30/30 workspace tests, 1,000-trajectory Lean conformance, and 0/50 Red-Team ASR',
+        'Live 1.48B BF16 CausalTransformerLM L40S certification ($0.0089, 4.04e-7 orth leak, 7.46e-9 KL) offline-verified via abzu-verify weight-delta',
+        'Concurrent JoinSet + iroh 1.5 NAT-traversing QUIC mesh (48 B AEAD over X25519MLKEM768) + Playbox→CommonsEscrow 3-of-3 quorum Merkle settlement (6/6 Foundry tests)',
+        'OS-isolated runner (libkrun zero-NIC/vsock launcher + macOS sandbox-exec + Linux bwrap) + abzu-init launchd/systemd MCP generator',
+      ],
+      next: [
+        'Bare-metal Linux host run with libkrun/krunkit installed to record a live microVM guest-boot receipt alongside MacOsSandboxExec and LinuxBubblewrap',
+        'Persistent 24/7 RPi 8GB + Apple Silicon daily-driver iroh QUIC mesh with real GitHub/Linear writes behind Touch ID CIBA',
+      ],
+      blocked: [
+        'Hardware TPM 2.0 NV monotonic counter verification on bare-metal Linux CI runners (currently tested via cross-OS durable file-backed monotonic counters)',
+      ],
+      caption: 'All shipped guarantees are machine-checked in Lean 4 and reproducible via `./scripts/repro.sh`.',
+    },
+  },
+  'echelon-nullspace': {
+    voice: [
+      'Evolving Machines’ Echelon insight—exploiting the heavy-tailed spectrum of neural gradients to replace cubic full-matrix Newton–Schulz with rank-anchored O(mnr) orthogonalization—is genuinely sharp. What breaks in production is the geometry of one-sided deflation under gradient spikes, BF16 null-space rounding, and continual weight updates.',
+      'By deflating both sides for an exact 90° direct sum, accumulating M @ Q in FP32 (cutting H100 BF16 null-space leak 10,877× to 6.95×10⁻⁷), capturing CUDA-Graph + Triton kernels (10.67× on H100 30B-FFN, 2.34× on full 128E MoE), and proving all 14 theorems in Lean 4 with zero sorry, we cut real 1,000-step FineWeb-Edu 1.15B H100 training cost by 58.3% (2.40× wall / 4.70× optimizer speedup, 2.36× Intelligence per Dollar vs Muon) while enforcing 0.000000 replay KL on continual MoE.',
+    ],
+    sources: [
+      {
+        label: 'Evolving Machines (2026), The Echelon Optimizer',
+        url: 'https://evolvingmachines.ai/blog/echelon',
+        why: 'Primary conceptual inspiration introducing rank-anchored polar approximation, one-sided residual deflation, and cubic polish.',
+      },
+      {
+        label: 'Jordan et al. (2024), Muon: An optimizer for hidden layers in neural networks',
+        url: 'https://kellerjordan.github.io/posts/muon/',
+        why: 'Baseline matrix-orthogonalizing optimizer via 5-step odd-polynomial Newton–Schulz iterations.',
+      },
+      {
+        label: 'Ramdas et al. (2023), Game-Theoretic Statistics and Safe Anytime-Valid Inference',
+        url: arxiv('2210.01948'),
+        why: 'Ville-inequality empirical-Bernstein e-processes governing anytime-valid promotion gates.',
+      },
+      {
+        label: 'ARC Membrane Track 5 (2026), QR-Nullspace Projected MoE SFT on Qwen3-30B-A3B',
+        url: 'https://github.com/Epistetechnician/patelshaan-lab/blob/master/arc_membrane/PRD.md',
+        why: 'Upstream empirical proof that QR-nullspace projection cuts replay KL by 180× on 30B MoE weights.',
+      },
+    ],
+    demo: { after: 1, id: 'echelon' },
+    context: {
+      title: 'How Null-Space Bi-Orthogonal Echelon bridges pretraining and continual self-improvement',
+      body: [
+        'In our broader stack, `ARC Membrane` showed that projecting MoE weight updates into the QR null-space of protected replay activations cuts forgetting by `180×` on `Qwen3-30B-A3B`, while `Holdout Ledger` proved how anytime empirical-Bernstein $e$-processes prevent adaptive holdout overfitting. Null-Space Bi-Orthogonal Echelon pushes that exact geometric discipline into the matrix optimizer itself: instead of paying cubic $O(mn\\min(m,n))$ Newton–Schulz costs or letting one-sided deflation explode past $\\sqrt{3}$, every step computes a unit-norm bi-orthogonal polar approximation strictly inside $\\ker(Q^\\top)$ at $O(mn(r+k_{\\mathrm{rep}}))$ cost.',
+      ],
+    },
+    roadmap: {
+      kind: 'roadmap',
+      title: 'Where Null-Space Bi-Orthogonal Echelon stands',
+      done: [
+        '14 Lean 4 formal theorems compiled with 0 sorry and standard axioms only (including Dual Gate Theorem #14: dual_gate_rejects_saturated_plasticity)',
+        'Single-H100 80GB CUDA-Graph + Triton kernels (10.67× 30B-FFN, 5.23× 8B-Attn, 2.34× full 128E MoE, narrow 2048×2048 flipped 0.42× → 1.41×) + FP32 M @ Q null-space accumulation (6.95×10⁻⁷ BF16 leak, 10,877× reduction)',
+        'Real 1,000-step FineWeb-Edu 1.15B BF16 cosine-LR H100 race (2.40× wall, 4.70× opt, −58.3% $, 2.36× Intelligence/$ vs Muon, 98.2% of Muon loss drop) + 5-node fleet receipt across H100, M4 Max, and M1 8GB',
+        '3-seed continual sparse-MoE Dual Gate (99.37% combined acc, 0.000000 KL, 3/3 KEEP; Saturated-Q auto-rejected 0/3) + 3b1b interactive Geometry & Spectrum explorer with SHA-256 receipt verification',
+      ],
+      next: [
+        'Longer Chinchilla-scale (100M–500M token) rank sweep (r = 64–128) to test closing the remaining +0.083-nat gap vs Muon-NS5 on FineWeb-Edu',
+        'Distributed FSDP + Expert-Parallel CUDA-Graph integration for multi-GPU MoE training',
+      ],
+      blocked: [
+        'Multi-node 16× H100/B200 cluster allocation for independent replication of external trillion-token pretraining runs',
+      ],
+      caption: 'All completed items are tied to SHA-256 receipts (`fleet_scale_receipt.json`, `echelon-nullspace.json`) and zero-sorry Lean 4 compilation.',
+    },
+  },
   'arc-membrane': {
     voice: [
       'Most self-improving agent proposals hand-wave either safety drift or evaluation leakage. ARC Membrane binds all four layers (CPU compilation, private GPU delegation, QR-nullspace weight rewriting, and anytime-valid holdouts) to one signed manifest discipline.',

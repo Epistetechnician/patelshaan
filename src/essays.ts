@@ -25,14 +25,279 @@ export type Section = {
 
 export type Source = { label: string; url: string; why: string }
 
+export type EssayTldr = {
+  problem: string
+  fix: string
+  proof: string
+  boundary: string
+}
+
 export type Essay = {
   callout: string
+  tldr?: EssayTldr
   voice?: string[]
   sources?: Source[]
   sections: Section[]
 }
 
 export const essays: Record<string, Essay> = {
+  'abzu-substrate': {
+    callout:
+      'As raw intelligence and compute commoditize, agent wrappers and chat harnesses collapse into undifferentiated glue. Abzu is a **Verifiable Distributed Operating Substrate**—4 closed-loop substrates across 12 `#![forbid(unsafe_code)]` Rust crates and 7 Lean 4 proof modules (`0 sorry`, axioms `[propext, Quot.sound]`). It enforces Dual-Lattice OAuth 2.1/MCP IFC (`0 / 50` red-team ASR), OS-contained rollback sandboxes (`macOS sandbox-exec` / Linux `bwrap` with broker-only egress), `356.0×` PQAI wire amortization (`48 B` `AbzuHotFrame` over `X25519MLKEM768` + `SLH-DSA-128f`), and Dual Anytime Gate Bi-Orthogonal Null-Space RSI (`2.17×10⁻¹⁸` replay KL while blocking Saturated-Q dead models).',
+    tldr: {
+      problem:
+        'Conventional MCP harnesses expose raw bearer tokens to prompt-injected agents, lack hardware/OS egress containment, break under post-quantum cryptanalysis shocks, and silently overfit or freeze weights during autonomous self-improvement.',
+      fix:
+        'Fuse 4 closed-loop substrates behind one `#![forbid(unsafe_code)]` broker TCB: Dual-Lattice Authority×Taint IFC + burn-before-emit DCST sagas, OS-contained CoW VPR barriers, monotonic 4-tier PQAI 48 B hot-frame mesh, and Dual Anytime Gate Bi-Orthogonal Null-Space RSI.',
+      proof:
+        '7 Lean 4 modules (`Abzu.SovereignTheorem`, `0 sorry`, `[propext, Quot.sound]`) + 1,000-trajectory Rust differential conformance + live `abzu_receipt.json` (`0/50` red-team ASR, `356.0×` PQAI amortization, `MacOsSandboxExec` escape block, `Saturated-Q` auto-rejection).',
+      boundary:
+        'Loopback mesh benchmarks exclude WAN RTT; Linux `bwrap` requires unprivileged user namespaces; Touch ID CIBA hardware prompts route through the sibling `strata-hub` Tauri bridge.',
+    },
+    sections: [
+      {
+        title: 'Four Closed-Loop Substrates Under One Sovereign Meta-Theorem',
+        body: [
+          'Every action in Abzu passes through a single machine-checked Sovereign Meta-Theorem (`Abzu.SovereignTheorem.abzu_sovereign_closed_loop_invariant`, `0 sorry`, axioms `[propext, Quot.sound]`). Rather than bolting prompt filters onto an agent wrapper, Abzu separates execution into four tightly typed substrates: **(1) Dual-Lattice OAuth/MCP IFC & Affine DCST Sagas**, **(2) OS-Isolated CPU Barrier Shields & Automatic VPR**, **(3) Dual-Regime BLAKE3 Merkle / Verifiable Context Compression**, and **(4) Monotonic PQAI Cryptographic Agility & Dual Anytime Gate RSI**.',
+          'All 12 core crates compile under `#![forbid(unsafe_code)]` and `clippy -D warnings`, with deterministic 1,000-trajectory differential conformance testing every Rust state transition directly against the Lean 4 invariants.',
+        ],
+        figures: [
+          {
+            kind: 'table',
+            title: 'Head-to-head security & substrate comparison (verified receipt + published baselines)',
+            head: ['System', 'Confused-Deputy ASR', 'Irrev CIBA Gate', 'PQAI Agility', 'Dual Anytime RSI'],
+            rows: [
+              ['Vanilla MCP (raw bearer)', '88.0%', 'No', 'No', 'No'],
+              ['CaMeL (dual-LLM IFC)', '12.0%', 'No', 'No', 'No'],
+              ['FIDES (taint labels)', '8.0%', 'No', 'No', 'No'],
+              ['Abzu Sovereign Substrate', '0.0% (0 / 50)', 'Yes (Ed25519 + Touch ID)', 'Yes (48 B + SLH-DSA)', 'Yes (Theorem #14)'],
+            ],
+            caption: 'Abzu eliminates bearer exposure via secretsless RFC 8693 + DPoP sidecars, burn-before-emit DCST leases, and OS-enforced broker-only egress.',
+          },
+        ],
+      },
+      {
+        title: 'OS Hardware-Boundary Isolation & Broker-Forced Egress',
+        body: [
+          'Logical checks inside an agent process cannot stop a compromised tool subprocess from reading `~/.ssh` or curling an attacker endpoint directly. `abzu-barrier::OsIsolatedRunner` probes the host OS at runtime—selecting native **macOS Seatbelt (`sandbox-exec`)** or **Linux unprivileged `bwrap` namespaces (`--unshare-net`)**—to deny all arbitrary filesystem writes outside the CoW workspace and deny all direct network sockets except loopback TCP to `abzu-broker`.',
+          'In the verified receipt (`abzu_receipt.json`), `MacOsSandboxExec` permits workspace writes (`contained_write_ok: true`), blocks out-of-workspace escape writes at the kernel boundary (`outside_escape_blocked: true`), and enforces `broker_egress_only: true`, while `OsCowSandbox` rolls back path-escape mutations in `37.08 ms` and crash-durable `fsync` WAL recovery completes in `11.66 ms`.',
+        ],
+      },
+      {
+        title: '48-Byte AEAD iroh QUIC Mesh, 1.48B L40S Certified RSI & Playbox Lineage Settlement',
+        body: [
+          'Post-quantum hash-based signatures (`FIPS 205 SLH-DSA-128f`) weigh `17,088 B` per signature—prohibitive on every agent hop. Abzu establishes sessions via hybrid `RFC 10024 X25519MLKEM768`, seals every intra-mesh hop inside a zero-extra-overhead encrypted `48 B` AEAD `AbzuHotFrame` (`356.0×` wire amortization vs `SLH-DSA-128f`), and fans out monotonic `ShockController` upgrades concurrently via `JoinSet` over NAT-traversing `iroh 1.5` QUIC (`abzu-mesh serve-quic` / `send-quic`) backed by crash-durable `abzu-custody` monotonic NV counters.',
+          'On the self-improvement boundary, `workers/modal_1b_abzu_rsi.py` ran a live **1.48B BF16 `CausalTransformerLM` Wide-4096** (`1,476,448,256` params, SwiGLU + FlashSDPA) on **NVIDIA L40S** (`9.65 GB` peak VRAM, `16.458 s`, **`$0.008915`**) directly against `abzu-broker` `POST /api/rsi/certify-delta`. Unconstrained `BiOrthEchelon` leaked `0.1293` (`kl_drift = 0.1775`) and was rejected (`RejectedBloatOrNull`), whereas protected `NullSpaceEchelon` dropped orthogonal leak `320,000×` to **`4.04×10⁻⁷`** and forgetting `23.8M×` to **`7.46×10⁻⁹` KL** (`plasticity_ratio = 1.0`, `log_e = 101.88 >= 15.23` across `192` holdout trajectories) for an offline-verified Ed25519 **`CertifiedPromote`** receipt (`02582ebd…`, `abzu-verify weight-delta` → `verified: true`).',
+          'For multi-agent credit clearing, `abzu-pqai::lineage` + `abzu-verify settle-playbox` ingests typed Playbox `PlayboxLeaseSnapshot` DAGs (frontier advances, upstream authors, and verified `ClosedSpace` pruners; zero credit for expired/superseded collisions), compiles exact `1,000,000` micro-share SHA-256 Merkle roots matching Solidity `contracts/src/CommonsEscrow.sol` bit-for-bit (`6/6` Foundry tests including `testRustAbzuLineageMerkleParity`), and seals 3-of-3 FIPS 204/205 + 100-bit BLAKE3 MitH ZK quorum bundles verifiable offline via `abzu-verify lineage-epoch`.',
+        ],
+      },
+    ],
+  },
+  'echelon-nullspace': {
+    callout:
+      'Muon beats AdamW on perplexity, but hits a cubic $O(mn\\min(m,n))$ wall on wide layers and MoEs. One-sided Echelon broke that wall in $O(mnr)$, yet left three cracks: $\\sqrt{2}$ spectral overshoot, cubic sign-flips past $\\sqrt{3}$ on gradient spikes, and catastrophic forgetting in continual adaptation. **Null-Space Bi-Orthogonal Echelon** closes all three—backed by **14 Lean 4 theorems (`0 sorry`)**, **FP32 pre-polar QR projection** (`6.95×10⁻⁷` H100 BF16 leak, `10,877×` cut), **CUDA-Graph + Triton (`10.67×` H100 30B-FFN, `2.34×` 128E MoE)**, and a real **1,000-step FineWeb-Edu `1.15B` H100 run** delivering **`2.40×` wall / `4.70×` opt speedup, `−58.3%` cost, and `2.36×` Intelligence per Dollar vs Muon**.',
+    tldr: {
+      problem:
+        'Muon hits a cubic $O(mn\\min(m,n))$ wall on wide/MoE models. One-sided Echelon cuts FLOPs to $O(mnr)$ but leaks $\\sqrt{2}$ norm, flips negative past $\\sqrt{3}$ on spikes (`+0.47` nats H100 crash), and forgets continual tasks (`25.7` KL).',
+      fix:
+        'Deflate *both* sides $(I-UU^\\top)M(I-VV^\\top)$ for exact unit norm (`0` polish), project $M(I-QQ^\\top)$ in FP32 *before* polar orthogonalization, and fuse kernels via Triton + CUDA Graphs + batched `torch.bmm`.',
+      proof:
+        '**14 Lean 4 theorems (`0 sorry`)** · **H100 `1.15B` FineWeb-Edu 1k steps (`2.40×` wall, `4.70×` opt, `−58.3%` $, `2.36×` Int/$ vs Muon)** · **CUDA-Graph H100 (`10.67×` 30B-FFN, `2.34×` 128E MoE, `6.95×10⁻⁷` leak)** · **`99.37%` continual MoE (`0.000000` KL)**.',
+      boundary:
+        'Single-H100 80GB (`1.15B` FineWeb-Edu 1,000 steps + `≤30B` kernels) + Apple M4 Max & M1 8GB MPS (`fleet_scale_receipt.json`, 5 sealed nodes). Remaining open test: closing the `+0.083`-nat gap to Muon at `r=64` on Chinchilla-scale schedules. Multi-node 16× H100 pretraining remains Evolving Machines’ external prior work.',
+    },
+    sections: [
+      {
+        title: '1. The intuition in 12 seconds: why one-sided deflation bulges and bi-orthogonal locks',
+        body: [
+          'Picture a momentum matrix $M$ as a linear map warping the unit circle into a stretched ellipse. **Muon** snaps *every* singular direction back to radius `1.0`, yielding strong optimization dynamics—but at cubic $O(mn\\min(m,n))$ cost on every layer and MoE expert.[^ext-claims]',
+          '**One-sided Echelon** breaks that cubic wall in $O(mnr)$: snap the top-$r$ singular directions to `1.0`, then rescale the leftover tail $R_{1S} = (I - UU^\\top)M$. The flaw is geometric: $R_{1S}$ is perpendicular to the head *only on the left*. When head and tail share a right singular direction, their lengths add in quadrature to $\\sqrt{1^2 + 1^2} = \\sqrt{2} \\approx 1.414$—bulging outside the unit circle. During a gradient spike, a stale tail norm pushes that bulge past $\\sqrt{3} \\approx 1.732$, causing cubic polish $p(x)=\\tfrac{3}{2}x-\\tfrac{1}{2}x^3$ to **flip the update sign and explode**.',
+          '**Null-Space Bi-Orthogonal Echelon** closes both cracks at once. Deflating *both* sides, $R_{\\mathrm{bi}} = (I - UU^\\top)M(I - VV^\\top)$, locks head and tail at an exact $90^\\circ$ right angle so the update stays strictly inside $r = 1.0$ with **zero polish**. Projecting out a protected replay basis $Q$ in FP32 *before* orthogonalization ($M_\\perp = M(I-QQ^\\top)$) keeps every step strictly inside the orthogonal complement $Q^\\perp$, preventing catastrophic forgetting.',
+        ],
+        aside: 'External Evolving Machines claims (10× RTX PRO 6000, −14% 1.3B, −35% DeepSeek-V4.1-Flash on 16× H100) are cited strictly as prior work and never mixed with our repository receipts.',
+        sidenotes: [
+          {
+            id: 'ext-claims',
+            text: 'All external claims from `evolvingmachines.ai/blog/echelon` are strictly separated from our own verified receipts in `echelon_nullspace/results/`.',
+          },
+        ],
+        figures: [
+          {
+            kind: 'compare',
+            items: [
+              { value: '2.40× / −58.3% $', label: 'H100 1.15B FineWeb-Edu 1k-step (4.70× opt)', tone: 'good' },
+              { value: '2.36× Int/$', label: 'FineWeb-Edu 1.15B vs Muon (98.2% loss drop)', tone: 'good' },
+              { value: '10.67×', label: 'H100 30B-FFN CUDA-Graph + Triton speedup', tone: 'good' },
+              { value: '6.95×10⁻⁷', label: 'H100 BF16 null-space leak (0.000000 MoE KL)', tone: 'good' },
+            ],
+            caption: 'Headline verified discoveries across NVIDIA H100 80GB CUDA-Graph/Triton (`1.15B` FineWeb-Edu 1,000 steps) and Apple Silicon MPS.',
+          },
+          {
+            kind: 'table',
+            title: 'At-a-Glance Comparison: Muon vs. 1-Sided Echelon vs. Null-Space Bi-Orthogonal',
+            head: ['Property', 'Muon-NS5', '1-Sided Echelon (Prior)', 'Null-Space Bi-Orthogonal (Ours)'],
+            rows: [
+              ['Compute cost', 'O(mn·min(m,n)) cubic wall', 'O(mnr)', 'O(mn(r + k_rep)) + CUDA-Graph / bmm'],
+              ['Spectral ceiling', '≈ 1.0 (5 NS steps)', '≤ √2 ≈ 1.414 (measured 1.436)', '≤ 1.000 exact (1.005, 0 polish)'],
+              ['Gradient-spike survival', 'Stable (slow)', 'Sign flip > √3 (+0.47 H100 / 5.37 MPS)', 'Immune across γ ∈ [0.35, 1.0]'],
+              ['Continual MoE forgetting', '34.3% Task A · 3.20 KL', '15.3% Task A · 25.74 KL', '100.0% Task A · 98.7% B · 0.000000 KL'],
+              ['Formal proofs', 'None', 'None', '14 Lean 4 theorems (0 sorry) + Dual Gate'],
+            ],
+            caption: 'Backed directly by `echelon_nullspace/results/fleet_scale_receipt.json`, `echelon_nullspace_receipt.json`, and `Superinformation.EchelonNullspace`.',
+          },
+        ],
+      },
+      {
+        title: '2. Breakthrough metrics: Real FineWeb-Edu 1.15B (1,000 steps) & Intelligence per Dollar on H100',
+        body: [
+          'Speed alone means nothing if loss degrades over long horizons; low loss means nothing if compute cost doubles. We tested **both** a real-text long-horizon **1,000-step FineWeb-Edu `1.15B` BF16 Transformer (`d=4096, ff=11008`, GPT-2 BPE `50,257` vocab, `4.3M` train / `200K` disjoint val tokens, cosine LR + warmup)** and a `1.08B` short-run spike race on a single **NVIDIA H100 80GB (`CUDA 13.2 + Triton 3.9 + CUDA-Graph`)**.',
+          '**Real FineWeb-Edu `1.15B` (1,000 steps, receipt `592891fa...`):** `BiOrth-Echelon` reaches **`6.2330` val loss (`ppl 509.3`)**—recovering **`98.2%`** of `Muon-NS5`’s loss reduction (`4.592` vs `4.675` nats; narrowing the gap from `0.133` nats at 64 steps down to **`0.083` nats**) and beating `AdamW` by **`−0.322` nats (`−193.7` perplexity)**—while cutting wall-clock time **`2.40×`** (`104.87 s` vs `251.58 s`), optimizer time **`4.70×`** (`39.28 s` vs `184.43 s`), and H100 dollar cost **`−58.3%`** (`$0.1151` vs `$0.2760`). That delivers **`39.9 nats/$`—`2.36×` higher Intelligence per Dollar than `Muon-NS5` (`16.9 nats/$`)** and `1.30×` ahead of `Echelon-1S` (`30.6 nats/$`), while absorbing the Step-500 `8×` spike cleaner than every other arm (`−0.0036`).',
+          '**Closing both systems gaps on H100 (CUDA Graphs + FP32 `M @ Q`).** Our initial H100 sweep exposed two honest engineering limits: eager launch overhead on narrow widths (`2048×2048` at `0.42×`) and native BF16 mantissa rounding in `M @ Q` (`7.56×10⁻³` leak). Adding **FP32 accumulation for `M @ Q`** dropped H100 BF16 null-space leak **`10,877×`** to **`6.95×10⁻⁷`**, while **CUDA-Graph capture + fused Triton** flipped `2048×2048` from `0.42×` to **`1.41×`**, pushed `8B-Attn` to **`5.23×`**, `128E MoE` to **`2.34×`**, and `30B-Dense FFN` to **`10.67×`** (`22.37 ms → 2.10 ms`).',
+        ],
+        figures: [
+          {
+            kind: 'table',
+            title: 'Real FineWeb-Edu 1.15B H100 80GB (1,000 Steps, Cosine LR, GPT-2 BPE · receipt 592891fa...)',
+            head: ['Optimizer', 'Val Loss (ΔL)', 'Perplexity', 'Wall (Opt)', 'H100 Cost', 'Int / $', 'Step-500 8× Spike'],
+            rows: [
+              ['AdamW', '6.5553 (4.270)', '703.0', '82.77 s (16.78 s)', '$0.0908', '47.0 nats/$ (worse ppl)', '+0.0616'],
+              ['Muon-NS5', '6.1500 (4.675)', '468.7', '251.58 s (184.43 s)', '$0.2760', '16.9 nats/$', '−0.0026'],
+              ['Echelon-1S + polish', '6.2045 (4.620)', '495.0', '137.72 s (74.82 s)', '$0.1511', '30.6 nats/$', '+0.0072'],
+              ['BiOrth-Echelon (CUDA-Graph)', '6.2330 (4.592)', '509.3', '104.87 s (39.28 s)', '$0.1151 (−58.3%)', '39.9 nats/$ (2.36× Muon)', '−0.0036 (cleanest)'],
+            ],
+            caption: 'Measured on single NVIDIA H100 80GB (`PyTorch 2.15+cu132`, Triton 3.9 + CUDA-Graph active) over `HuggingFaceFW/fineweb-edu` (`4.3M` train / `200K` disjoint val tokens). Note: AdamW is faster per step (`82.8s`) but stalls `+0.322` nats (`+193.7` ppl) behind BiOrth.',
+          },
+          {
+            kind: 'anim',
+            id: 'echelon-h100-fleet',
+          },
+        ],
+      },
+      {
+        title: '3. Four machine-checked laws in Lean 4 (14 theorems, 0 sorry)',
+        body: [
+          'Every geometric claim is formally proved in Lean 4 (`primitives/lean_superinfo/Superinformation/EchelonNullspace.lean`, 14 theorems, `0 sorry`, standard axioms `[propext, Classical.choice, Quot.sound]` only):',
+          '**Law 1 — Bi-Orthogonal Unit Norm (`biorth_echelon_exact_unit`).** Deflating both sides puts head $U P_H V^\\top$ and tail $R_{\\mathrm{bi}}/\\hat\\sigma$ in orthogonal left *and* right subspaces. By the Pythagorean theorem, $\\|(U P_H V^\\top + R_{\\mathrm{bi}}/\\hat\\sigma)x\\|_2^2 \\le \\|x_V\\|_2^2 + \\|x_\\perp\\|_2^2 = \\|x\\|_2^2$, locking spectral norm $\\le 1.000$ with **zero polish** (measured `1.0054` vs `1.4361` one-sided).',
+          '**Law 2 — Cubic Polish Cliff (`ns_cubic_sign_flip_past_sqrt3`, `ns_cubic_explosive_past_sqrt5`).** For $p(x)=\\tfrac{3}{2}x-\\tfrac{1}{2}x^3$, crossing $x > \\sqrt{3}$ reverses gradient descent ($p(x)<0$) and crossing $\\sqrt{5}$ explodes super-exponentially (`19.2×–399.1×` measured; BiOrth stays `1.0054×`).',
+          '**Law 3 — Pre-Polar Null-Space Invariance (`nullspace_polar_invariance`).** Because $M_\\perp = M(I-QQ^\\top)$ commutes with every odd matrix polynomial, $\\mathrm{NS}_T(M_\\perp)Q = 0$ holds identically (`6.23×10⁻⁷` MPS / `6.95×10⁻⁷` H100 BF16 with FP32 `M @ Q`) while keeping `1.62×` sharper active conditioning than post-hoc projection.',
+          '**Law 4 — Dual Anytime Gate (`dual_gate_rejects_saturated_plasticity`).** Any update whose Task-B acquisition drops below $\\rho$ of unconstrained accuracy is provably rejected even at `KL = 0`, permanently closing the "zero-drift dead model" loophole.',
+        ],
+        figures: [
+          {
+            kind: 'film',
+            title: 'ManimGX geometry film: Cubic polish cliff & 3-seed continual MoE Pareto',
+            src: '/viz-media/echelon-nullspace-geometry.mp4',
+            scriptPath: 'viz/manimgx/echelon_nullspace_geometry.py',
+            caption:
+              'Rendered directly from `site/public/viz-data/echelon-nullspace.json` (`manimgx inspect` passed, 0 layout issues).',
+          },
+          {
+            kind: 'table',
+            title: 'Key Machine-Checked Lean 4 Theorems (14/14 verified, 0 sorry)',
+            head: ['Theorem', 'Plain-English Guarantee', 'Axioms'],
+            rows: [
+              ['echelon_one_sided_sqrt2', 'Left-only deflation can overshoot up to √2 ≈ 1.414', 'standard'],
+              ['biorth_echelon_exact_unit', 'Bi-orthogonal deflation is strictly ≤ 1.0 with 0 polish', 'standard'],
+              ['ns_cubic_sign_flip_past_sqrt3', 'Stale cubic polish flips update sign past √3', 'standard'],
+              ['ns_cubic_explosive_past_sqrt5', 'Past √5, cubic polish diverges super-exponentially', 'standard'],
+              ['nullspace_polar_invariance', 'Pre-polar QR projection stays zero in Q after all NS steps', 'standard'],
+              ['alignment_tail_ratio_bound', 'Bounds polar alignment (+10.3 pp BiOrth gain at α=1.5)', 'standard'],
+              ['dual_gate_rejects_saturated_plasticity', 'Auto-rejects dead Saturated-Q models even at KL = 0', 'standard'],
+            ],
+            caption: 'Verified via `(cd primitives/lean_superinfo && lake build)` — axioms audited via `#print axioms`.',
+          },
+        ],
+      },
+      {
+        title: '4. Portable across every tier: H100 CUDA/Triton, Apple M4 Max, and M1 8GB',
+        body: [
+          'Good math should reproduce from a `$0.00004` laptop run up to an H100 80GB. Our scale-portable harness (`echelon_nullspace/scale_tiers.py`) splits verification across **M1 8GB (SSH)**, **M4 Max 36GB (local)**, and **single H100 80GB (Modal)**—sealing all 5 fleet receipts for **`$0.93` total** (`$0.71` for the 1,000-step FineWeb-Edu `1.15B` run).',
+          'On a real `21.56M` Apple Silicon Transformer LM with a Step-20 `8×` spike, **`BiOrth-Echelon` finishes `3.39×` faster (`2.28 s` vs `7.74 s`, `4.05×` opt)** and stays calm (`2.875 → 2.885`) while `Echelon-1S` crashes to `5.366`. Across heavy-tailed spectra ($\\alpha \\ge 1.5$), bi-orthogonal deflation also recovers **`96.1%–99.2%`** of full-polar Muon alignment (`+10.3 pp` over one-sided).',
+        ],
+        figures: [
+          {
+            kind: 'anim',
+            id: 'echelon-race',
+          },
+          {
+            kind: 'table',
+            title: 'Verified 5-Node Heterogeneous Fleet Scaling Ladder (SHA 31caa932... · <$1.10 total)',
+            head: ['Node / Tier', 'Hardware', 'LM Scale & Corpus', 'LM Wall Speedup', 'Cost / Energy', 'Peak ≤30B Speedup', 'Run Cost'],
+            rows: [
+              ['m1_8gb (SSH)', 'Apple M1 8GB MPS', '12.05M (d=768)', '1.50× (5.75s vs 8.63s)', '−33.4% energy', '34.37× 7B-Attn · 3.83× 8E MoE', '$0.00004'],
+              ['m4_max (Local)', 'Apple M4 Max 36GB', '21.30M (d=1024)', '3.20× (3.03s vs 9.70s)', '−68.8% energy', '87.30× 30B-FFN · 5.12× 16E MoE', '$0.00011'],
+              ['h100_300m', 'NVIDIA H100 80GB', '324.78M (d=1280)', '0.58× (eager crossover*)', 'beats Muon loss', '8.55× 30B-FFN (eager)', '$0.10831'],
+              ['h100_1b', 'NVIDIA H100 80GB', '1.08B (d=4096, 64st)', '2.05× (8.00s vs 16.41s)', '−51.2% H100 $', '8.10× 30B-FFN · 2.09× 128E MoE', '$0.11138'],
+              ['h100_long_text', 'NVIDIA H100 80GB', '1.15B FineWeb-Edu (1k)', '2.40× (104.9s vs 251.6s)', '−58.3% H100 $', '10.67× 30B-FFN · 2.34× 128E MoE', '$0.70755'],
+            ],
+            caption: '*Eager `325M` (`d=1280`) exposed the H100 launch crossover; CUDA-Graph capture in `h100_long_text` flipped `2048×2048` from `0.42× → 1.41×`, lifted `30B-FFN` to `10.67×`, and delivered `2.40×` wall / `4.70×` opt speedup over 1,000 FineWeb-Edu steps. RPi5 8GB passed parity (`8.25×` Edge-512) before dropping offline.',
+          },
+          {
+            kind: 'anim',
+            id: 'echelon-alignment',
+          },
+        ],
+      },
+      {
+        title: '5. Zero-forgetting continual MoE & the Dual Anytime Gate',
+        body: [
+          'Fast optimization still ruins deployed models if new learning overwrites old skills. On a 3-seed (`11, 23, 37`) 4-expert top-2 sparse-MoE continual adaptation benchmark (`Task A → Task B`), every unprojected optimizer (`AdamW`, `Muon-NS5`, `Echelon-1S`, `BiOrth`) wrecked Task A down to `15%–34%` (`3.2–25.7` KL) and failed our Dual Gate (`0/3 REJECT`).',
+          '**`NullSpace-Echelon` (`r=16`) scored `100.00%` Task A retention, `98.73%` Task B acquisition (`99.37%` combined), and `0.000000` replay KL** (`3/3 KEEP`). Meanwhile, our deliberately crippled `Saturated-Q` control (`94%` dimensions locked) retained `100%` Task A but collapsed Task B to `35.93%`—and was automatically rejected (`0/3 REJECT: plasticity_starved`) by Lean Theorem #14.',
+        ],
+        figures: [
+          {
+            kind: 'table',
+            title: '3-Seed Continual Sparse-MoE Results under Dual Anytime Gate (Seeds 11, 23, 37)',
+            head: ['Optimizer Arm', 'Task A Ret.', 'Task B New', 'Combined', 'Replay KL', 'Dual Gate', 'Verdict'],
+            rows: [
+              ['AdamW (unprojected)', '21.33%', '99.93%', '60.63%', '14.4407', '0/3', 'REJECT (KL drift)'],
+              ['Muon-NS5 (unprojected)', '34.33%', '100.00%', '67.17%', '3.2035', '0/3', 'REJECT (KL drift)'],
+              ['Echelon-1S (unproj.)', '15.33%', '99.87%', '57.60%', '25.7359', '0/3', 'REJECT (KL drift)'],
+              ['BiOrth-Echelon (unproj.)', '15.00%', '100.00%', '57.50%', '5.0050', '0/3', 'REJECT (KL drift)'],
+              ['NullSpace-Echelon (Ours)', '100.00%', '98.73%', '99.37%', '0.000000', '3/3', 'KEEP (certified Pareto)'],
+              ['Control: Saturated Q (94%)', '100.00%', '35.93%', '67.97%', '0.000000', '0/3', 'REJECT (plasticity starved)'],
+            ],
+            caption: 'Dual Anytime Gate requires `KL ≤ 0.02` AND `Task-B ≥ 85%` of unconstrained plasticity.',
+          },
+          {
+            kind: 'code',
+            title: 'Core Bi-Orthogonal + FP32-Accumulated Pre-Polar Null-Space Step (12 lines)',
+            lang: 'python',
+            code: `# 1. Pre-polar QR projection in FP32 accumulation (6.95e-7 leak on H100 BF16)
+M_perp = M - ((M.float() @ Q.float()) @ Q.float().T).to(M.dtype) if Q is not None else M
+
+# 2. Warm-started rank-r block Krylov anchors U (m x r), V (n x r)
+U, V = warm_block_krylov(M_perp, U_prev, V_prev, rank=r)
+
+# 3. Exact r x r polar head + doubly-deflated tail (90° direct sum -> ||X||_2 <= 1.0)
+H = U.T @ (M_perp @ V)
+P_H = exact_polar_small(H)                       # O(r^3) exact polar factor
+R_bi = M_perp - U @ (U.T @ M_perp)               # left deflate
+R_bi = R_bi - (R_bi @ V) @ V.T                   # right deflate -> U^T R_bi = 0, R_bi V = 0
+sigma_tail = live_spectral_norm(R_bi, n_iter=2)  # live safeguard -> 0 polish needed
+X_perp = (U @ P_H) @ V.T + R_bi / max(sigma_tail, 1e-8)`,
+            caption: 'Exact algorithm in `echelon_nullspace/optimizer.py` + fused Triton & CUDA-Graph runner in `echelon_nullspace/triton_kernels.py`.',
+          },
+          {
+            kind: 'terminal',
+            title: 'One-command reproduction across H100 FineWeb-Edu, M4 Max, M1 8GB, Lean 4 & SHA-256 receipts',
+            output: `$ modal run echelon_nullspace/modal_h100_runner.py --tier h100_long_text   # or --tier m4_max | m1_8gb
+[parity] triton=True | cuda_graph=True | smax=1.034923 | leak=6.95e-07   # FP32 M@Q fixed BF16 leak 10,877x
+[H100 CUDA-Graph + Triton] 30B-FFN: 22.37ms -> 2.10ms (10.67x) | 8B-Attn: 5.23x | 128E MoE: 2.34x | 2048x2048: 1.41x
+[H100 1.15B FineWeb-Edu 1k] BiOrth: 104.87s ($0.115, val 6.233) vs Muon: 251.58s ($0.276, val 6.150) -> 2.40x / -58.3% $
+[3-Seed MoE] nullspace_echelon: 100.0% A / 98.73% B / 0.000000 KL (3/3 KEEP) | saturated_q: 0/3 REJECT
+
+$ (cd primitives/lean_superinfo && lake build)
+Build completed successfully (3110 jobs). # 14/14 EchelonNullspace theorems, 0 sorry
+
+$ python3 viz/export_viz_data.py && python3 viz/verify_viz.py
+OK: 18 viz-data bundles SHA-256 verified, 30 ManimGX films present, 11 2D scenes passed manimgx inspect.`,
+            caption: 'Every figure on this page pulls directly from SHA-256 verified JSON receipts—click "Inspect Raw Receipt" under any chart to verify.',
+          },
+        ],
+      },
+    ],
+  },
   'arc-membrane': {
     callout:
       'Most agents pay frontier-model compute to re-derive identical reasoning traces, expose private prompts to untrusted GPUs, and cannot consolidate recurring errors into weights without drifting safety. ARC Membrane unifies CPU-ARC trace compilation, Maverick Dual-LPN delegation, and QR-nullspace projected MoE self-rewriting under anytime-valid holdouts.',

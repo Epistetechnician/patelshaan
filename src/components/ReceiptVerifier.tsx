@@ -7,6 +7,14 @@ type ManifestBundle = {
 }
 
 const SLUG_TO_BUNDLE: Record<string, { file: string; label: string; ed25519?: string }> = {
+  'abzu-substrate': {
+    file: 'abzu-substrate.json',
+    label: 'Lean 4 Sovereign Meta-Theorem (0 sorry) + 1.48B L40S BF16 Certified RSI ($0.0089) + 0% Red-Team ASR + 48 B AEAD iroh QUIC + Playbox CommonsEscrow Parity',
+  },
+  'echelon-nullspace': {
+    file: 'echelon-nullspace.json',
+    label: '13 Lean 4 theorems (0 sorry) + Apple MPS benchmarks + 3-seed continual MoE receipt',
+  },
   'arc-membrane': {
     file: 'arc-membrane.json',
     label: '400 sealed A100 MATH-500 rows + Track 4/5 manifests',

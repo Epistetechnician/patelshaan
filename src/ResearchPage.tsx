@@ -432,6 +432,7 @@ function WritingBlock({ title, items }: { title: string; items: IndexEntry[] }) 
 }
 
 const FEATURED_SLUGS = [
+  'echelon-nullspace',
   'arc-membrane',
   'holdout-ledger',
   'mech-interp-unified',
@@ -749,6 +750,29 @@ function RepoPage({ repo }: { repo: ResearchRepo }) {
             <p className="post-lead">
               <RichText text={essay.callout} />
             </p>
+            {essay.tldr ? (
+              <div className="tldr-card" aria-label="30-second executive summary">
+                <div className="tldr-card__eyebrow">30-Second TL;DR</div>
+                <div className="tldr-card__grid">
+                  <div className="tldr-card__item">
+                    <strong>The Problem</strong>
+                    <RichText text={essay.tldr.problem} />
+                  </div>
+                  <div className="tldr-card__item">
+                    <strong>The Fix</strong>
+                    <RichText text={essay.tldr.fix} />
+                  </div>
+                  <div className="tldr-card__item">
+                    <strong>Proof &amp; Measured Receipts</strong>
+                    <RichText text={essay.tldr.proof} />
+                  </div>
+                  <div className="tldr-card__item">
+                    <strong>Honest Scope Boundary</strong>
+                    <RichText text={essay.tldr.boundary} />
+                  </div>
+                </div>
+              </div>
+            ) : null}
             <dl className="post-metrics">
               {repo.results.slice(0, 4).map((r) => (
                 <div key={r.label}>

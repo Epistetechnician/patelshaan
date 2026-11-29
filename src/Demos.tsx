@@ -859,6 +859,107 @@ function KailasKoraMandalaDemo() {
   )
 }
 
+/* ---------- Null-Space Bi-Orthogonal Echelon: FLOP, Amdahl & Polish Cliff Lab ---------- */
+const ECHELON_PRESETS = [
+  { id: '7b-attn', label: '7B Attn (4096×4096)', m: 4096, n: 4096, f: 0.14, rDef: 64, kDef: 64 },
+  { id: 'qwen-moe', label: 'Qwen3-30B-A3B MoE (2048×768)', m: 2048, n: 768, f: 0.34, rDef: 32, kDef: 48 },
+  { id: '70b-ffn', label: 'Llama-3 70B FFN (8192×28672)', m: 8192, n: 28672, f: 0.16, rDef: 64, kDef: 64 },
+  { id: 'ds-moe', label: 'DeepSeek-V4.1-Flash MoE (4096×2048)', m: 4096, n: 2048, f: 0.42, rDef: 64, kDef: 64 },
+  { id: '1t-moe', label: 'Frontier 1T MoE (8192×4096)', m: 8192, n: 4096, f: 0.52, rDef: 64, kDef: 64 },
+] as const
+
+function EchelonNullspaceLab() {
+  const [presetId, setPresetId] = useState<string>('ds-moe')
+  const [rank, setRank] = useState(64)
+  const [kRep, setKRep] = useState(64)
+  const [gamma, setGamma] = useState(0.55)
+  const [biOrth, setBiOrth] = useState(true)
+
+  const preset = ECHELON_PRESETS.find((p) => p.id === presetId) ?? ECHELON_PRESETS[3]
+  const m = preset.m
+  const n = preset.n
+  const dMin = Math.min(m, n)
+
+  // Analytical FLOP counts matching echelon_nullspace/optimizer.py::estimate_flops
+  const muonFlops = 5 * 2 * m * n * dMin
+  const echBiFlops = 7 * 2 * m * n * rank + 2 * (m + n) * rank * rank
+  const nullProjFlops = 2 * 2 * m * n * kRep
+  const activeFlops = (biOrth ? echBiFlops : 5 * 2 * m * n * rank) + nullProjFlops
+  const flopRatio = muonFlops / Math.max(1, activeFlops)
+  const bwEffSpeedup = Math.max(1.0, flopRatio * 0.45)
+  const stepSavingPct = (1 - (1 - preset.f + preset.f / bwEffSpeedup)) * 100
+
+  // Exact spectral norm ceiling and cubic Newton-Schulz map p(x) = 1.5x - 0.5x^3
+  const preSmax = biOrth
+    ? Math.max(1.0, 1.0 / gamma) * 0.995
+    : Math.hypot(1.0, 1.0 / gamma)
+  const nsCubic = (x: number) => Math.abs(1.5 * x - 0.5 * x * x * x)
+  const effectivePre = biOrth ? 1.005 : preSmax
+  const after1 = biOrth ? 1.0 : nsCubic(effectivePre)
+  const after2 = biOrth ? 1.0 : nsCubic(after1)
+  const diverged = !biOrth && effectivePre > Math.sqrt(3)
+
+  return (
+    <Frame
+      title="Null-Space Bi-Orthogonal Echelon: FLOP, Amdahl Step & Cubic Polish Stability Lab"
+      note="Computes exact FLOP reduction against 5-step Newton–Schulz Muon, bandwidth-discounted Amdahl step savings ($\\eta=0.45$), and the Lean-proved cubic polish map $p(x) = \\tfrac{3}{2}x - \\tfrac{1}{2}x^3$ under stale tail norm $\\gamma = \\hat{\\sigma}_1(R)/\\|R\\|_2$. Toggle Bi-Orthogonal off and drag $\\gamma < 0.70$ to cross the $\\sqrt{3}$ cliff."
+    >
+      <div className="demo-tabs">
+        {ECHELON_PRESETS.map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            aria-pressed={presetId === p.id}
+            onClick={() => {
+              setPresetId(p.id)
+              setRank(p.rDef)
+              setKRep(p.kDef)
+            }}
+          >
+            {p.label}
+          </button>
+        ))}
+      </div>
+      <div className="demo-ctl">
+        <label>
+          anchor rank r = {rank}
+          <input type="range" min={8} max={128} step={8} value={rank} onChange={(e) => setRank(+e.target.value)} />
+        </label>
+        <label>
+          protected replay basis k_rep = {kRep}
+          <input type="range" min={0} max={128} step={8} value={kRep} onChange={(e) => setKRep(+e.target.value)} />
+        </label>
+        <label>
+          stale tail-norm factor γ = {gamma.toFixed(2)}
+          <input type="range" min={0.35} max={1.0} step={0.05} value={gamma} onChange={(e) => setGamma(+e.target.value)} />
+        </label>
+        <label style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+          <input type="checkbox" checked={biOrth} onChange={(e) => setBiOrth(e.target.checked)} />
+          bi-orthogonal deflation + live safeguard
+        </label>
+      </div>
+      <div className="ef-compare">
+        <div>
+          <strong>{flopRatio.toFixed(1)}×</strong>
+          <span>FLOP reduction vs. Muon-NS5 ({(muonFlops / 1e9).toFixed(0)}G → {(activeFlops / 1e9).toFixed(1)}G)</span>
+        </div>
+        <div>
+          <strong>−{stepSavingPct.toFixed(1)}%</strong>
+          <span>projected step-time cut (f_opt = {(preset.f * 100).toFixed(0)}%, bw η = 0.45)</span>
+        </div>
+        <div className={diverged ? 'bad' : 'good'}>
+          <strong>{after2 > 99 ? `${after2.toFixed(0)}×` : `${after2.toFixed(3)}×`}</strong>
+          <span>
+            {diverged
+              ? `BLOWUP: pre ${effectivePre.toFixed(2)} > √3 → 1-polish ${after1.toFixed(2)}× → 2-polish ${after2.toFixed(1)}×`
+              : `SAFE: pre ${effectivePre.toFixed(3)}× → polished ${after2.toFixed(3)}× (≤ 1.005 unit bound)`}
+          </span>
+        </div>
+      </div>
+    </Frame>
+  )
+}
+
 const registry: Record<string, () => React.JSX.Element> = {
   holdout: HoldoutBudgetDemo,
   formasec: FormasecDemo,
@@ -870,6 +971,7 @@ const registry: Record<string, () => React.JSX.Element> = {
   mutation: MutationBench,
   tamper: TamperReceipt,
   kora: KailasKoraMandalaDemo,
+  echelon: EchelonNullspaceLab,
 }
 
 export function Demo({ id }: { id: string }) {

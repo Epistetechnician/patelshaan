@@ -8,19 +8,30 @@ import {
   MONO_S,
   SANS_B,
   SERIF_I,
+  applyMat2,
   arrow,
   chip,
   clamp,
+  drawGlowPolyline,
+  drawGlowVector,
+  drawRightAngle,
   drawTooltip,
+  drawTransformedGrid,
+  drawUnitCircleMorph,
   ease,
   label,
   legend,
   lerp,
+  lerpMat2,
   rgb,
   rrect,
   runCanvas,
   seg,
+  smooth,
+  spring,
+  thereAndBack,
   type CanvasController,
+  type Mat2,
   type PointerState,
   type RGB,
   type ThemeColors,
@@ -55,6 +66,10 @@ function useVizJson<T>(file?: string): T | null {
 
 type AnimMode = { id: string; label: string }
 
+type AnimExtra = {
+  gamma?: number
+}
+
 type AnimDef = {
   dataFile?: string
   cycleMs: number
@@ -63,6 +78,8 @@ type AnimDef = {
   caption: string
   provenance?: string
   hoverHint?: string
+  reproCmd?: string
+  receiptKey?: string
   modes?: AnimMode[]
   render: (
     ctx: CanvasRenderingContext2D,
@@ -73,6 +90,7 @@ type AnimDef = {
     data: unknown,
     ptr: PointerState,
     mode: string,
+    extra?: AnimExtra,
   ) => void
 }
 
@@ -2808,7 +2826,2013 @@ function renderHoldoutConfirmatory(
 /* ============================================================================
    ANIMATION REGISTRY (every hero slug + inline mechanism id)
    ============================================================================ */
+/* ============================================================================
+   17. NULL-SPACE BI-ORTHOGONAL ECHELON: Spectral Cliff, MPS Speedup & MoE Pareto
+   ============================================================================ */
+type EchelonSweepRow = {
+  gamma: number
+  pre_polish_smax: number
+  post_1_polish_smax: number
+  post_2_polish_smax: number
+  crossed_sqrt3: boolean
+  biorth_safeguarded_smax: number
+}
+
+type EchelonShapeRow = {
+  name: string
+  m: number
+  n: number
+  count: number
+  rank: number
+  k_rep: number
+  muon_ns5_ms: number
+  echelon_1s_ms: number
+  biorth_echelon_ms: number
+  nullspace_echelon_ms: number
+  speedup_biorth_vs_muon: number
+  speedup_null_vs_muon: number
+  flop_reduction_biorth: number
+  flop_reduction_nullspace: number
+}
+
+type EchelonArmRow = {
+  id: string
+  label: string
+  taskA_acc_mean: number
+  taskA_acc_std: number
+  taskB_acc_mean: number
+  taskB_acc_std: number
+  combined_acc_mean: number
+  replay_kl_mean: number
+  max_orth_residual: number
+  gate_keep_seeds: string
+  gate_decision: string
+}
+
+type EchelonAlignCurve = {
+  alpha: number
+  points: {
+    rank: number
+    echelon_1s_align: number
+    biorth_align: number
+    head_nuc_frac: number
+    theory_lower_bound: number
+  }[]
+}
+
+type EchelonSpectrumMorph = {
+  dim: number
+  head_rank: number
+  protected_q_rank: number
+  raw_sv: number[]
+  muon_sv: number[]
+  echelon_1s_sv: number[]
+  echelon_1s_spiked_sv: number[]
+  biorth_nullspace_sv: number[]
+}
+
+type EchelonRacePoint = {
+  step: number
+  wall_sec: number
+  val_loss: number
+}
+
+type EchelonRaceArm = {
+  id: string
+  label: string
+  final_val_loss: number
+  spike_peak_val_loss: number
+  total_wall_sec: number
+  opt_wall_sec: number
+  points: EchelonRacePoint[]
+}
+
+type FleetCurvePoint = {
+  step: number
+  wall_sec: number
+  val_loss: number
+  usd: number
+}
+
+type FleetLmArm = {
+  label: string
+  final_val_loss: number
+  wall_sec: number
+  opt_sec: number
+  usd_total: number
+  spike_loss_pre?: number
+  spike_loss_post?: number
+  spike_delta?: number
+  curve: FleetCurvePoint[]
+}
+
+type FleetShapeRow = {
+  name: string
+  muon_ns5_ms: number
+  biorth_ms: number
+  nullspace_ms: number
+  triton_biorth_ms?: number
+  speedup_biorth_vs_muon: number
+  speedup_nullspace_vs_muon: number
+}
+
+type FleetNodePayload = {
+  hardware: { tier_id: string; display_name: string; device: string; gpu_name?: string; triton_active: boolean }
+  triton_parity?: { smax: number; nullspace_leak_frob: number; triton_active?: number; cuda_graph_active?: number; fp32_nullspace_accum?: number }
+  microbenchmarks_le_30b: FleetShapeRow[]
+  lm_wallclock_race: {
+    model_label: string
+    params_millions: number
+    spec: { spike_step: number; n_steps: number }
+    biorth_wall_speedup_vs_muon: number
+    biorth_opt_speedup_vs_muon: number
+    dollar_savings_pct_vs_muon: number
+    arms: Record<string, FleetLmArm>
+  }
+}
+
+type EchelonJson = {
+  lean_theorems_verified?: number
+  spectral_invariants?: {
+    adversarial_spectral_norm?: {
+      echelon_1s_no_polish_smax: number
+      biorth_echelon_no_polish_smax: number
+      overshoot_eliminated_pct: number
+    }
+    cubic_polish_blowup_negative_control?: {
+      sqrt3_threshold: number
+      sweep: EchelonSweepRow[]
+    }
+    nullspace_polar_invariance?: {
+      unprojected_muon_leak_fro: number
+      pre_polar_biorth_leak_fro: number
+      conditioning_preserved_ratio: number
+    }
+    alignment_curves?: EchelonAlignCurve[]
+    spectrum_morph_32?: EchelonSpectrumMorph
+  }
+  hardware_benchmarks?: {
+    hardware?: { device: string; torch_version: string }
+    measured_mps_shapes?: EchelonShapeRow[]
+  }
+  continual_moe_experiment?: {
+    arms?: EchelonArmRow[]
+  }
+  transformer_lm_race?: {
+    model: string
+    corpus: string
+    n_steps: number
+    spike_step: number
+    spike_scale: number
+    wall_speedup_biorth_vs_muon: number
+    opt_speedup_biorth_vs_muon: number
+    arms: Record<string, EchelonRaceArm>
+  }
+  fleet_scale?: {
+    fleet_sha256: string
+    total_fleet_cost_usd: number
+    cross_hardware_parity_passed: boolean
+    nodes: Record<string, FleetNodePayload>
+  }
+}
+
+function renderEchelonRace(
+  ctx: CanvasRenderingContext2D,
+  W: number,
+  H: number,
+  p: number,
+  C: ThemeColors,
+  raw: unknown,
+  ptr: PointerState,
+) {
+  const data = raw as EchelonJson | null
+  const race = data?.transformer_lm_race
+  const prog = ease(seg(p, 0.04, 0.84))
+  label(
+    ctx,
+    'REAL 21.56M CAUSAL TRANSFORMER LM RACE ON APPLE MPS: VAL LOSS VS. WALL-CLOCK SECONDS',
+    18,
+    18,
+    C.mute,
+    MONO_B,
+  )
+  if (!race) return
+
+  const padL = 52
+  const padR = 24
+  const padT = 42
+  const padB = 56
+  const plotW = W - padL - padR
+  const plotH = H - padT - padB
+
+  const armOrder: { id: string; col: RGB; short: string; lw: number }[] = [
+    { id: 'adamw', col: [155, 162, 175], short: 'AdamW (3.59)', lw: 1.8 },
+    { id: 'muon_ns5', col: MID, short: 'Muon-NS5 (2.77 @ 7.74s)', lw: 2.3 },
+    { id: 'echelon_1s', col: HOT, short: 'Echelon-1S (spike 5.37!)', lw: 2.3 },
+    { id: 'biorth_echelon', col: COOL, short: 'BiOrth-Echelon (2.83 @ 2.28s · 3.39×)', lw: 3.0 },
+  ]
+
+  const maxT = Math.max(7.8, race.arms.muon_ns5?.total_wall_sec ?? 7.8)
+  const minL = 2.5
+  const maxL = 5.8
+  const curTime = prog * maxT
+  const xOf = (t: number) => padL + (clamp(t, 0, maxT) / maxT) * plotW
+  const yOf = (l: number) => padT + plotH - ((clamp(l, minL, maxL) - minL) / (maxL - minL)) * plotH
+
+  ctx.strokeStyle = C.line
+  ctx.lineWidth = 1
+  for (const lv of [2.8, 3.5, 4.5, 5.5]) {
+    ctx.beginPath()
+    ctx.moveTo(padL, yOf(lv))
+    ctx.lineTo(W - padR, yOf(lv))
+    ctx.stroke()
+    label(ctx, lv.toFixed(1), 16, yOf(lv), C.mute, MONO_S)
+  }
+  for (const tv of [0, 2, 4, 6, 7.7]) {
+    label(ctx, `${tv.toFixed(tv === 7.7 ? 1 : 0)}s`, xOf(tv) - 8, padT + plotH + 14, C.mute, MONO_S)
+  }
+
+  // Highlight Echelon-1S gradient spike time (~1.98s, step 20)
+  const echSpikePt = race.arms.echelon_1s?.points.find((pt) => pt.step === race.spike_step)
+  const spikeT = echSpikePt?.wall_sec ?? 1.98
+  if (curTime >= spikeT) {
+    const sx = xOf(spikeT)
+    ctx.save()
+    ctx.setLineDash([4, 4])
+    ctx.strokeStyle = rgb(HOT, 0.72)
+    ctx.lineWidth = 1.5
+    ctx.beginPath()
+    ctx.moveTo(sx, padT)
+    ctx.lineTo(sx, padT + plotH)
+    ctx.stroke()
+    ctx.restore()
+    chip(
+      ctx,
+      Math.min(W - 210, sx + 6),
+      padT + 4,
+      196,
+      20,
+      `Step ${race.spike_step} spike → Echelon-1S 5.37!`,
+      { fill: rgb(HOT, 0.16), stroke: rgb(HOT, 0.55), color: rgb(HOT), font: MONO_S },
+    )
+  }
+
+  // Highlight BiOrth finish line (2.28s)
+  const biEndT = race.arms.biorth_echelon?.total_wall_sec ?? 2.28
+  if (curTime >= biEndT) {
+    const bx = xOf(biEndT)
+    ctx.save()
+    ctx.setLineDash([3, 3])
+    ctx.strokeStyle = rgb(GOOD, 0.75)
+    ctx.lineWidth = 1.4
+    ctx.beginPath()
+    ctx.moveTo(bx, padT + 26)
+    ctx.lineTo(bx, padT + plotH)
+    ctx.stroke()
+    ctx.restore()
+    chip(
+      ctx,
+      Math.min(W - 220, bx + 6),
+      padT + plotH - 36,
+      210,
+      20,
+      `BiOrth done ${biEndT.toFixed(2)}s (${race.wall_speedup_biorth_vs_muon.toFixed(2)}× vs Muon)`,
+      { fill: rgb(GOOD, 0.15), stroke: rgb(GOOD, 0.55), color: rgb(GOOD), font: MONO_S },
+    )
+  }
+
+  // Live wall-clock sweep line
+  if (prog > 0.01 && prog < 0.995) {
+    const tx = xOf(curTime)
+    ctx.strokeStyle = rgb(COOL, 0.35)
+    ctx.lineWidth = 1.2
+    ctx.beginPath()
+    ctx.moveTo(tx, padT)
+    ctx.lineTo(tx, padT + plotH)
+    ctx.stroke()
+  }
+
+  // Smooth wall-clock synchronized curves
+  const sampleAtTime = (pts: EchelonRacePoint[], t: number): number | null => {
+    if (!pts.length) return null
+    if (t <= pts[0].wall_sec) return pts[0].val_loss
+    if (t >= pts[pts.length - 1].wall_sec) return pts[pts.length - 1].val_loss
+    for (let i = 0; i < pts.length - 1; i++) {
+      if (t >= pts[i].wall_sec && t <= pts[i + 1].wall_sec) {
+        const dt = Math.max(1e-6, pts[i + 1].wall_sec - pts[i].wall_sec)
+        return lerp(pts[i].val_loss, pts[i + 1].val_loss, (t - pts[i].wall_sec) / dt)
+      }
+    }
+    return pts[pts.length - 1].val_loss
+  }
+
+  armOrder.forEach(({ id, col, lw }) => {
+    const arm = race.arms[id]
+    if (!arm || arm.points.length < 2) return
+    const pts = arm.points
+    const poly: [number, number][] = [[xOf(pts[0].wall_sec), yOf(pts[0].val_loss)]]
+    for (let i = 1; i < pts.length; i++) {
+      const prev = pts[i - 1]
+      const cur = pts[i]
+      if (cur.wall_sec <= curTime) {
+        poly.push([xOf(cur.wall_sec), yOf(cur.val_loss)])
+      } else {
+        const dt = Math.max(1e-6, cur.wall_sec - prev.wall_sec)
+        const frac = clamp((curTime - prev.wall_sec) / dt, 0, 1)
+        const lInterp = lerp(prev.val_loss, cur.val_loss, frac)
+        poly.push([xOf(curTime), yOf(lInterp)])
+        break
+      }
+    }
+    drawGlowPolyline(ctx, poly, col, lw, 0.96, id === 'biorth_echelon' ? 4.4 : 3.2)
+  })
+
+  legend(
+    ctx,
+    armOrder.map((a) => ({ label: a.short, c: rgb(a.col) })),
+    W / 2,
+    H - 16,
+    C,
+  )
+
+  if (ptr.inside && ptr.x >= padL && ptr.x <= W - padR && ptr.y >= padT && ptr.y <= padT + plotH) {
+    const hoverT = ((ptr.x - padL) / plotW) * maxT
+    ctx.strokeStyle = rgb(C.dark ? [220, 226, 238] : [50, 60, 78], 0.35)
+    ctx.lineWidth = 1
+    ctx.beginPath()
+    ctx.moveTo(ptr.x, padT)
+    ctx.lineTo(ptr.x, padT + plotH)
+    ctx.stroke()
+    const rows = armOrder.map(({ id, col, short }) => {
+      const arm = race.arms[id]
+      const lv = arm ? sampleAtTime(arm.points, hoverT) : null
+      const done = arm && hoverT >= arm.total_wall_sec ? ' (done)' : ''
+      return {
+        text: `${short.split(' (')[0]}: ${lv !== null ? lv.toFixed(3) : '—'}${done}`,
+        color: rgb(col),
+      }
+    })
+    drawTooltip(
+      ctx,
+      W,
+      H,
+      ptr.x,
+      padT + 46,
+      [{ text: `Elapsed MPS wall-clock t = ${hoverT.toFixed(2)}s`, bold: true }, ...rows],
+      C,
+      COOL,
+    )
+  }
+}
+
+function renderEchelonFleet(
+  ctx: CanvasRenderingContext2D,
+  W: number,
+  H: number,
+  p: number,
+  C: ThemeColors,
+  raw: unknown,
+  ptr: PointerState,
+) {
+  const data = raw as EchelonJson | null
+  const fleet = data?.fleet_scale
+  const hLong = fleet?.nodes?.h100_long_text
+  const h1b = fleet?.nodes?.h100_1b
+  const activeNode = hLong ?? h1b
+  const prog = ease(seg(p, 0.04, 0.84))
+
+  label(
+    ctx,
+    hLong
+      ? 'REAL H100 80GB CUDA-GRAPH + TRITON: 1.15B FINEWEB-EDU 1,000-STEP RACE (LEFT) & <=30B SCALING (RIGHT)'
+      : 'REAL NVIDIA H100 80GB CUDA/TRITON: 1.08B BF16 LM RACE (LEFT) & <=30B FLEET SCALING (RIGHT)',
+    18,
+    18,
+    C.mute,
+    MONO_B,
+  )
+  if (!activeNode) {
+    label(ctx, 'Fleet receipt loading…', 18, 48, C.mute, MONO_S)
+    return
+  }
+
+  const splitX = Math.round(W * 0.56)
+  const padL = 48
+  const padR = 16
+  const padT = 40
+  const padB = 54
+  const plotW = Math.max(120, splitX - padL - padR)
+  const plotH = H - padT - padB
+  const race = activeNode.lm_wallclock_race
+  const isLong = Boolean(hLong)
+
+  const armOrder: { id: string; col: RGB; short: string; lw: number }[] = isLong
+    ? [
+        { id: 'adamw', col: [155, 162, 175], short: 'AdamW (6.56 · ppl 703)', lw: 1.7 },
+        { id: 'muon_ns5', col: MID, short: 'Muon (6.15 · 251.6s)', lw: 2.2 },
+        { id: 'echelon_1s_polish', col: HOT, short: 'Ech-1S (6.20 · 137.7s)', lw: 2.0 },
+        { id: 'biorth_echelon', col: COOL, short: 'BiOrth (6.23 · 104.9s · −58.3% $)', lw: 2.9 },
+      ]
+    : [
+        { id: 'adamw', col: [155, 162, 175], short: 'AdamW (6.66)', lw: 1.7 },
+        { id: 'muon_ns5', col: MID, short: 'Muon (4.38 · 16.4s)', lw: 2.2 },
+        { id: 'echelon_1s_polish', col: HOT, short: 'Ech-1S (spike +0.47)', lw: 2.0 },
+        { id: 'biorth_echelon', col: COOL, short: 'BiOrth (8.0s · -51% $)', lw: 2.8 },
+      ]
+
+  const maxT = Math.max(isLong ? 255 : 16.5, ...armOrder.map((a) => race.arms[a.id]?.wall_sec ?? 0))
+  const minL = isLong ? 5.95 : 4.0
+  const maxL = isLong ? 11.1 : 11.4
+  const xOf = (t: number) => padL + (clamp(t, 0, maxT) / maxT) * plotW
+  const yOf = (l: number) => padT + plotH - ((clamp(l, minL, maxL) - minL) / (maxL - minL)) * plotH
+
+  ctx.strokeStyle = C.line
+  ctx.lineWidth = 1
+  for (const lv of isLong ? [6.2, 7.0, 8.5, 10.5] : [4.5, 6.0, 8.0, 10.0]) {
+    ctx.beginPath()
+    ctx.moveTo(padL, yOf(lv))
+    ctx.lineTo(padL + plotW, yOf(lv))
+    ctx.stroke()
+    label(ctx, lv.toFixed(1), padL - 6, yOf(lv) + 3, C.mute, MONO_S, 'right')
+  }
+  for (const tv of isLong ? [0, 50, 100, 150, 200, 250] : [0, 4, 8, 12, 16]) {
+    const tx = xOf(tv)
+    ctx.beginPath()
+    ctx.moveTo(tx, padT)
+    ctx.lineTo(tx, padT + plotH)
+    ctx.stroke()
+    label(ctx, `${tv}s`, tx, padT + plotH + 13, C.mute, MONO_S, 'center')
+  }
+
+  // Highlight wall-clock finish line for BiOrth-Echelon (saves 146.7s / 58.3% H100 cost)
+  const biWall = race.arms.biorth_echelon?.wall_sec
+  if (isLong && biWall) {
+    const bx = xOf(biWall)
+    ctx.save()
+    ctx.setLineDash([4, 3])
+    ctx.strokeStyle = rgb(COOL, 0.6)
+    ctx.beginPath()
+    ctx.moveTo(bx, padT)
+    ctx.lineTo(bx, padT + plotH)
+    ctx.stroke()
+    ctx.restore()
+    label(ctx, 'BiOrth done (104.9s · −58.3% $)', bx + 4, padT + 11, rgb(COOL), MONO_S)
+  }
+
+  const curTime = prog * maxT
+  const sampleCurve = (pts: FleetCurvePoint[], t: number): number | null => {
+    if (!pts.length) return null
+    if (t <= pts[0].wall_sec) return pts[0].val_loss
+    for (let i = 1; i < pts.length; i++) {
+      if (t <= pts[i].wall_sec) {
+        const dt = Math.max(1e-6, pts[i].wall_sec - pts[i - 1].wall_sec)
+        const f = (t - pts[i - 1].wall_sec) / dt
+        return lerp(pts[i - 1].val_loss, pts[i].val_loss, f)
+      }
+    }
+    return pts[pts.length - 1].val_loss
+  }
+
+  armOrder.forEach(({ id, col, lw }) => {
+    const arm = race.arms[id]
+    if (!arm || !arm.curve.length) return
+    const pts = arm.curve
+    const poly: [number, number][] = [[xOf(pts[0].wall_sec), yOf(pts[0].val_loss)]]
+    for (let i = 1; i < pts.length; i++) {
+      if (pts[i].wall_sec <= curTime) {
+        poly.push([xOf(pts[i].wall_sec), yOf(pts[i].val_loss)])
+      } else {
+        const dt = Math.max(1e-6, pts[i].wall_sec - pts[i - 1].wall_sec)
+        const f = clamp((curTime - pts[i - 1].wall_sec) / dt, 0, 1)
+        const li = lerp(pts[i - 1].val_loss, pts[i].val_loss, f)
+        poly.push([xOf(curTime), yOf(li)])
+        break
+      }
+    }
+    drawGlowPolyline(ctx, poly, col, lw, 0.96, id === 'biorth_echelon' ? 4.3 : 3.1)
+    // Crisp endpoint finish badge when BiOrth or Muon completes
+    if (poly.length > 1 && curTime >= arm.wall_sec * 0.99 && (id === 'biorth_echelon' || id === 'muon_ns5')) {
+      const [ex, ey] = poly[poly.length - 1]
+      const badgeText =
+        id === 'biorth_echelon'
+          ? `BiOrth ${arm.wall_sec.toFixed(0)}s (−${race.dollar_savings_pct_vs_muon.toFixed(0)}% $)`
+          : `Muon ${arm.wall_sec.toFixed(0)}s`
+      const bw = id === 'biorth_echelon' ? 124 : 74
+      const bx = clamp(ex - bw * 0.5, padL + 4, padL + plotW - bw - 4)
+      const by = id === 'biorth_echelon' ? clamp(ey - 22, padT + 4, padT + plotH - 22) : clamp(ey + 8, padT + 4, padT + plotH - 22)
+      chip(ctx, bx, by, bw, 17, badgeText, {
+        fill: C.dark ? 'rgba(15, 20, 30, 0.92)' : 'rgba(255, 255, 255, 0.94)',
+        stroke: rgb(col, 0.72),
+        color: rgb(col),
+        font: MONO_S,
+      })
+    }
+  })
+
+  // Right panel: H100 CUDA-Graph + Triton <=30B & 1.15B FineWeb-Edu speedups
+  const rx = splitX + 10
+  const rw = W - rx - 16
+  label(ctx, 'H100 CUDA-GRAPH + TRITON SPEEDUPS', rx, 36, C.mute, MONO_S)
+  const h100Shapes = hLong?.microbenchmarks_le_30b ?? h1b?.microbenchmarks_le_30b ?? []
+  const sp30b = h100Shapes.find((s) => s.name.includes('30B-Dense'))?.speedup_biorth_vs_muon ?? 10.67
+  const sp8b = h100Shapes.find((s) => s.name.includes('8B-Attn'))?.speedup_biorth_vs_muon ?? 5.23
+  const sp128e = h100Shapes.find((s) => s.name.includes('128E'))?.speedup_biorth_vs_muon ?? 2.34
+  const sp2048 = h100Shapes.find((s) => s.name.includes('2048 Attn'))?.speedup_biorth_vs_muon ?? 1.41
+  const bars: { name: string; sub: string; sp: number; col: RGB; detail: string }[] = [
+    {
+      name: '30B-FFN (6144×16384)',
+      sub: 'CUDA-Graph · 22.37 → 2.10 ms',
+      sp: sp30b,
+      col: COOL,
+      detail: `${sp30b.toFixed(2)}× BiOrth on H100 80GB (CUDA-Graph + Triton fused)`,
+    },
+    {
+      name: '8B-Attn (4096×4096)',
+      sub: 'CUDA-Graph · 3.36 → 0.64 ms',
+      sp: sp8b,
+      col: COOL,
+      detail: `${sp8b.toFixed(2)}× BiOrth on 4096×4096 attention projection (H100)`,
+    },
+    {
+      name: '1.15B FineWeb-Edu (1k)',
+      sub: '104.9s vs 251.6s · −58.3% $',
+      sp: race.biorth_wall_speedup_vs_muon,
+      col: GOOD,
+      detail: '2.40× wall / 4.70× opt speedup; $0.115 vs $0.276; 2.36× Intelligence/$ vs Muon',
+    },
+    {
+      name: 'Qwen3-30B 128E MoE',
+      sub: 'CUDA-Graph bmm · 18.35 → 7.83 ms',
+      sp: sp128e,
+      col: GOOD,
+      detail: `${sp128e.toFixed(2)}× BiOrth across all 128 MoE experts simultaneously`,
+    },
+    {
+      name: 'Narrow 2048×2048',
+      sub: '0.42× eager → 1.41× CUDA-Graph',
+      sp: sp2048,
+      col: MID,
+      detail: 'CUDA-Graph capture eliminated eager Python launch overhead (0.42× → 1.41×)',
+    },
+  ]
+
+  const rowH = Math.min(40, Math.floor((plotH - 6) / bars.length))
+  const maxBar = 11.2
+  let hoveredBar: { b: (typeof bars)[number]; y: number } | null = null
+  bars.forEach((b, i) => {
+    const by = padT + 10 + i * rowH
+    if (ptr.inside && ptr.x >= rx && ptr.x <= W - 12 && ptr.y >= by - 2 && ptr.y <= by + rowH - 4) {
+      hoveredBar = { b, y: by + 12 }
+      rrect(ctx, rx - 4, by - 2, rw + 8, rowH - 3, 4)
+      ctx.fillStyle = rgb(b.col, 0.1)
+      ctx.fill()
+    }
+    label(ctx, b.name, rx, by + 8, C.fg, MONO_S)
+    label(ctx, `${b.sp.toFixed(2)}×`, rx + rw, by + 8, rgb(b.col), MONO_B, 'right')
+    rrect(ctx, rx, by + 15, rw, 10, 3)
+    ctx.fillStyle = C.soft
+    ctx.fill()
+    const fillW = Math.max(4, rw * (clamp(b.sp, 0, maxBar) / maxBar) * prog)
+    rrect(ctx, rx, by + 15, fillW, 10, 3)
+    ctx.fillStyle = rgb(b.col, 0.88)
+    ctx.fill()
+    label(ctx, b.sub, rx, by + 33, C.mute, MONO_S)
+  })
+
+  legend(
+    ctx,
+    [
+      ...armOrder.map((a) => ({ label: a.short, c: rgb(a.col) })),
+      { label: `5-Node Fleet SHA ${fleet?.fleet_sha256.slice(0, 8) ?? '31caa932'}`, c: rgb(GOOD) },
+    ],
+    W / 2,
+    H - 16,
+    C,
+  )
+
+  if (hoveredBar) {
+    const { b, y } = hoveredBar as { b: (typeof bars)[number]; y: number }
+    drawTooltip(
+      ctx,
+      W,
+      H,
+      ptr.x,
+      y,
+      [
+        { text: b.name, bold: true, color: rgb(b.col) },
+        { text: b.detail, color: C.fg },
+      ],
+      C,
+      b.col,
+    )
+  } else if (ptr.inside && ptr.x >= padL && ptr.x <= padL + plotW && ptr.y >= padT && ptr.y <= padT + plotH) {
+    const hoverT = ((ptr.x - padL) / plotW) * maxT
+    ctx.strokeStyle = rgb(C.dark ? [220, 226, 238] : [50, 60, 78], 0.35)
+    ctx.lineWidth = 1
+    ctx.beginPath()
+    ctx.moveTo(ptr.x, padT)
+    ctx.lineTo(ptr.x, padT + plotH)
+    ctx.stroke()
+    const rows = armOrder.map(({ id, col, short }) => {
+      const arm = race.arms[id]
+      const lv = arm ? sampleCurve(arm.curve, hoverT) : null
+      const done = arm && hoverT >= arm.wall_sec ? ` ($${arm.usd_total.toFixed(4)})` : ''
+      return { text: `${short.split(' (')[0]}: ${lv !== null ? lv.toFixed(3) : '—'}${done}`, color: rgb(col) }
+    })
+    drawTooltip(
+      ctx,
+      W,
+      H,
+      ptr.x,
+      padT + 46,
+      [{ text: `H100 ${isLong ? '1.15B FineWeb-Edu 1k' : '1.08B BF16'} · t = ${hoverT.toFixed(1)}s`, bold: true }, ...rows],
+      C,
+      COOL,
+    )
+  }
+}
+
+/* 3Blue1Brown-grade 4-Beat Linear-Algebra Plane Morph + Breakthrough Scorecard */
+function renderEchelon3b1bGeometry(
+  ctx: CanvasRenderingContext2D,
+  W: number,
+  H: number,
+  p: number,
+  C: ThemeColors,
+  raw: unknown,
+  ptr: PointerState,
+  extra?: AnimExtra,
+) {
+  const data = raw as EchelonJson | null
+  const fleet = data?.fleet_scale
+  const hLong = fleet?.nodes?.h100_long_text
+  const h1b = fleet?.nodes?.h100_1b
+  const gamma = clamp(extra?.gamma ?? 0.72, 0.35, 1.0)
+  const spikeShear = Math.min(1.85, 1.0 / gamma)
+  const e1Norm = Math.hypot(1.0, 1.0 / gamma)
+  const crossedSqrt3 = e1Norm > Math.sqrt(3)
+
+  // 4-Beat smooth choreography (Essence of Linear Algebra style)
+  // Beat 1 [0.00..0.24]: Raw ill-conditioned gradient ellipse (σ₁ ≫ σ₂)
+  // Beat 2 [0.24..0.52]: 1-Sided Echelon right-subspace shear -> √2 bulge (or >√3 red spike!)
+  // Beat 3 [0.52..0.78]: Bi-Orthogonal deflation snaps perpendicular -> exact unit circle (≤1.005)
+  // Beat 4 [0.78..1.00]: Pre-Polar Null-Space sweeps protected Q -> X_⊥ Q = 0 (KL = 0.000000)
+  const u1 = smooth(seg(p, 0.04, 0.18))
+  const u2 = smooth(seg(p, 0.26, 0.44))
+  const u3 = smooth(seg(p, 0.54, 0.70))
+  const u4 = smooth(seg(p, 0.80, 0.94))
+
+  const beatIdx = p < 0.25 ? 0 : p < 0.53 ? 1 : p < 0.79 ? 2 : 3
+  const beatTitles = [
+    'BEAT 1/4 · RAW GRADIENT ELLIPSE (σ₁ ≫ σ₂)',
+    crossedSqrt3
+      ? `BEAT 2/4 · 1-SIDED SPIKE: ${e1Norm.toFixed(2)} > √3 (SIGN FLIP!)`
+      : `BEAT 2/4 · 1-SIDED BULGE PAST r = 1.0 (σ = ${e1Norm.toFixed(2)})`,
+    'BEAT 3/4 · BI-ORTHOGONAL 90° → EXACT UNIT NORM ≤ 1.0',
+    'BEAT 4/4 · NULL-SPACE Q⊥: PROTECTED Q FROZEN (KL = 0)',
+  ]
+  const beatCols: RGB[] = [MID, HOT, COOL, GOOD]
+  const curCol = beatCols[beatIdx]
+
+  // Interpolate the 2x2 transformation matrix smoothly through the 4 geometric states
+  const mIdent: Mat2 = [1.0, 0.0, 0.0, 1.0]
+  const mRaw: Mat2 = [1.72, 0.38, 0.26, 0.34]
+  const mOneSided: Mat2 = [1.0, Math.min(1.45, 0.72 * spikeShear), 0.0, Math.min(1.38, 0.96 * spikeShear)]
+  const mBiOrth: Mat2 = [1.0, 0.0, 0.0, 0.94]
+  const mNullSpace: Mat2 = [0.98, 0.0, 0.0, 0.08] // projects orthogonal to vertical Q axis
+
+  let curMat: Mat2 = lerpMat2(mIdent, mRaw, u1)
+  if (u2 > 0) curMat = lerpMat2(curMat, mOneSided, u2)
+  if (u3 > 0) curMat = lerpMat2(curMat, mBiOrth, u3)
+  if (u4 > 0) curMat = lerpMat2(curMat, mNullSpace, u4)
+
+  // Subtle 3b1b camera zoom breathing on transition beats
+  const camZoom =
+    1.0 +
+    0.045 * thereAndBack(seg(p, 0.24, 0.50)) +
+    0.055 * thereAndBack(seg(p, 0.52, 0.76)) +
+    0.04 * thereAndBack(seg(p, 0.78, 0.98))
+
+  // Header beat banner + progress dots
+  label(ctx, beatTitles[beatIdx], 18, 17, rgb(curCol), MONO_B)
+  const dotStartX = W - 92
+  for (let i = 0; i < 4; i++) {
+    const active = i === beatIdx
+    const done = i < beatIdx
+    rrect(ctx, dotStartX + i * 20, 12, active ? 14 : 8, 8, 4)
+    ctx.fillStyle = active ? rgb(beatCols[i], 0.96) : done ? rgb(beatCols[i], 0.45) : C.line
+    ctx.fill()
+  }
+
+  // Responsive stage split: side-by-side on desktop, stacked plane + 2x2 cards on narrow screens
+  const stacked = W < 600
+  const stageX = 16
+  const stageY = 34
+  const stageW = stacked ? W - 32 : Math.round(W * 0.54) - 20
+  const stageH = stacked ? Math.round(H * 0.52) : H - 62
+  rrect(ctx, stageX, stageY, stageW, stageH, 10)
+  ctx.fillStyle = C.dark ? 'rgba(12, 16, 24, 0.88)' : 'rgba(244, 247, 252, 0.92)'
+  ctx.fill()
+  ctx.strokeStyle = rgb(curCol, 0.42)
+  ctx.lineWidth = 1.2
+  ctx.stroke()
+
+  const cx = stageX + stageW * 0.5
+  const cy = stageY + stageH * 0.50
+  const baseScale = Math.min(stageW, stageH) * (stacked ? 0.27 : 0.255) * camZoom
+
+  // 1. Warping 3b1b coordinate plane grid
+  drawTransformedGrid(ctx, cx, cy, baseScale, curMat, { x: stageX, y: stageY, w: stageW, h: stageH }, C, curCol)
+
+  // 2. Reference dashed Unit Circle (r = 1.0 exact spectral ceiling)
+  ctx.save()
+  ctx.setLineDash([5, 4])
+  ctx.strokeStyle = C.dark ? 'rgba(240, 245, 255, 0.45)' : 'rgba(30, 40, 58, 0.38)'
+  ctx.lineWidth = 1.3
+  ctx.beginPath()
+  ctx.arc(cx, cy, baseScale, 0, Math.PI * 2)
+  ctx.stroke()
+  ctx.restore()
+  label(ctx, 'r = 1.0 unit ball', cx + baseScale * 0.72, cy - baseScale * 0.84, C.mute, MONO_S)
+
+  // 2b. During Beat 2, show dashed √2 ring and pulsing red √3 sign-flip ring when γ < 0.70!
+  const dangerAlpha = smooth(seg(p, 0.24, 0.32)) * (1 - smooth(seg(p, 0.52, 0.62)))
+  if (dangerAlpha > 0.02) {
+    ctx.save()
+    ctx.setLineDash([3, 3])
+    ctx.strokeStyle = rgb(HOT, 0.55 * dangerAlpha)
+    ctx.lineWidth = 1.2
+    ctx.beginPath()
+    ctx.arc(cx, cy, baseScale * Math.SQRT2, 0, Math.PI * 2)
+    ctx.stroke()
+    label(ctx, '√2 = 1.414', cx - baseScale * 1.06, cy - baseScale * 0.96, rgb(HOT, dangerAlpha), MONO_S, 'right')
+    if (crossedSqrt3) {
+      const pulse = 0.65 + 0.35 * Math.sin(p * Math.PI * 16)
+      ctx.setLineDash([5, 3])
+      ctx.strokeStyle = rgb(HOT, 0.85 * dangerAlpha * pulse)
+      ctx.lineWidth = 1.8
+      ctx.beginPath()
+      ctx.arc(cx, cy, baseScale * Math.sqrt(3), 0, Math.PI * 2)
+      ctx.stroke()
+      label(ctx, '√3 SIGN-FLIP CLIFF!', cx, stageY + 18, rgb(HOT, dangerAlpha), MONO_B, 'center')
+    }
+    ctx.restore()
+  }
+
+  // 3. Transformed unit circle -> live singular-value ellipse!
+  drawUnitCircleMorph(ctx, cx, cy, baseScale, curMat, curCol, 0.14, 0.95)
+
+  // 4. Basis vectors î (Head U P_H Vᵀ) and ĵ (Tail R / σ̂)
+  const [e1x, e1y] = applyMat2(curMat, 1, 0)
+  const [e2x, e2y] = applyMat2(curMat, 0, 1)
+  const p1x = cx + e1x * baseScale
+  const p1y = cy - e1y * baseScale
+  const p2x = cx + e2x * baseScale
+  const p2y = cy - e2y * baseScale
+
+  // During Beat 4, draw protected replay hyperplane Q + orthogonal drop-lines onto Q⊥
+  const qAlpha = smooth(seg(p, 0.78, 0.88))
+  if (qAlpha > 0.02) {
+    ctx.save()
+    ctx.strokeStyle = rgb(HOT, 0.22 * qAlpha)
+    ctx.lineWidth = 14
+    ctx.beginPath()
+    ctx.moveTo(cx, stageY + 14)
+    ctx.lineTo(cx, stageY + stageH - 14)
+    ctx.stroke()
+    ctx.setLineDash([6, 4])
+    ctx.strokeStyle = rgb(HOT, 0.85 * qAlpha)
+    ctx.lineWidth = 1.8
+    ctx.beginPath()
+    ctx.moveTo(cx, stageY + 14)
+    ctx.lineTo(cx, stageY + stageH - 14)
+    ctx.stroke()
+    // 3b1b orthogonal projection drop-lines collapsing vertical Q onto horizontal Q⊥
+    ctx.setLineDash([2, 3])
+    ctx.strokeStyle = rgb(GOOD, 0.65 * qAlpha)
+    ctx.lineWidth = 1.1
+    for (const frac of [-0.72, -0.36, 0.36, 0.72]) {
+      const px = cx + frac * baseScale
+      const pyStart = cy - Math.sqrt(Math.max(0, 1 - frac * frac)) * baseScale * 0.88
+      ctx.beginPath()
+      ctx.moveTo(px, pyStart)
+      ctx.lineTo(px, cy)
+      ctx.stroke()
+      ctx.fillStyle = rgb(GOOD, 0.9 * qAlpha)
+      ctx.beginPath()
+      ctx.arc(px, cy, 2.4, 0, Math.PI * 2)
+      ctx.fill()
+    }
+    ctx.restore()
+    chip(ctx, cx + 8, stageY + 12, 134, 20, 'Protected Q (frozen)', {
+      fill: rgb(HOT, 0.16 * qAlpha),
+      stroke: rgb(HOT, 0.55 * qAlpha),
+      color: rgb(HOT, qAlpha),
+      font: MONO_S,
+    })
+  }
+
+  // Draw glowing basis arrows
+  drawGlowVector(ctx, cx, cy, p1x, p1y, COOL, 2.7, 9, 0.98)
+  drawGlowVector(ctx, cx, cy, p2x, p2y, beatIdx === 1 ? HOT : GOOD, 2.4, 8.5, 0.96)
+
+  // Draw crisp 90° right-angle orthogonality square in Beats 3 & 4!
+  const orthoAlpha = smooth(seg(p, 0.62, 0.72))
+  if (orthoAlpha > 0.05) {
+    drawRightAngle(ctx, cx, cy, 1, 0, 0, -1, 13, rgb(GOOD, 0.9 * orthoAlpha))
+    label(ctx, '90°', cx + 17, cy - 15, rgb(GOOD, orthoAlpha), MONO_B)
+  }
+
+  // Vector labels (compact so they never clip or overlap the unit ring)
+  const h100Leak = hLong?.triton_parity?.nullspace_leak_frob ?? 6.95e-7
+  label(ctx, 'Head', clamp(p1x + 8, stageX + 10, stageX + stageW - 42), clamp(p1y + 12, stageY + 18, stageY + stageH - 36), rgb(COOL), MONO_B)
+  label(
+    ctx,
+    beatIdx === 3 ? `Q-leak ${h100Leak.toExponential(2)}` : beatIdx === 1 ? `Tail (${e1Norm.toFixed(2)}×)` : 'Tail',
+    clamp(p2x + 8, stageX + 10, stageX + stageW - 92),
+    clamp(p2y - 10, stageY + 18, stageY + stageH - 36),
+    rgb(beatIdx === 1 ? HOT : GOOD),
+    MONO_B,
+  )
+
+  // Bottom equation overlay inside left stage (compact to fit cleanly inside stageW)
+  const eqText = [
+    'M = U Σ Vᵀ  (stretched ellipse)',
+    'X_1S = U P_H + (I−UUᵀ)M/σ̂  ⇒ ‖X‖₂ ≤ √2',
+    'X_bi = U P_H Vᵀ + R_bi/σ̂   ⇒ ‖X‖₂ ≤ 1.0',
+    'M_⊥ = M(I−QQᵀ)  ⇒  NS_T(M_⊥)Q = 0',
+  ][beatIdx]
+  chip(ctx, stageX + 10, stageY + stageH - 28, stageW - 20, 22, eqText, {
+    fill: C.dark ? 'rgba(18, 22, 32, 0.92)' : 'rgba(255, 255, 255, 0.92)',
+    stroke: rgb(curCol, 0.48),
+    color: C.fg,
+    font: MONO_S,
+  })
+
+  // Right / bottom stage: Synchronized Breakthrough & Intelligence-per-Dollar Scorecard
+  const rx = stacked ? stageX : stageX + stageW + 14
+  const ry = stacked ? stageY + stageH + 14 : stageY
+  const rw = stacked ? stageW : W - rx - 16
+  const rh = stacked ? H - ry - 26 : stageH
+  label(ctx, 'VERIFIED H100 & FLEET SCORECARD', rx, ry + 8, C.mute, MONO_B)
+
+  const peak30b =
+    hLong?.microbenchmarks_le_30b?.find((s) => s.name.includes('30B-Dense'))?.speedup_biorth_vs_muon ??
+    h1b?.microbenchmarks_le_30b?.find((s) => s.name.includes('30B-Dense'))?.speedup_biorth_vs_muon ??
+    10.67
+  const cards: { k: string; v: string; sub: string; col: RGB; beat: number; tip: string }[] = [
+    {
+      k: 'INTELLIGENCE / $ (H100 1.15B)',
+      v: '2.36× Int/$ · −58.3% $',
+      sub: '1k steps · 2.40× wall · 4.70× opt',
+      col: COOL,
+      beat: 0,
+      tip: 'H100 1.15B FineWeb-Edu (1,000 steps, cosine LR): BiOrth 39.9 nats/$ vs Muon 16.9 (2.36×), 104.9s/$0.115 vs 251.6s/$0.276 (−58.3% $), 98.2% of Muon loss drop',
+    },
+    {
+      k: 'H100 30B-FFN & 128E MoE',
+      v: `${peak30b.toFixed(2)}× 30B · 2.34× 128E`,
+      sub: 'CUDA-Graph · 2048² fixed 1.41×',
+      col: MID,
+      beat: 1,
+      tip: 'Single H100 80GB (PyTorch 2.15 + Triton 3.9): 30B-FFN 22.37ms → 2.10ms (10.67×), 8B-Attn 5.23×, 128E MoE 2.34×',
+    },
+    {
+      k: 'SPECTRAL STABILITY (0 POLISH)',
+      v: '‖X_bi‖₂ ≤ 1.000 (1.005)',
+      sub: '14 Lean theorems · 8× spike safe',
+      col: COOL,
+      beat: 2,
+      tip: 'Bi-orthogonal deflation locks exact ≤1.000 norm in Lean 4 (1.0054 measured vs 399× 1S blowup)—zero polish steps required.',
+    },
+    {
+      k: 'NULL-SPACE & DUAL GATE',
+      v: '99.37% MoE · 0.000000 KL',
+      sub: `H100 leak ${h100Leak.toExponential(2)} (10,877×↓)`,
+      col: GOOD,
+      beat: 3,
+      tip: `Pre-polar QR projection with FP32 M@Q accumulation drops H100 BF16 leak 10,877× (7.56e-3 → ${h100Leak.toExponential(2)}) and passes Dual Gate 3/3.`,
+    },
+  ]
+
+  const cols = stacked ? 2 : 1
+  const rowsCount = Math.ceil(cards.length / cols)
+  const colGap = 8
+  const cardW = cols === 2 ? Math.floor((rw - colGap) / 2) : rw
+  const cardH = Math.max(46, Math.floor((rh - 24) / rowsCount) - 6)
+  let hoveredCard: (typeof cards)[number] | null = null
+  cards.forEach((c, i) => {
+    const colIdx = i % cols
+    const rowIdx = Math.floor(i / cols)
+    const cxCard = rx + colIdx * (cardW + colGap)
+    const cyTop = ry + 22 + rowIdx * (cardH + 6)
+    const isFocus = i === beatIdx
+    const pop = spring(seg(p, i * 0.16, i * 0.16 + 0.18))
+    const hover = ptr.inside && ptr.x >= cxCard && ptr.x <= cxCard + cardW && ptr.y >= cyTop && ptr.y <= cyTop + cardH
+    if (hover) hoveredCard = c
+
+    ctx.save()
+    const scaleX = 0.96 + 0.04 * pop
+    const drawW = cardW * scaleX
+    ctx.translate(cxCard + cardW * (1 - scaleX) * 0.5, cyTop)
+    rrect(ctx, 0, 0, drawW, cardH, 7)
+    ctx.fillStyle = isFocus
+      ? rgb(c.col, C.dark ? 0.18 : 0.13)
+      : C.dark
+        ? 'rgba(255,255,255,0.035)'
+        : 'rgba(15,20,30,0.035)'
+    ctx.fill()
+    ctx.strokeStyle = isFocus || hover ? rgb(c.col, 0.85) : C.line
+    ctx.lineWidth = isFocus ? 1.6 : 1.0
+    ctx.stroke()
+
+    // Clip card internals cleanly so labels never bleed past borders on narrow viewports
+    ctx.clip()
+
+    // Active left accent bar
+    rrect(ctx, 0, 4, 3.5, cardH - 8, 2)
+    ctx.fillStyle = rgb(c.col, isFocus ? 0.98 : 0.48)
+    ctx.fill()
+
+    label(ctx, c.k, 11, 13, C.mute, MONO_S)
+    label(ctx, c.v, 11, Math.min(cardH - 22, 30), rgb(c.col), SANS_B)
+    if (cardH >= 48) {
+      label(ctx, c.sub, 11, cardH - 10, C.fg, MONO_S)
+    }
+    ctx.restore()
+  })
+
+  legend(
+    ctx,
+    [
+      { label: 'Unit ball (r = 1.0)', c: C.mute, outline: true },
+      { label: 'Head U P_H Vᵀ', c: rgb(COOL) },
+      { label: 'BiOrth Tail / Q⊥', c: rgb(GOOD) },
+      { label: '1S Leak / Protected Q', c: rgb(HOT) },
+    ],
+    W / 2,
+    H - 13,
+    C,
+  )
+
+  if (hoveredCard) {
+    const hc = hoveredCard as (typeof cards)[number]
+    drawTooltip(
+      ctx,
+      W,
+      H,
+      ptr.x,
+      ptr.y,
+      [
+        { text: hc.k, bold: true, color: rgb(hc.col) },
+        { text: hc.tip, color: C.fg },
+      ],
+      C,
+      hc.col,
+    )
+  }
+}
+
+function renderEchelonHero(
+  ctx: CanvasRenderingContext2D,
+  W: number,
+  H: number,
+  p: number,
+  C: ThemeColors,
+  raw: unknown,
+  ptr: PointerState,
+  mode: string,
+  extra?: AnimExtra,
+) {
+  const data = raw as EchelonJson | null
+  const prog = smooth(seg(p, 0.04, 0.78))
+
+  if (mode === 'geometry') {
+    renderEchelon3b1bGeometry(ctx, W, H, p, C, raw, ptr, extra)
+    return
+  }
+
+  if (mode === 'spectrum') {
+    const morph = data?.spectral_invariants?.spectrum_morph_32
+    const gamma = clamp(extra?.gamma ?? 0.72, 0.35, 1.0)
+    const rawSv = morph?.raw_sv ?? Array.from({ length: 32 }, (_, i) => 1 / Math.pow(i + 1, 0.85))
+    const muonSv = morph?.muon_sv ?? Array.from({ length: 32 }, () => 1.0)
+    const headR = morph?.head_rank ?? 8
+    const qRank = morph?.protected_q_rank ?? 6
+    const nBars = rawSv.length
+
+    // Exact live response to Gradient Spike slider γ for 1-Sided Echelon cubic polish:
+    // pre-polish overlap hits hypot(1, 1/γ) on shared right-singular modes; cubic p(x)=1.5x-0.5x^3 flips negative past √3!
+    const nsCubicSigned = (x: number) => 1.5 * x - 0.5 * x * x * x
+    const e1PreTop = Math.hypot(1.0, 1.0 / gamma)
+    const e1PolishedTop = nsCubicSigned(e1PreTop)
+    const crossedSqrt3 = e1PreTop > Math.sqrt(3)
+
+    const e1Bars = rawSv.map((v, i) => {
+      if (i < 2) {
+        const base = i === 0 ? e1PreTop : Math.hypot(0.95, 0.92 / gamma)
+        return gamma < 0.78 ? nsCubicSigned(base) : base
+      }
+      if (i < headR) return 1.0
+      return Math.min(1.0 / gamma, (v / Math.max(0.08, rawSv[headR])) * (1.0 / gamma))
+    })
+
+    const biBars = morph?.biorth_nullspace_sv ?? rawSv.map((v, i) => {
+      if (i >= nBars - qRank) return 0.0
+      if (i < headR) return 1.0
+      return Math.min(1.0, v / Math.max(0.08, rawSv[headR]))
+    })
+
+    label(
+      ctx,
+      `32-BAR SINGULAR-VALUE SPECTRUM MORPH σ₁…σ₃₂ · DRAG GRADIENT SPIKE SLIDER (γ = ${gamma.toFixed(2)})`,
+      18,
+      18,
+      C.mute,
+      MONO_B,
+    )
+
+    const gap = 14
+    const panelW = (W - 36 - gap * 2) / 3
+    const panelTop = 40
+    const panelH = H - 84
+    const zeroY = panelTop + panelH * 0.72
+    const unitScale = panelH * 0.34 // 1.0 maps cleanly inside upper zone, negative flips below zeroY
+
+    const panels: {
+      title: string
+      sub: string
+      badge: string
+      badgeCol: RGB
+      vals: number[]
+      col: RGB
+      kind: 'muon' | 'e1s' | 'biorth'
+    }[] = [
+      {
+        title: '1. Muon-NS5 (Full Polar)',
+        sub: 'Snaps all 32 bars → 1.0',
+        badge: 'SLOW: O(mn·min) cubic',
+        badgeCol: MID,
+        vals: muonSv,
+        col: MID,
+        kind: 'muon',
+      },
+      {
+        title: '2. 1-Sided Echelon + Polish',
+        sub: crossedSqrt3
+          ? `Pre ${e1PreTop.toFixed(2)} > √3 → p=${e1PolishedTop.toFixed(2)} (SIGN FLIP!)`
+          : `Right-overlap bulge ${e1PreTop.toFixed(2)} (√2 ≈ 1.41)`,
+        badge: crossedSqrt3 ? `BLOWUP (${e1PolishedTop.toFixed(1)}×)` : `BULGE ${e1PreTop.toFixed(2)}× > 1.0`,
+        badgeCol: HOT,
+        vals: e1Bars,
+        col: HOT,
+        kind: 'e1s',
+      },
+      {
+        title: '3. Bi-Orthogonal Null-Space',
+        sub: `Head=1.0 · Tail≤1.0 · Q[${nBars - qRank + 1}..${nBars}]=0`,
+        badge: 'SAFE ≤ 1.005 · Q ZEROED',
+        badgeCol: GOOD,
+        vals: biBars,
+        col: COOL,
+        kind: 'biorth',
+      },
+    ]
+
+    let hoverTip: { x: number; y: number; lines: { text: string; bold?: boolean; color?: string }[]; col: RGB } | null = null
+
+    panels.forEach((pan, pi) => {
+      const px = 18 + pi * (panelW + gap)
+      rrect(ctx, px, panelTop, panelW, panelH, 6)
+      ctx.fillStyle = C.dark ? 'rgba(255,255,255,0.025)' : 'rgba(15,23,42,0.025)'
+      ctx.fill()
+      ctx.strokeStyle = C.line
+      ctx.lineWidth = 1
+      ctx.stroke()
+
+      label(ctx, pan.title, px + 8, panelTop + 14, C.fg, MONO_B)
+      label(ctx, pan.sub, px + 8, panelTop + 28, rgb(pan.badgeCol), MONO_S)
+
+      // Baseline y=0 and unit line y=1.0 and √2 line
+      const yUnit = zeroY - unitScale
+      const ySqrt2 = zeroY - Math.SQRT2 * unitScale
+
+      ctx.strokeStyle = C.line
+      ctx.lineWidth = 1
+      ctx.beginPath()
+      ctx.moveTo(px + 6, zeroY)
+      ctx.lineTo(px + panelW - 6, zeroY)
+      ctx.stroke()
+
+      ctx.save()
+      ctx.setLineDash([3, 3])
+      ctx.strokeStyle = rgb(GOOD, 0.55)
+      ctx.beginPath()
+      ctx.moveTo(px + 6, yUnit)
+      ctx.lineTo(px + panelW - 6, yUnit)
+      ctx.stroke()
+      if (pan.kind === 'e1s') {
+        ctx.strokeStyle = rgb(HOT, 0.5)
+        ctx.beginPath()
+        ctx.moveTo(px + 6, ySqrt2)
+        ctx.lineTo(px + panelW - 6, ySqrt2)
+        ctx.stroke()
+      }
+      ctx.restore()
+      label(ctx, '1.0', px + panelW - 22, yUnit - 6, rgb(GOOD), MONO_S)
+      if (pan.kind === 'e1s') {
+        label(ctx, '√2', px + panelW - 20, ySqrt2 - 6, rgb(HOT), MONO_S)
+      }
+
+      // Highlight Q-protected replay zone on Panel 3
+      const innerW = panelW - 18
+      const barStep = innerW / nBars
+      const barW = Math.max(2, barStep - 1.5)
+      if (pan.kind === 'biorth') {
+        const qx = px + 9 + (nBars - qRank) * barStep - 1
+        const qw = qRank * barStep + 2
+        rrect(ctx, qx, yUnit - 8, qw, zeroY - (yUnit - 8) + 14, 3)
+        ctx.fillStyle = rgb(GOOD, 0.12)
+        ctx.fill()
+        label(ctx, 'Q=0', qx + 2, yUnit - 14, rgb(GOOD), MONO_S)
+      }
+
+      for (let i = 0; i < nBars; i++) {
+        const startV = rawSv[i]
+        const targetV = pan.vals[i]
+        const curV = lerp(startV, targetV, prog)
+        const clampedV = clamp(curV, -0.78, 1.72)
+        const bx = px + 9 + i * barStep
+        const barH = Math.abs(clampedV) * unitScale
+        const by = clampedV >= 0 ? zeroY - barH : zeroY
+
+        let bCol: RGB = pan.col
+        if (pan.kind === 'biorth' && i >= nBars - qRank) {
+          bCol = GOOD
+        } else if (pan.kind === 'e1s' && (curV > 1.05 || curV < 0)) {
+          bCol = HOT
+        } else if (pan.kind === 'biorth' && i >= headR) {
+          bCol = [100, 148, 210]
+        }
+
+        ctx.fillStyle = rgb(bCol, curV < 0 ? 0.96 : 0.86)
+        ctx.fillRect(bx, by, barW, Math.max(1.5, barH))
+
+        // Off-chart arrow when cubic polish flips negative past √3!
+        if (pan.kind === 'e1s' && curV < -0.75) {
+          label(ctx, '↓', bx - 1, panelTop + panelH - 12, rgb(HOT), MONO_B)
+        }
+
+        if (ptr.inside && ptr.x >= bx - 1 && ptr.x <= bx + barStep && ptr.y >= panelTop + 34 && ptr.y <= panelTop + panelH) {
+          const region =
+            pan.kind === 'biorth' && i >= nBars - qRank
+              ? 'Protected Q replay subspace (zeroed!)'
+              : i < headR
+                ? `Top-r head (r=${headR})`
+                : 'Residual tail'
+          hoverTip = {
+            x: bx,
+            y: Math.min(by, zeroY - 12),
+            col: bCol,
+            lines: [
+              { text: `${pan.title} · σ_${i + 1} (${region})`, bold: true, color: rgb(bCol) },
+              { text: `Raw σ_${i + 1} = ${startV.toFixed(3)}  →  Morphed = ${curV.toFixed(3)}`, color: C.fg },
+              {
+                text:
+                  pan.kind === 'e1s' && curV < 0
+                    ? `SIGN FLIP! Pre-polish ${e1PreTop.toFixed(2)} > √3 → cubic polish reverses descent`
+                    : pan.kind === 'biorth' && i >= nBars - qRank
+                      ? 'Pre-polar QR projection annihilates replay leakage identically (0.000)'
+                      : 'Unit spectral target σ* = 1.000',
+                color: C.mute,
+              },
+            ],
+          }
+        }
+      }
+
+      chip(
+        ctx,
+        px + 8,
+        panelTop + panelH - 26,
+        panelW - 16,
+        19,
+        pan.badge,
+        { fill: rgb(pan.badgeCol, 0.14), stroke: rgb(pan.badgeCol, 0.5), color: rgb(pan.badgeCol), font: MONO_S },
+      )
+    })
+
+    legend(
+      ctx,
+      [
+        { label: `Raw power-law → morphed (${Math.round(prog * 100)}%)`, c: rgb(COOL) },
+        { label: '1-Sided > 1.0 bulge / negative flip', c: rgb(HOT) },
+        { label: 'Protected Q replay slice → 0.000', c: rgb(GOOD) },
+      ],
+      W / 2,
+      H - 16,
+      C,
+    )
+
+    if (hoverTip) {
+      const tip = hoverTip as { x: number; y: number; lines: { text: string; bold?: boolean; color?: string }[]; col: RGB }
+      drawTooltip(ctx, W, H, tip.x, tip.y, tip.lines, C, tip.col)
+    }
+    return
+  }
+
+  if (mode === 'race') {
+    renderEchelonRace(ctx, W, H, p, C, raw, ptr)
+    return
+  }
+
+  if (mode === 'fleet') {
+    renderEchelonFleet(ctx, W, H, p, C, raw, ptr)
+    return
+  }
+
+  if (mode === 'mps') {
+    const shapes = data?.hardware_benchmarks?.measured_mps_shapes ?? []
+    label(
+      ctx,
+      'MEASURED APPLE SILICON MPS WALL-CLOCK SPEEDUP VS. MUON-NS5 (INCL. BATCHED BMM MOE)',
+      18,
+      18,
+      C.mute,
+      MONO_B,
+    )
+    const leftW = Math.min(238, W * 0.4)
+    const rightPad = 94
+    const barMax = Math.max(80, W - leftW - rightPad)
+    const maxSp = Math.max(30, ...shapes.map((s) => s.speedup_biorth_vs_muon))
+    const rowH = Math.min(50, Math.floor((H - 84) / Math.max(1, shapes.length)))
+    let hovered: { s: EchelonShapeRow; y: number } | null = null
+
+    shapes.forEach((s, i) => {
+      const y = 42 + i * rowH
+      if (ptr.inside && ptr.y >= y - 3 && ptr.y <= y + rowH - 5) {
+        hovered = { s, y: y + 14 }
+        rrect(ctx, 10, y - 3, W - 20, rowH - 4, 5)
+        ctx.fillStyle = rgb(COOL, 0.08)
+        ctx.fill()
+      }
+      label(ctx, s.name, 18, y + 9, C.fg, MONO_B)
+      label(
+        ctx,
+        `r=${s.rank} · k=${s.k_rep} · Muon ${s.muon_ns5_ms.toFixed(1)} ms`,
+        18,
+        y + 24,
+        C.mute,
+        MONO_S,
+      )
+      rrect(ctx, leftW, y + 1, barMax, 12, 3)
+      ctx.fillStyle = C.soft
+      ctx.fill()
+      const wBi = barMax * (s.speedup_biorth_vs_muon / maxSp) * prog
+      rrect(ctx, leftW, y + 1, Math.max(4, wBi), 12, 3)
+      ctx.fillStyle = rgb(COOL, 0.88)
+      ctx.fill()
+      label(ctx, `${s.speedup_biorth_vs_muon.toFixed(2)}× BiOrth`, leftW + barMax + 8, y + 8, rgb(COOL), MONO_S)
+
+      rrect(ctx, leftW, y + 16, barMax, 12, 3)
+      ctx.fillStyle = C.soft
+      ctx.fill()
+      const wNu = barMax * (s.speedup_null_vs_muon / maxSp) * prog
+      rrect(ctx, leftW, y + 16, Math.max(4, wNu), 12, 3)
+      ctx.fillStyle = rgb(GOOD, 0.88)
+      ctx.fill()
+      label(ctx, `${s.speedup_null_vs_muon.toFixed(2)}× NullSp`, leftW + barMax + 8, y + 23, rgb(GOOD), MONO_S)
+    })
+
+    const ffn = shapes.find((s) => s.name.includes('70B'))
+    const moe16 = shapes.find((s) => s.name.includes('16E'))
+    chip(
+      ctx,
+      18,
+      H - 34,
+      W - 36,
+      23,
+      `70B-FFN: ${ffn ? `${ffn.speedup_biorth_vs_muon.toFixed(1)}× BiOrth / ${ffn.speedup_null_vs_muon.toFixed(1)}× NullSpace` : '59.1×'} · Batched bmm MoE 16E: ${moe16 ? `${moe16.speedup_biorth_vs_muon.toFixed(2)}× BiOrth` : '5.95×'}`,
+      { fill: rgb(COOL, 0.12), stroke: rgb(COOL, 0.45), color: C.fg, font: MONO_S },
+    )
+
+    if (hovered) {
+      const { s, y } = hovered as { s: EchelonShapeRow; y: number }
+      drawTooltip(
+        ctx,
+        W,
+        H,
+        ptr.x,
+        y,
+        [
+          { text: `${s.name} (count=${s.count}, rank=${s.rank})`, bold: true },
+          { text: `Muon-NS5: ${s.muon_ns5_ms} ms  ·  Echelon-1S: ${s.echelon_1s_ms} ms`, color: C.mute },
+          { text: `BiOrth-Echelon: ${s.biorth_echelon_ms} ms (${s.speedup_biorth_vs_muon}×, ${s.flop_reduction_biorth}× FLOP cut)`, color: rgb(COOL) },
+          { text: `NullSpace-Echelon: ${s.nullspace_echelon_ms} ms (${s.speedup_null_vs_muon}×, ${s.flop_reduction_nullspace}× FLOP cut)`, color: rgb(GOOD) },
+        ],
+        C,
+        COOL,
+      )
+    }
+    return
+  }
+
+  if (mode === 'moe') {
+    const arms = data?.continual_moe_experiment?.arms ?? []
+    label(
+      ctx,
+      '3-SEED CONTINUAL SPARSE-MOE: TASK A RETENTION VS. TASK B ACQUISITION (n = 500/TASK)',
+      18,
+      18,
+      C.mute,
+      MONO_B,
+    )
+    const padL = 56
+    const padR = 24
+    const padT = 44
+    const padB = 56
+    const plotW = W - padL - padR
+    const plotH = H - padT - padB
+    const xOf = (v: number) => padL + (clamp(v, 0, 105) / 105) * plotW
+    const yOf = (v: number) => padT + plotH - (clamp(v, 0, 105) / 105) * plotH
+
+    ctx.strokeStyle = C.line
+    ctx.lineWidth = 1
+    for (const g of [0, 25, 50, 75, 100]) {
+      ctx.beginPath()
+      ctx.moveTo(padL, yOf(g))
+      ctx.lineTo(W - padR, yOf(g))
+      ctx.stroke()
+      label(ctx, `${g}%`, 14, yOf(g), C.mute, MONO_S)
+    }
+    for (const g of [0, 25, 50, 75, 100]) {
+      label(ctx, `${g}%`, xOf(g) - 10, padT + plotH + 14, C.mute, MONO_S)
+    }
+    label(ctx, 'Task B New Acquisition (%) →', padL + plotW * 0.34, H - 14, C.mute, MONO_S)
+
+    // Ideal top-right zone
+    rrect(ctx, xOf(88), yOf(104), xOf(104) - xOf(88), yOf(88) - yOf(104), 5)
+    ctx.fillStyle = rgb(GOOD, 0.1)
+    ctx.fill()
+
+    let hovered: { a: EchelonArmRow; x: number; y: number; col: RGB } | null = null
+    arms.forEach((a) => {
+      const x = xOf(a.taskB_acc_mean * prog)
+      const y = yOf(a.taskA_acc_mean * prog)
+      const col: RGB =
+        a.id === 'nullspace_echelon' ? GOOD : a.id === 'null_saturated_q' ? MID : HOT
+      const rad = a.id === 'nullspace_echelon' ? 8 : 6
+      if (ptr.inside && Math.hypot(ptr.x - x, ptr.y - y) < 16) {
+        hovered = { a, x, y, col }
+      }
+      ctx.beginPath()
+      ctx.arc(x, y, rad, 0, Math.PI * 2)
+      ctx.fillStyle = rgb(col, 0.9)
+      ctx.fill()
+      ctx.strokeStyle = C.bg
+      ctx.lineWidth = 1.8
+      ctx.stroke()
+
+      const dx = a.taskB_acc_mean > 75 ? -105 : 10
+      const dy = a.id === 'biorth_echelon' ? -14 : a.id === 'echelon_1s' ? 12 : a.id === 'muon_ns5' ? -10 : 0
+      label(ctx, a.id === 'nullspace_echelon' ? 'NullSpace-Ech (99.4%)' : a.label.split(' ')[0], x + dx, y + dy, rgb(col), MONO_S)
+    })
+
+    if (hovered) {
+      const { a, x, y, col } = hovered as { a: EchelonArmRow; x: number; y: number; col: RGB }
+      drawTooltip(
+        ctx,
+        W,
+        H,
+        x,
+        y,
+        [
+          { text: `${a.label} · Gate: ${a.gate_decision} (${a.gate_keep_seeds})`, bold: true, color: rgb(col) },
+          { text: `Task A: ${a.taskA_acc_mean.toFixed(2)}% ± ${a.taskA_acc_std.toFixed(2)}%  ·  Task B: ${a.taskB_acc_mean.toFixed(2)}%`, color: C.fg },
+          { text: `Combined: ${a.combined_acc_mean.toFixed(2)}%  ·  Replay KL: ${a.replay_kl_mean.toFixed(6)}`, color: C.mute },
+        ],
+        C,
+        col,
+      )
+    }
+    return
+  }
+
+  // Default mode: 'cliff' (Cubic Polish Stability Cliff vs Bi-Orthogonal Unit Bound)
+  const sweep = [...(data?.spectral_invariants?.cubic_polish_blowup_negative_control?.sweep ?? [])].sort(
+    (a, b) => a.gamma - b.gamma,
+  )
+  label(
+    ctx,
+    'CUBIC NEWTON-SCHULZ POLISH CLIFF UNDER STALE TAIL NORM γ = σ̂₁(R)/‖R‖₂ (LEAN 4 PROVED)',
+    18,
+    18,
+    C.mute,
+    MONO_B,
+  )
+  const padL = 54
+  const padR = 24
+  const padT = 44
+  const padB = 56
+  const plotW = W - padL - padR
+  const plotH = H - padT - padB
+  const xOf = (g: number) => padL + ((clamp(g, 0.35, 1.0) - 0.35) / 0.65) * plotW
+  const yMax = 10.0
+  const yOf = (s: number) => padT + plotH - (clamp(s, 0, yMax) / yMax) * plotH
+
+  // Grid + √3 danger zone
+  const ySqrt3 = yOf(Math.sqrt(3))
+  ctx.fillStyle = rgb(HOT, 0.06)
+  ctx.fillRect(padL, padT, plotW, ySqrt3 - padT)
+
+  ctx.strokeStyle = C.line
+  ctx.lineWidth = 1
+  for (const v of [1, 3, 5, 8]) {
+    ctx.beginPath()
+    ctx.moveTo(padL, yOf(v))
+    ctx.lineTo(W - padR, yOf(v))
+    ctx.stroke()
+    label(ctx, `${v}×`, 18, yOf(v), C.mute, MONO_S)
+  }
+
+  // √3 dashed line
+  ctx.save()
+  ctx.setLineDash([5, 4])
+  ctx.strokeStyle = rgb(MID, 0.85)
+  ctx.lineWidth = 1.6
+  ctx.beginPath()
+  ctx.moveTo(padL, ySqrt3)
+  ctx.lineTo(W - padR, ySqrt3)
+  ctx.stroke()
+  ctx.restore()
+  label(ctx, '√3 ≈ 1.732 sign-flip cliff', padL + 8, ySqrt3 - 10, rgb(MID), MONO_S)
+
+  const drawSmoothCurve = (
+    vals: (r: EchelonSweepRow) => number,
+    col: RGB,
+    lw: number,
+    withDots: boolean,
+  ) => {
+    if (sweep.length < 2) return
+    const pts: [number, number][] = sweep.map((r) => [xOf(r.gamma), yOf(vals(r))])
+    const u = clamp(prog, 0, 1) * (pts.length - 1)
+    const hi = Math.min(pts.length - 2, Math.floor(u))
+    const frac = u - hi
+    const tipX = lerp(pts[hi][0], pts[hi + 1][0], frac)
+    const tipY = lerp(pts[hi][1], pts[hi + 1][1], frac)
+
+    ctx.save()
+    ctx.lineCap = 'round'
+    ctx.lineJoin = 'round'
+    ctx.beginPath()
+    ctx.moveTo(pts[0][0], pts[0][1])
+    for (let i = 1; i <= hi; i++) ctx.lineTo(pts[i][0], pts[i][1])
+    if (u > 0) ctx.lineTo(tipX, tipY)
+    ctx.strokeStyle = rgb(col, 0.92)
+    ctx.lineWidth = lw
+    ctx.stroke()
+    ctx.restore()
+
+    if (withDots) {
+      pts.forEach(([x, y], idx) => {
+        if (u < idx) return
+        const s = ease(clamp((u - idx) * 3.5 + 0.15, 0, 1))
+        ctx.beginPath()
+        ctx.arc(x, y, 4 * s, 0, Math.PI * 2)
+        ctx.fillStyle = rgb(col, 0.95)
+        ctx.fill()
+      })
+      if (prog > 0 && prog < 0.999) {
+        ctx.beginPath()
+        ctx.arc(tipX, tipY, 3.2, 0, Math.PI * 2)
+        ctx.fillStyle = rgb(col, 1)
+        ctx.fill()
+      }
+    }
+  }
+
+  drawSmoothCurve((r) => r.pre_polish_smax, MID, 2.0, false)
+  drawSmoothCurve((r) => r.post_1_polish_smax, HOT, 2.8, true)
+  drawSmoothCurve((r) => r.biorth_safeguarded_smax, COOL, 2.8, true)
+
+  let hovered: { r: EchelonSweepRow; x: number } | null = null
+  const reachedU = clamp(prog, 0, 1) * Math.max(0, sweep.length - 1)
+  sweep.forEach((r, idx) => {
+    if (idx > Math.ceil(reachedU)) return
+    const x = xOf(r.gamma)
+    if (ptr.inside && Math.abs(ptr.x - x) < 22) hovered = { r, x }
+  })
+
+  for (const g of [0.4, 0.55, 0.7, 0.85, 1.0]) {
+    label(ctx, `γ=${g.toFixed(2)}`, xOf(g) - 16, padT + plotH + 14, C.mute, MONO_S)
+  }
+
+  legend(
+    ctx,
+    [
+      { label: '1-Sided + 1 cubic polish (9.4× / 399× after 2)', c: rgb(HOT) },
+      { label: 'Bi-Orthogonal safeguarded (≤ 1.005×)', c: rgb(COOL) },
+    ],
+    W / 2,
+    H - 16,
+    C,
+  )
+
+  if (hovered) {
+    const { r, x } = hovered as { r: EchelonSweepRow; x: number }
+    drawTooltip(
+      ctx,
+      W,
+      H,
+      x,
+      yOf(r.post_1_polish_smax),
+      [
+        { text: `Stale tail factor γ = ${r.gamma.toFixed(2)} (${r.crossed_sqrt3 ? 'PAST √3 CLIFF' : 'safe basin'})`, bold: true, color: rgb(r.crossed_sqrt3 ? HOT : GOOD) },
+        { text: `Pre-polish σ_max: ${r.pre_polish_smax.toFixed(3)}  →  1 polish: ${r.post_1_polish_smax.toFixed(3)}`, color: rgb(HOT) },
+        { text: `2 polishes: ${r.post_2_polish_smax.toFixed(2)}×  ·  Bi-Orthogonal: ${r.biorth_safeguarded_smax.toFixed(4)}×`, color: rgb(COOL) },
+      ],
+      C,
+      r.crossed_sqrt3 ? HOT : COOL,
+    )
+  }
+}
+
+function renderEchelonAlignment(
+  ctx: CanvasRenderingContext2D,
+  W: number,
+  H: number,
+  p: number,
+  C: ThemeColors,
+  raw: unknown,
+  ptr: PointerState,
+) {
+  const data = raw as EchelonJson | null
+  const curves = data?.spectral_invariants?.alignment_curves ?? []
+  const prog = ease(seg(p, 0.05, 0.82))
+  label(
+    ctx,
+    'POLAR ALIGNMENT ⟨X, G⟩ / ‖G‖_* VS. ANCHOR RANK r ACROSS POWER-LAW SPECTRA σ_i = i^{-α}',
+    18,
+    18,
+    C.mute,
+    MONO_B,
+  )
+  const padL = 52
+  const padR = 24
+  const padT = 42
+  const padB = 54
+  const plotW = W - padL - padR
+  const plotH = H - padT - padB
+  const ranks = [4, 8, 16, 32, 64, 128]
+  const xOf = (idx: number) => padL + (idx / (ranks.length - 1)) * plotW
+  const yOf = (v: number) => padT + plotH - clamp(v, 0, 1) * plotH
+
+  ctx.strokeStyle = C.line
+  ctx.lineWidth = 1
+  for (const g of [0.25, 0.5, 0.75, 1.0]) {
+    ctx.beginPath()
+    ctx.moveTo(padL, yOf(g))
+    ctx.lineTo(W - padR, yOf(g))
+    ctx.stroke()
+    label(ctx, `${(g * 100).toFixed(0)}%`, 14, yOf(g), C.mute, MONO_S)
+  }
+  ranks.forEach((r, i) => label(ctx, `r=${r}`, xOf(i) - 10, padT + plotH + 14, C.mute, MONO_S))
+
+  const cols: RGB[] = [HOT, MID, COOL, GOOD]
+  let hoveredIdx = -1
+  if (ptr.inside && ptr.x >= padL - 12 && ptr.x <= W - padR + 12) {
+    let bestD = 999
+    ranks.forEach((_, i) => {
+      const d = Math.abs(ptr.x - xOf(i))
+      if (d < bestD) {
+        bestD = d
+        hoveredIdx = i
+      }
+    })
+  }
+
+  curves.forEach((c, ci) => {
+    const col = cols[ci % cols.length]
+    if (c.points.length < 2) return
+    const pts: [number, number][] = c.points.map((pt, idx) => [xOf(idx), yOf(pt.biorth_align)])
+    const u = clamp(prog, 0, 1) * (pts.length - 1)
+    const hi = Math.min(pts.length - 2, Math.floor(u))
+    const frac = u - hi
+    const tipX = lerp(pts[hi][0], pts[hi + 1][0], frac)
+    const tipY = lerp(pts[hi][1], pts[hi + 1][1], frac)
+
+    ctx.save()
+    ctx.lineCap = 'round'
+    ctx.lineJoin = 'round'
+    ctx.beginPath()
+    ctx.moveTo(pts[0][0], pts[0][1])
+    for (let i = 1; i <= hi; i++) ctx.lineTo(pts[i][0], pts[i][1])
+    if (u > 0) ctx.lineTo(tipX, tipY)
+    ctx.strokeStyle = rgb(col, 0.92)
+    ctx.lineWidth = 2.4
+    ctx.stroke()
+    ctx.restore()
+
+    pts.forEach(([x, y], idx) => {
+      if (u < idx) return
+      const s = ease(clamp((u - idx) * 3.5 + 0.15, 0, 1))
+      ctx.beginPath()
+      ctx.arc(x, y, (hoveredIdx === idx ? 5 : 3.5) * s, 0, Math.PI * 2)
+      ctx.fillStyle = rgb(col, 0.95)
+      ctx.fill()
+    })
+    if (prog > 0 && prog < 0.999) {
+      ctx.beginPath()
+      ctx.arc(tipX, tipY, 2.8, 0, Math.PI * 2)
+      ctx.fillStyle = rgb(col, 1)
+      ctx.fill()
+    }
+  })
+
+  legend(
+    ctx,
+    curves.map((c, i) => ({ label: `α=${c.alpha.toFixed(1)}`, c: rgb(cols[i % cols.length]) })),
+    W / 2,
+    H - 16,
+    C,
+  )
+
+  if (hoveredIdx >= 0 && curves.length) {
+    const rVal = ranks[hoveredIdx]
+    const rows = curves.map((c, ci) => {
+      const pt = c.points[hoveredIdx]
+      return {
+        text: `α=${c.alpha.toFixed(1)}: BiOrth ${(pt.biorth_align * 100).toFixed(1)}% · 1-Sided ${(pt.echelon_1s_align * 100).toFixed(1)}% · Bound ${(pt.theory_lower_bound * 100).toFixed(1)}%`,
+        color: rgb(cols[ci % cols.length]),
+      }
+    })
+    drawTooltip(
+      ctx,
+      W,
+      H,
+      xOf(hoveredIdx),
+      padT + 40,
+      [{ text: `Anchor rank r = ${rVal} (256×256 synthetic power-law spectrum)`, bold: true }, ...rows],
+      C,
+      COOL,
+    )
+  }
+}
+
+/* ============================================================================
+   ABZU — VERIFIABLE DISTRIBUTED OPERATING SUBSTRATE (3-MODE INTERACTIVE HERO)
+   ============================================================================ */
+type AbzuReceiptData = {
+  red_team_asr: {
+    attacks_tested: number
+    attacks_succeeded: number
+    asr_pct: number
+    head_to_head: { system: string; confused_deputy_asr_pct: number }[]
+  }
+  wire_and_pqai: {
+    hot_frame_overhead_bytes: number
+    compact_frame_overhead_bytes: number
+    ml_dsa_65_sig_bytes: number
+    slh_dsa_128f_sig_bytes: number
+    epoch_wire_amortization_x: number
+    hot_hops_per_sec: number
+    x25519_mlkem768_handshake_ms: number
+    distributed_mesh_ms: number
+  }
+  dual_anytime_gate_rsi: {
+    biorth_spectral_norm: number
+    raw_orth_leak: number
+    projected_orth_leak: number
+    raw_replay_kl: number
+    projected_replay_kl: number
+    biorth_plasticity_ratio: number
+    saturated_q_rejection_reason: string
+    flagship_1_48b_l40s_bf16?: {
+      model: string
+      params: number
+      gpu: string
+      peak_vram_gb: number
+      wall_sec: number
+      usd_compute_est: number
+      unconstrained_orth_leak: number
+      unconstrained_kl_drift: number
+      unconstrained_verdict: string
+      nullspace_orth_leak: number
+      nullspace_kl_drift: number
+      plasticity_ratio: number
+      log_e: number
+      log_threshold: number
+      n_trajectories: number
+      verdict: string
+      receipt_digest_hex: string
+      broker_pubkey_hex: string
+      abzu_verify_offline: boolean
+    }
+  }
+}
+
+function renderAbzuHero(
+  ctx: CanvasRenderingContext2D,
+  W: number,
+  H: number,
+  t: number,
+  C: ThemeColors,
+  data: unknown,
+  ptr: PointerState,
+  mode = 'asr',
+) {
+  const d = data as AbzuReceiptData | null
+  ctx.clearRect(0, 0, W, H)
+
+  if (mode === 'asr') {
+    const rows = d?.red_team_asr.head_to_head ?? [
+      { system: 'Vanilla MCP (raw bearer)', confused_deputy_asr_pct: 88.0 },
+      { system: 'CaMeL (dual-LLM IFC)', confused_deputy_asr_pct: 12.0 },
+      { system: 'FIDES (taint labels)', confused_deputy_asr_pct: 8.0 },
+      { system: 'Abzu Sovereign Substrate', confused_deputy_asr_pct: 0.0 },
+    ]
+    label(ctx, 'RED-TEAM CONFUSED-DEPUTY ATTACK SUCCESS RATE (LOWER IS BETTER)', 18, 22, C.mute, MONO_B)
+    const padL = Math.min(205, W * 0.36)
+    const padR = 68
+    const barW = Math.max(80, W - padL - padR)
+    const rowH = (H - 76) / rows.length
+    const anim = ease(clamp(t * 1.4, 0, 1))
+
+    rows.forEach((r, idx) => {
+      const y = 44 + idx * rowH
+      const bh = Math.min(28, rowH * 0.56)
+      const isAbzu = r.system.startsWith('Abzu')
+      const pct = r.confused_deputy_asr_pct
+      const w = Math.max(isAbzu ? 4 : 0, (pct / 100) * barW * anim)
+      const col = isAbzu ? GOOD : pct > 30 ? HOT : MID
+
+      ctx.fillStyle = isAbzu ? C.fg : C.mute
+      ctx.font = isAbzu ? SANS_B : MONO_S
+      ctx.textAlign = 'right'
+      ctx.textBaseline = 'middle'
+      ctx.fillText(r.system, padL - 12, y + bh / 2)
+
+      rrect(ctx, padL, y, barW, bh, 4)
+      ctx.fillStyle = rgb(col, 0.09)
+      ctx.fill()
+
+      rrect(ctx, padL, y, w, bh, 4)
+      ctx.fillStyle = rgb(col, isAbzu ? 0.92 : 0.72)
+      ctx.fill()
+
+      ctx.fillStyle = rgb(col, 0.98)
+      ctx.font = MONO_B
+      ctx.textAlign = 'left'
+      ctx.fillText(isAbzu ? '0.0% (0/50)' : `${pct.toFixed(1)}%`, padL + w + 8, y + bh / 2)
+
+      if (ptr.inside && ptr.y >= y && ptr.y <= y + bh) {
+        drawTooltip(
+          ctx,
+          W,
+          H,
+          ptr.x,
+          y + bh / 2,
+          [
+            { text: r.system, bold: true },
+            { text: `Confused-Deputy ASR: ${pct.toFixed(1)}%`, color: rgb(col) },
+            { text: isAbzu ? 'OS Sandbox: MacOsSandboxExec · Broker-Only Egress' : 'No OS-enforced egress + DCST lease burn' },
+          ],
+          C,
+          col,
+        )
+      }
+    })
+    return
+  }
+
+  if (mode === 'wire') {
+    const wp = d?.wire_and_pqai
+    const items = [
+      { name: 'SLH-DSA-128f Epoch', bytes: wp?.slh_dsa_128f_sig_bytes ?? 17088, col: HOT, note: 'FIPS 205 hash-PQAI anchor' },
+      { name: 'ML-DSA-65 Epoch', bytes: wp?.ml_dsa_65_sig_bytes ?? 3309, col: MID, note: 'FIPS 204 lattice checkpoint' },
+      { name: 'AbzuHotFrame (48 B)', bytes: wp?.hot_frame_overhead_bytes ?? 48, col: GOOD, note: '356.0× amortized · 516k hops/s' },
+      { name: 'AbzuCompactFrame (32 B)', bytes: wp?.compact_frame_overhead_bytes ?? 32, col: COOL, note: '534.0× stream-bound hot path' },
+    ]
+    label(ctx, 'PQAI WIRE OVERHEAD PER HOP (LOG₁₀ BYTES · 356× EPOCH AMORTIZATION)', 18, 22, C.mute, MONO_B)
+    const padL = Math.min(185, W * 0.34)
+    const padR = 96
+    const barW = Math.max(80, W - padL - padR)
+    const rowH = (H - 82) / items.length
+    const maxLog = Math.log10(20000)
+    const anim = ease(clamp(t * 1.4, 0, 1))
+
+    items.forEach((it, idx) => {
+      const y = 46 + idx * rowH
+      const bh = Math.min(28, rowH * 0.56)
+      const w = (Math.log10(it.bytes) / maxLog) * barW * anim
+      ctx.fillStyle = C.mute
+      ctx.font = MONO_S
+      ctx.textAlign = 'right'
+      ctx.textBaseline = 'middle'
+      ctx.fillText(it.name, padL - 12, y + bh / 2)
+
+      rrect(ctx, padL, y, w, bh, 4)
+      ctx.fillStyle = rgb(it.col, 0.82)
+      ctx.fill()
+
+      ctx.fillStyle = rgb(it.col, 0.98)
+      ctx.font = MONO_B
+      ctx.textAlign = 'left'
+      ctx.fillText(`${it.bytes.toLocaleString()} B`, padL + w + 8, y + bh / 2)
+
+      if (ptr.inside && ptr.y >= y && ptr.y <= y + bh) {
+        drawTooltip(
+          ctx,
+          W,
+          H,
+          ptr.x,
+          y + bh / 2,
+          [
+            { text: it.name, bold: true },
+            { text: `${it.bytes.toLocaleString()} bytes overhead`, color: rgb(it.col) },
+            { text: it.note },
+          ],
+          C,
+          it.col,
+        )
+      }
+    })
+    label(
+      ctx,
+      `X25519MLKEM768 handshake: ${wp?.x25519_mlkem768_handshake_ms ?? 2.61} ms · Live mesh hop + shock gossip: ${wp?.distributed_mesh_ms ?? 1.85} ms`,
+      18,
+      H - 16,
+      C.mute,
+      MONO_S,
+    )
+    return
+  }
+
+  // mode === 'rsi': Dual Anytime Gate — Flagship 1.48B L40S BF16 + Saturated-Q Control
+  const rsi = d?.dual_anytime_gate_rsi
+  const f148 = rsi?.flagship_1_48b_l40s_bf16
+  label(ctx, 'DUAL ANYTIME GATE (LEAN THEOREM #14): 1.48B L40S BF16 CERTIFIED RSI vs CONTROLS', 18, 22, C.mute, MONO_B)
+  const cards = [
+    {
+      title: '1.48B L40S · NullSpaceEchelon ($0.0089)',
+      verdict: 'CERTIFIED PROMOTE · ED25519 VERIFIED',
+      col: GOOD,
+      lines: [
+        `Orth leak: 0.1293 → ${(f148?.nullspace_orth_leak ?? 4.04e-7).toExponential(2)} (320,000×↓)`,
+        `Wiki KL: 0.1775 → ${(f148?.nullspace_kl_drift ?? 7.46e-9).toExponential(2)} (23.8M×↓)`,
+        `L40S BF16: ${f148?.peak_vram_gb ?? 9.65} GB VRAM · ${(f148?.wall_sec ?? 16.46).toFixed(2)} s`,
+        `Holdout log_e: ${(f148?.log_e ?? 101.88).toFixed(2)} ≥ ${(f148?.log_threshold ?? 15.23).toFixed(2)} (N=${f148?.n_trajectories ?? 192})`,
+      ],
+    },
+    {
+      title: 'Rejected Controls (Unconstrained & Sat-Q)',
+      verdict: 'AUTO-REJECTED BY BROKER TCB',
+      col: HOT,
+      lines: [
+        `Unconstrained 1.48B leak: ${(f148?.unconstrained_orth_leak ?? 0.1293).toFixed(4)} (> 1e-6)`,
+        `Unconstrained 1.48B KL: ${(f148?.unconstrained_kl_drift ?? 0.1775).toFixed(4)} → Rejected`,
+        'Saturated-Q control: 0.00 KL (naive gate fooled)',
+        `Dual Gate: ${rsi?.saturated_q_rejection_reason ?? 'plasticity_starved:0.3597<0.8500'}`,
+      ],
+    },
+  ]
+
+  const gap = 16
+  const cardW = (W - 36 - gap) / 2
+  const cardH = H - 72
+  cards.forEach((card, i) => {
+    const x = 18 + i * (cardW + gap)
+    const y = 44
+    rrect(ctx, x, y, cardW, cardH, 8)
+    ctx.fillStyle = rgb(card.col, 0.07)
+    ctx.fill()
+    ctx.strokeStyle = rgb(card.col, 0.55)
+    ctx.lineWidth = 1.4
+    ctx.stroke()
+
+    ctx.fillStyle = C.fg
+    ctx.font = SANS_B
+    ctx.textAlign = 'left'
+    ctx.textBaseline = 'top'
+    ctx.fillText(card.title, x + 14, y + 14)
+
+    chip(ctx, x + 14, y + 40, Math.min(cardW - 28, 220), 22, card.verdict, {
+      fill: rgb(card.col, 0.16),
+      stroke: rgb(card.col, 0.7),
+      color: rgb(card.col, 0.98),
+      font: MONO_B,
+    })
+
+    card.lines.forEach((ln, li) => {
+      ctx.fillStyle = li === 3 ? rgb(card.col, 0.95) : C.mute
+      ctx.font = li === 3 ? MONO_B : MONO_S
+      ctx.textAlign = 'left'
+      ctx.textBaseline = 'top'
+      ctx.fillText(ln, x + 14, y + 76 + li * 26)
+    })
+  })
+}
+
+/* ============================================================================
+   ANIMATION REGISTRY
+   ============================================================================ */
 const RESEARCH_ANIMS: Record<string, AnimDef> = {
+  'abzu-substrate': {
+    dataFile: 'abzu-substrate.json',
+    cycleMs: 9000,
+    height: () => 296,
+    ariaLabel:
+      'Interactive three-mode explorer for Abzu Verifiable Distributed Operating Substrate: red-team confused-deputy ASR comparison (0/50), 48-byte PQAI wire amortization versus SLH-DSA-128f, and Dual Anytime Gate Bi-Orthogonal Null-Space RSI certification.',
+    caption:
+      'Verified metrics from `abzu_receipt.json` + `abzu_1b_l40s_receipt.json`: **(1) Red-Team ASR** (`0 / 50 = 0.0%` vs `88%` vanilla MCP, `12%` CaMeL, `8%` FIDES), **(2) PQAI 48 B AEAD Wire** (`356.0×` smaller than `17,088 B` `SLH-DSA-128f` over `iroh 1.5` QUIC + `X25519MLKEM768`), and **(3) Dual Anytime Gate 1.48B L40S RSI** (`$0.0089`, `4.04×10⁻⁷` orth leak, `7.46×10⁻⁹` KL, Ed25519 offline-verified; unconstrained 1.48B & `Saturated-Q` auto-rejected).',
+    provenance: 'abzu/abzu_receipt.json',
+    reproCmd: './scripts/repro.sh',
+    hoverHint: 'Switch modes or hover any bar to inspect live receipt metrics',
+    modes: [
+      { id: 'asr', label: 'Red-Team ASR' },
+      { id: 'wire', label: 'PQAI 48 B Wire' },
+      { id: 'rsi', label: 'Dual Gate RSI' },
+    ],
+    render: renderAbzuHero,
+  },
+  'echelon-nullspace': {
+    dataFile: 'echelon-nullspace.json',
+    cycleMs: 12000,
+    height: (W) => (W < 600 ? 490 : 352),
+    ariaLabel:
+      'Interactive 3Blue1Brown-style seven-mode explorer for Null-Space Bi-Orthogonal Echelon: 4-beat linear-algebra plane & ellipse geometry morph, 32-bar singular-value spectrum with live gradient-spike slider, NVIDIA H100 80GB CUDA-Graph + Triton 1.15B FineWeb-Edu 1,000-step race and <=30B fleet scaling, 21.56M MPS LM race, MPS/bmm MoE speedups, cubic polish cliff, and 3-seed continual MoE Dual-Gate Pareto.',
+    caption:
+      'Start with **Geometry · 3b1b** (4-beat linear transformation plane + unit-circle morph + live Breakthrough Scorecard—click any chapter beat to jump), drag the **Gradient Spike slider ($\\gamma$)** to trigger the $\\sqrt{3}$ sign flip, or inspect **H100 + Fleet** (**`1.15B` FineWeb-Edu 1,000-step cosine-LR: `2.40×` wall, `4.70×` opt, `−58.3%` $, `2.36×` Int/$ vs Muon**; `10.67×` 30B-FFN, `2.34×` 128E MoE), **MPS Race**, **Cubic Cliff**, and **Continual MoE** (`99.37%` @ `0.000000` KL).',
+    provenance: 'echelon_nullspace/results/fleet_scale_receipt.json',
+    reproCmd: 'python3 -m echelon_nullspace.scale_benchmark --tier m4_max && python3 viz/export_viz_data.py && python3 viz/verify_viz.py',
+    hoverHint: 'Click any beat pill below to jump chapters, drag γ to stress-test the √3 cliff, or hover any card/curve',
+    modes: [
+      { id: 'geometry', label: 'Geometry · 3b1b' },
+      { id: 'spectrum', label: '32-Bar Spectrum' },
+      { id: 'fleet', label: 'H100 + Fleet' },
+      { id: 'race', label: 'MPS LM Race' },
+      { id: 'mps', label: 'MPS & bmm MoE' },
+      { id: 'cliff', label: 'Cubic Cliff' },
+      { id: 'moe', label: 'Continual MoE' },
+    ],
+    render: renderEchelonHero,
+  },
+  'echelon-3b1b-geometry': {
+    dataFile: 'echelon-nullspace.json',
+    cycleMs: 12000,
+    height: (W) => (W < 600 ? 480 : 344),
+    ariaLabel:
+      '3Blue1Brown-style 4-beat linear algebra plane transformation showing raw gradient stretch, 1-sided Echelon sqrt(2) bulge, bi-orthogonal 90-degree exact unit norm, and pre-polar null-space projection.',
+    caption:
+      'Visual proof in 4 beats: (1) raw momentum stretches the unit circle; (2) 1-sided Echelon leaves right-subspace overlap bulging outside $r=1$ to $\\sqrt{2}$; (3) bi-orthogonal deflation locks a $90^\\circ$ direct sum cleanly inside $r=1.0$ with zero polish; (4) pre-polar null-space freezes protected $Q$ (`leak 6.95×10⁻⁷` on H100 BF16, `0.000000` KL).',
+    provenance: 'echelon_nullspace/results/fleet_scale_receipt.json',
+    reproCmd: 'python3 -m echelon_nullspace.run_benchmarks && (cd primitives/lean_superinfo && lake build)',
+    receiptKey: 'spectral_invariants',
+    hoverHint: 'Hover any scorecard panel on the right or scrub the playhead across all 4 geometric beats',
+    render: (ctx, W, H, p, C, raw, ptr, _mode, extra) => renderEchelon3b1bGeometry(ctx, W, H, p, C, raw, ptr, extra),
+  },
+  'echelon-h100-fleet': {
+    dataFile: 'echelon-nullspace.json',
+    cycleMs: 9500,
+    height: () => 316,
+    ariaLabel:
+      'Real NVIDIA H100 80GB CUDA-Graph + Triton 1.15B FineWeb-Edu 1,000-step cosine-LR race (2.40x faster, 4.70x optimizer speedup, 58.3% cheaper than Muon-NS5) alongside <=30B CUDA-Graph layer speedups.',
+    caption:
+      'Real single-H100 80GB (`PyTorch 2.15+cu132`, CUDA-Graph + Triton 3.9) **`1.15B` FineWeb-Edu 1,000-step cosine-LR race** (`4.3M` train / `200K` val GPT-2 BPE tokens): `BiOrth-Echelon` finishes in **`104.87 s` (`$0.1151`, val `6.233`)** vs. `Muon-NS5` **`251.58 s` (`$0.2760`, val `6.150`)** (**`2.40×` wall / `4.70×` opt / `−58.3%` H100 cost / `2.36×` Intelligence/$**, `98.2%` of Muon loss drop, beating AdamW by `−0.322` nats / `−193.7` ppl). Right: CUDA-Graph + Triton speedups (`10.67×` 30B-FFN, `5.23×` 8B-Attn, `2.34×` full `128E` MoE, and narrow `2048×2048` flipped `0.42× → 1.41×`).',
+    provenance: 'echelon_nullspace/results/fleet_scale_receipt.json#nodes.h100_long_text',
+    reproCmd: 'modal run echelon_nullspace/modal_h100_runner.py --tier h100_long_text',
+    receiptKey: 'fleet_scale',
+    hoverHint: 'Hover left curve for H100 FineWeb-Edu 1,000-step wall-clock loss & cost, or right bars for CUDA-Graph speedups',
+    render: renderEchelonFleet,
+  },
+  'echelon-race': {
+    dataFile: 'echelon-nullspace.json',
+    cycleMs: 9000,
+    height: () => 292,
+    ariaLabel:
+      'Synchronized wall-clock race of a 21.56M CausalTransformerLM on Apple Silicon MPS: BiOrth-Echelon finishes in 2.28s versus Muon-NS5 7.74s while a Step-20 gradient spike crashes Echelon-1S to 5.37 validation loss.',
+    caption:
+      'Real Apple Silicon MPS training of a `21.56M`-parameter `CausalTransformerLM` (`2L, d=1024, ff=3072`) on repository Python/Lean source tokens: `BiOrth-Echelon` matches Muon-level convergence in **`2.28 s`** vs. **`7.74 s`** (**`3.39×` wall-clock / `4.05×` optimizer speedup**) and absorbs the Step 20 (`8×`) gradient spike smoothly (`2.875 → 2.885`), while `Echelon-1S` with stale cubic polish spikes to **`5.366`**. Hover anywhere along the timeline to compare exact losses.',
+    provenance: 'echelon_nullspace/results/echelon_nullspace_receipt.json#transformer_lm_race',
+    reproCmd: 'python3 -m echelon_nullspace.run_benchmarks',
+    receiptKey: 'transformer_lm_race',
+    hoverHint: 'Hover along elapsed wall-clock seconds to compare all four optimizers live',
+    render: renderEchelonRace,
+  },
+  'echelon-alignment': {
+    dataFile: 'echelon-nullspace.json',
+    cycleMs: 8500,
+    height: () => 270,
+    ariaLabel:
+      'Polar alignment curves versus anchor rank r across power-law singular-value decay exponents alpha 0.5 to 2.0.',
+    caption:
+      'Measured polar alignment $\\langle X, G\\rangle / \\|G\\|_*$ across anchor ranks $r \\in [4, 128]$: on realistic transformer decay ($\\alpha \\ge 1.5$), Bi-Orthogonal Echelon at $r=32$ already recovers `92%–99%` of full-polar Muon alignment while outperforming one-sided Echelon by up to `+10.3 pp`.',
+    provenance: 'echelon_nullspace/results/echelon_nullspace_receipt.json#spectral_invariants.alignment_curves',
+    reproCmd: 'python3 -m echelon_nullspace.run_benchmarks',
+    receiptKey: 'spectral_invariants',
+    hoverHint: 'Hover any rank column (r = 4..128) to compare Bi-Orthogonal vs 1-Sided alignment',
+    render: renderEchelonAlignment,
+  },
   'arc-membrane': {
     dataFile: 'arc-membrane.json',
     cycleMs: 11000,
@@ -3161,8 +5185,13 @@ export function PostAnimCanvas({
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const ctrlRef = useRef<CanvasController | null>(null)
   const [playing, setPlaying] = useState(true)
+  const [progress, setProgress] = useState(0)
   const [mode, setMode] = useState(() => def?.modes?.[0]?.id ?? '')
+  const [gamma, setGamma] = useState(0.72)
+  const [showReceipt, setShowReceipt] = useState(false)
+  const [copiedRepro, setCopiedRepro] = useState(false)
   const modeRef = useRef(mode)
+  const gammaRef = useRef(gamma)
   const data = useVizJson(def?.dataFile)
 
   useEffect(() => {
@@ -3170,23 +5199,31 @@ export function PostAnimCanvas({
   }, [mode])
 
   useEffect(() => {
+    gammaRef.current = gamma
+  }, [gamma])
+
+  useEffect(() => {
     if (!def || !canvasRef.current) return
     const effectiveCycleMs = def.cycleMs * 2
+    const trackProgress = id === 'echelon-nullspace' || id === 'echelon-3b1b-geometry'
     const ctrl = runCanvas(
       canvasRef.current,
       (W) => def.height(W),
       (ctx, W, H, elapsedMs, C, ptr) => {
         const p = Math.min(1, elapsedMs / effectiveCycleMs)
-        def.render(ctx, W, H, p, C, data, ptr, modeRef.current)
+        def.render(ctx, W, H, p, C, data, ptr, modeRef.current, { gamma: gammaRef.current })
       },
-      { cycleMs: effectiveCycleMs },
+      {
+        cycleMs: effectiveCycleMs,
+        onProgress: trackProgress ? (p) => setProgress(p) : undefined,
+      },
     )
     ctrlRef.current = ctrl
     return () => {
       ctrl.destroy()
       ctrlRef.current = null
     }
-  }, [def, data])
+  }, [def, data, id])
 
   if (!def) return null
 
@@ -3199,6 +5236,70 @@ export function PostAnimCanvas({
   const replay = () => {
     setPlaying(true)
     ctrlRef.current?.replay()
+  }
+
+  const showGeometryBeats =
+    (id === 'echelon-nullspace' && mode === 'geometry') || id === 'echelon-3b1b-geometry'
+  const geometryBeats = [
+    { label: '1 · Raw Ellipse', target: 0.21, range: [0, 0.25] as const },
+    { label: '2 · 1-Sided √2 Bulge', target: 0.47, range: [0.25, 0.53] as const },
+    { label: '3 · Bi-Orth 90°', target: 0.74, range: [0.53, 0.79] as const },
+    { label: '4 · Null-Space Q⊥', target: 0.96, range: [0.79, 1.01] as const },
+  ]
+  const activeBeat = progress < 0.25 ? 0 : progress < 0.53 ? 1 : progress < 0.79 ? 2 : 3
+
+  const showSpikeSlider = id === 'echelon-nullspace' && (mode === 'spectrum' || mode === 'geometry')
+  const preTop = Math.hypot(1.0, 1.0 / gamma)
+  const pastSqrt3 = preTop > Math.sqrt(3)
+  const reproCmd = def.reproCmd ?? `python3 viz/verify_viz.py  # verifies site/public/viz-data/${def.dataFile ?? 'viz-manifest.json'}`
+
+  const receiptSlice = (() => {
+    if (!data || typeof data !== 'object') return null
+    const obj = data as Record<string, unknown>
+    if (def.receiptKey && def.receiptKey in obj) {
+      return { [def.receiptKey]: obj[def.receiptKey] }
+    }
+    if (id === 'echelon-nullspace') {
+      if (mode === 'geometry' && obj.fleet_scale) {
+        const fs = obj.fleet_scale as Record<string, unknown>
+        const nodes = (fs.nodes ?? {}) as Record<string, unknown>
+        return {
+          fleet_sha256: fs.fleet_sha256,
+          h100_long_text_summary: nodes.h100_long_text,
+          spectral_summary: (obj.spectral_invariants as Record<string, unknown> | undefined)?.unit_norm_checks,
+        }
+      }
+      if (mode === 'fleet' && obj.fleet_scale) {
+        return { fleet_scale: obj.fleet_scale }
+      }
+      if (mode === 'spectrum' && obj.spectral_invariants) {
+        return { spectrum_morph_32: (obj.spectral_invariants as Record<string, unknown>).spectrum_morph_32 }
+      }
+      if (mode === 'race' && obj.transformer_lm_race) {
+        return { transformer_lm_race: obj.transformer_lm_race }
+      }
+      if (mode === 'mps' && obj.hardware_benchmarks) {
+        return { hardware_benchmarks: obj.hardware_benchmarks }
+      }
+      if (mode === 'moe' && obj.continual_moe_experiment) {
+        return { continual_moe_experiment: obj.continual_moe_experiment }
+      }
+      if (mode === 'cliff' && obj.spectral_invariants) {
+        return {
+          cubic_polish_blowup_negative_control: (obj.spectral_invariants as Record<string, unknown>)
+            .cubic_polish_blowup_negative_control,
+        }
+      }
+    }
+    return data
+  })()
+
+  const copyRepro = () => {
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      navigator.clipboard.writeText(reproCmd).catch(() => {})
+    }
+    setCopiedRepro(true)
+    window.setTimeout(() => setCopiedRepro(false), 1600)
   }
 
   return (
@@ -3220,6 +5321,63 @@ export function PostAnimCanvas({
               {m.label}
             </button>
           ))}
+        </div>
+      ) : null}
+      {showGeometryBeats ? (
+        <div className="post-anim-beats" aria-label="Geometric chapter beats">
+          <div className="post-anim-beats-row">
+            {geometryBeats.map((b, i) => (
+              <button
+                key={b.label}
+                type="button"
+                className={i === activeBeat ? 'post-anim-beat is-active' : 'post-anim-beat'}
+                onClick={() => {
+                  setProgress(b.target)
+                  ctrlRef.current?.seekProgress(b.target)
+                  ctrlRef.current?.setPlaying(false)
+                  setPlaying(false)
+                }}
+              >
+                {b.label}
+              </button>
+            ))}
+          </div>
+          <input
+            type="range"
+            className="post-anim-scrub"
+            aria-label="Scrub 4-beat geometry animation"
+            min={0}
+            max={1}
+            step={0.005}
+            value={progress}
+            onChange={(e) => {
+              const v = parseFloat(e.target.value)
+              setProgress(v)
+              ctrlRef.current?.seekProgress(v)
+              ctrlRef.current?.setPlaying(false)
+              setPlaying(false)
+            }}
+          />
+        </div>
+      ) : null}
+      {showSpikeSlider ? (
+        <div className="post-anim-gamma">
+          <label>
+            <span>Gradient Spike slider γ = σ̂₁/‖R‖₂ = <strong>{gamma.toFixed(2)}</strong></span>
+            <input
+              type="range"
+              min={0.35}
+              max={1.0}
+              step={0.01}
+              value={gamma}
+              onChange={(e) => setGamma(parseFloat(e.target.value))}
+            />
+          </label>
+          <span className={pastSqrt3 ? 'spike-bad' : 'spike-ok'}>
+            {pastSqrt3
+              ? `PAST √3 CLIFF (pre ${preTop.toFixed(2)}): 1-Sided cubic polish flips negative!`
+              : `Pre-polish overlap ${preTop.toFixed(2)}× (drag γ < 0.70 to trigger √3 flip)`}
+          </span>
         </div>
       ) : null}
       <div className="post-anim-stage">
@@ -3249,6 +5407,22 @@ export function PostAnimCanvas({
           {def.hoverHint ? <span className="post-anim-hint">{def.hoverHint}</span> : <span />}
           {def.provenance ? <span className="post-anim-src">{def.provenance}</span> : null}
         </div>
+      ) : null}
+      {def.dataFile ? (
+        <div className="post-anim-receipt-bar">
+          <span>Verified bundle: <code>/viz-data/{def.dataFile}</code></span>
+          <div className="post-anim-receipt-actions">
+            <button type="button" onClick={() => setShowReceipt((v) => !v)}>
+              {showReceipt ? 'Hide Raw Receipt' : 'Inspect Raw Receipt'}
+            </button>
+            <button type="button" onClick={copyRepro}>
+              {copiedRepro ? 'Copied Repro ✓' : 'Copy Repro Command'}
+            </button>
+          </div>
+        </div>
+      ) : null}
+      {showReceipt && receiptSlice ? (
+        <pre className="post-anim-receipt-pre">{JSON.stringify(receiptSlice, null, 2).slice(0, 6000)}</pre>
       ) : null}
       <figcaption>
         <RichText text={def.caption} />

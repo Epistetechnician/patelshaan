@@ -76,6 +76,23 @@ export const ease = (t: number) => {
   const k = clamp(t, 0, 1)
   return k * k * (3 - 2 * k)
 }
+/* 3Blue1Brown / Manim signature smootherstep (zero 1st & 2nd derivatives at endpoints) */
+export const smooth = (t: number) => {
+  const k = clamp(t, 0, 1)
+  return k * k * k * (k * (k * 6 - 15) + 10)
+}
+/* Critically-damped spring settle with subtle physical bounce */
+export const spring = (t: number, damping = 6.2, freq = 9.0) => {
+  const k = clamp(t, 0, 1)
+  if (k <= 0) return 0
+  if (k >= 1) return 1
+  return 1 - Math.exp(-damping * k) * Math.cos(freq * k)
+}
+/* Manim there_and_back pulse: 0 -> 1 -> 0 smoothly */
+export const thereAndBack = (t: number) => {
+  const k = clamp(t, 0, 1)
+  return k < 0.5 ? smooth(k * 2) : smooth((1 - k) * 2)
+}
 export const seg = (t: number, a: number, b: number) => clamp((t - a) / (b - a), 0, 1)
 export const fmt = (n: number) => Math.round(n).toLocaleString('en-US')
 
@@ -209,6 +226,218 @@ export function arrow(
   ctx.lineTo(x1 - Math.cos(a + 0.45) * head, y1 - Math.sin(a + 0.45) * head)
   ctx.closePath()
   ctx.fill()
+}
+
+/* 3Blue1Brown-grade 2x2 linear-algebra plane transformation grid */
+export type Mat2 = readonly [number, number, number, number] // [a, b, c, d] -> (ax+by, cx+dy)
+
+export function applyMat2(m: Mat2, x: number, y: number): [number, number] {
+  return [m[0] * x + m[1] * y, m[2] * x + m[3] * y]
+}
+
+export function lerpMat2(a: Mat2, b: Mat2, t: number): Mat2 {
+  return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t), lerp(a[3], b[3], t)]
+}
+
+export function drawTransformedGrid(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  scale: number,
+  mat: Mat2,
+  bounds: { x: number; y: number; w: number; h: number },
+  C: ThemeColors,
+  gridAccent: RGB = COOL,
+) {
+  ctx.save()
+  rrect(ctx, bounds.x, bounds.y, bounds.w, bounds.h, 8)
+  ctx.clip()
+
+  const toPx = (wx: number, wy: number): [number, number] => [cx + wx * scale, cy - wy * scale]
+
+  // Faint static reference background grid
+  ctx.strokeStyle = C.dark ? 'rgba(255,255,255,0.055)' : 'rgba(20,25,35,0.06)'
+  ctx.lineWidth = 0.8
+  for (let i = -4; i <= 4; i++) {
+    const [x0, y0] = toPx(i, -4)
+    const [x1, y1] = toPx(i, 4)
+    ctx.beginPath()
+    ctx.moveTo(x0, y0)
+    ctx.lineTo(x1, y1)
+    ctx.stroke()
+
+    const [hx0, hy0] = toPx(-4, i)
+    const [hx1, hy1] = toPx(4, i)
+    ctx.beginPath()
+    ctx.moveTo(hx0, hy0)
+    ctx.lineTo(hx1, hy1)
+    ctx.stroke()
+  }
+
+  // Transformed 3b1b luminous coordinate lines
+  for (let i = -3; i <= 3; i++) {
+    const isAxis = i === 0
+    ctx.strokeStyle = isAxis
+      ? rgb(gridAccent, C.dark ? 0.55 : 0.48)
+      : rgb(gridAccent, C.dark ? 0.2 : 0.16)
+    ctx.lineWidth = isAxis ? 1.35 : 0.9
+
+    const [vx0, vy0] = applyMat2(mat, i, -3.5)
+    const [vx1, vy1] = applyMat2(mat, i, 3.5)
+    const [pvx0, pvy0] = toPx(vx0, vy0)
+    const [pvx1, pvy1] = toPx(vx1, vy1)
+    ctx.beginPath()
+    ctx.moveTo(pvx0, pvy0)
+    ctx.lineTo(pvx1, pvy1)
+    ctx.stroke()
+
+    const [hx0, hy0] = applyMat2(mat, -3.5, i)
+    const [hx1, hy1] = applyMat2(mat, 3.5, i)
+    const [phx0, phy0] = toPx(hx0, hy0)
+    const [phx1, phy1] = toPx(hx1, hy1)
+    ctx.beginPath()
+    ctx.moveTo(phx0, phy0)
+    ctx.lineTo(phx1, phy1)
+    ctx.stroke()
+  }
+  ctx.restore()
+}
+
+/* 3b1b glowing vector arrow with soft outer halo */
+export function drawGlowVector(
+  ctx: CanvasRenderingContext2D,
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  col: RGB,
+  lw = 2.4,
+  head = 8.5,
+  alpha = 0.96,
+) {
+  const dx = x1 - x0
+  const dy = y1 - y0
+  if (Math.hypot(dx, dy) < 2) return
+  ctx.save()
+  ctx.lineCap = 'round'
+  // Soft outer glow pass
+  ctx.strokeStyle = rgb(col, alpha * 0.24)
+  ctx.lineWidth = lw + 5
+  ctx.beginPath()
+  ctx.moveTo(x0, y0)
+  ctx.lineTo(x1, y1)
+  ctx.stroke()
+  // Crisp core arrow
+  arrow(ctx, x0, y0, x1, y1, rgb(col, alpha), lw, head)
+  ctx.restore()
+}
+
+/* Draw geometric 90-degree orthogonality square mark between two unit directions */
+export function drawRightAngle(
+  ctx: CanvasRenderingContext2D,
+  ox: number,
+  oy: number,
+  ux: number,
+  uy: number,
+  vx: number,
+  vy: number,
+  size: number,
+  color: string,
+) {
+  const p1x = ox + ux * size
+  const p1y = oy + uy * size
+  const p2x = ox + (ux + vx) * size
+  const p2y = oy + (uy + vy) * size
+  const p3x = ox + vx * size
+  const p3y = oy + vy * size
+  ctx.save()
+  ctx.strokeStyle = color
+  ctx.lineWidth = 1.4
+  ctx.beginPath()
+  ctx.moveTo(p1x, p1y)
+  ctx.lineTo(p2x, p2y)
+  ctx.lineTo(p3x, p3y)
+  ctx.stroke()
+  ctx.restore()
+}
+
+/* 3b1b glowing curve + luminous leading comet tip */
+export function drawGlowPolyline(
+  ctx: CanvasRenderingContext2D,
+  pts: readonly [number, number][],
+  col: RGB,
+  lw = 2.2,
+  alpha = 0.95,
+  tipRadius = 4.0,
+) {
+  if (pts.length < 2) return
+  ctx.save()
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+
+  const trace = () => {
+    ctx.beginPath()
+    ctx.moveTo(pts[0][0], pts[0][1])
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1])
+  }
+
+  // Outer luminous aura
+  trace()
+  ctx.strokeStyle = rgb(col, alpha * 0.22)
+  ctx.lineWidth = lw + 5.5
+  ctx.stroke()
+
+  // Crisp primary curve
+  trace()
+  ctx.strokeStyle = rgb(col, alpha)
+  ctx.lineWidth = lw
+  ctx.stroke()
+
+  // Leading comet tip
+  const [tx, ty] = pts[pts.length - 1]
+  ctx.beginPath()
+  ctx.arc(tx, ty, tipRadius + 3.5, 0, Math.PI * 2)
+  ctx.fillStyle = rgb(col, alpha * 0.24)
+  ctx.fill()
+  ctx.beginPath()
+  ctx.arc(tx, ty, tipRadius, 0, Math.PI * 2)
+  ctx.fillStyle = rgb(col, 1)
+  ctx.fill()
+  ctx.restore()
+}
+
+/* 3b1b transformed unit circle -> singular-value ellipse */
+export function drawUnitCircleMorph(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  scale: number,
+  mat: Mat2,
+  col: RGB,
+  fillAlpha = 0.12,
+  strokeAlpha = 0.92,
+  steps = 72,
+) {
+  ctx.save()
+  ctx.beginPath()
+  for (let i = 0; i <= steps; i++) {
+    const th = (i / steps) * Math.PI * 2
+    const [wx, wy] = applyMat2(mat, Math.cos(th), Math.sin(th))
+    const px = cx + wx * scale
+    const py = cy - wy * scale
+    if (i === 0) ctx.moveTo(px, py)
+    else ctx.lineTo(px, py)
+  }
+  ctx.closePath()
+  ctx.fillStyle = rgb(col, fillAlpha)
+  ctx.fill()
+  ctx.strokeStyle = rgb(col, strokeAlpha * 0.28)
+  ctx.lineWidth = 6
+  ctx.stroke()
+  ctx.strokeStyle = rgb(col, strokeAlpha)
+  ctx.lineWidth = 2.1
+  ctx.stroke()
+  ctx.restore()
 }
 
 /* Crisp detllm.js-grade floating tooltip card auto-clamped inside canvas bounds */
@@ -361,8 +590,8 @@ export function runCanvas(
     ctx.clearRect(0, 0, W, H)
     render(ctx, W, H, elapsed, C, ptr)
     if (options?.onProgress) {
-      const p = (elapsed % cycleMs) / cycleMs
-      const bucket = Math.floor(p * 100)
+      const p = clamp(elapsed / cycleMs, 0, 1)
+      const bucket = Math.floor(p * 200)
       if (bucket !== lastReportedBucket) {
         lastReportedBucket = bucket
         options.onProgress(p)

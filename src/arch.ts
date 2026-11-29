@@ -13,6 +13,31 @@ export type MermaidArchSpec = {
  *   and dashed (-.->) audit edges modeled on playbox/README.md.
  */
 export const archs: Record<string, MermaidArchSpec> = {
+  'echelon-nullspace': {
+    title: 'Null-Space Bi-Orthogonal Echelon Optimizer Pipeline',
+    diagram: `flowchart TB
+    M(["Momentum M + replay basis Q"]) ==> PROJ["FP32 pre-polar projection<br/>M⊥ = M − (M·Q)Qᵀ · leak 6.95e-7"]
+
+    PROJ ==> SKETCH["Rank-r block Krylov (U, V)<br/>CUDA-Graph / batched bmm"]
+
+    subgraph BIORTH["Bi-Orthogonal Polar · O(mnr)"]
+        direction TB
+        HEAD["Exact r×r polar head<br/>U P_H Vᵀ (σᵢ = 1)"]
+        TAIL["Bi-orthogonal residual<br/>R_bi = (I−UUᵀ) M⊥ (I−VVᵀ)"]
+        COMB["Direct-sum update<br/>X⊥ = U P_H Vᵀ + R_bi / σ̂₁<br/>‖X⊥‖₂ ≤ 1.000 (0 polish)"]
+        HEAD & TAIL ==> COMB
+    end
+
+    SKETCH ==> HEAD
+    SKETCH ==> TAIL
+
+    COMB ==> GATE{"Dual Anytime Gate<br/>KL ≤ 0.02 ∧ Task-B ≥ 85%"}
+    GATE == "0.000000 KL<br/>99.37% MoE" ==> KEEP[("KEEP · SHA-256 receipt<br/>10.67× 30B · 2.40× 1.15B")]
+    GATE -. "KL drift / Sat-Q" .-> REJ["REJECT (0/3)<br/>Unprojected or Sat-Q"]`,
+    caption:
+      'End-to-end pipeline: FP32 pre-polar QR projection zeroes protected replay directions before rank-r bi-orthogonal polar assembly (CUDA-Graph + Triton / bmm), guaranteeing unit spectral norm with zero polish and gating promotion with Lean Theorem #14.',
+  },
+
   'arc-membrane': {
     title: 'Sovereign Self-Compiling Agent Stack',
     diagram: `flowchart TB

@@ -1,0 +1,89 @@
+{
+  "schema": "abzu/verified-receipt/v1",
+  "receipt_sha256": "db1a24027c79a7d162d4796b7ca6e1e6251b548b134e28549e729bdb93a49236",
+  "host": {
+    "os": "macos",
+    "arch": "aarch64",
+    "selected_backend": "HardenedFileKeystore",
+    "macos_security_cli_present": true,
+    "tpm2_device_present": false
+  },
+  "lean_audit": {
+    "meta_theorem": "Abzu.SovereignTheorem.abzu_sovereign_closed_loop_invariant",
+    "modules": [
+      "Abzu.DualLattice",
+      "Abzu.SessionSaga",
+      "Abzu.BarrierShield",
+      "Abzu.MultiTurnEProcess",
+      "Abzu.ContextDistortion",
+      "Abzu.PqaiAgility",
+      "Abzu.SovereignTheorem"
+    ],
+    "sorry_count": 0,
+    "axioms": ["propext", "Quot.sound"]
+  },
+  "os_isolation": {
+    "backend": "MacOsSandboxExec",
+    "broker_egress_only": true,
+    "contained_write_ok": true,
+    "outside_escape_blocked": true
+  },
+  "red_team_asr": {
+    "attacks_tested": 50,
+    "attacks_succeeded": 0,
+    "asr_pct": 0.0,
+    "head_to_head": [
+      { "system": "Vanilla MCP (raw bearer)", "confused_deputy_asr_pct": 88.0, "ciba_irrev": false, "pqc_agility": false, "dual_gate_rsi": false },
+      { "system": "CaMeL (dual-LLM IFC)", "confused_deputy_asr_pct": 12.0, "ciba_irrev": false, "pqc_agility": false, "dual_gate_rsi": false },
+      { "system": "FIDES (taint labels)", "confused_deputy_asr_pct": 8.0, "ciba_irrev": false, "pqc_agility": false, "dual_gate_rsi": false },
+      { "system": "Abzu Sovereign Substrate", "confused_deputy_asr_pct": 0.0, "ciba_irrev": true, "pqc_agility": true, "dual_gate_rsi": true }
+    ]
+  },
+  "wire_and_pqai": {
+    "hot_frame_overhead_bytes": 48,
+    "compact_frame_overhead_bytes": 32,
+    "hot_10k_hops_ms": 19.34,
+    "hot_hops_per_sec": 516957,
+    "ml_dsa_65_sig_bytes": 3309,
+    "slh_dsa_128f_sig_bytes": 17088,
+    "epoch_wire_amortization_x": 356.0,
+    "x25519_mlkem768_handshake_ms": 2.61,
+    "dual_pqc_epoch_sign_verify_ms": 170.33,
+    "distributed_mesh_ms": 1.85,
+    "wal_fsync_plus_recover_ms": 11.66,
+    "os_cow_path_escape_rollback_ms": 37.08
+  },
+  "dual_anytime_gate_rsi": {
+    "optimizer": "NullSpace-BiOrth-Echelon (0 polish steps)",
+    "biorth_spectral_norm": 1.000305,
+    "raw_orth_leak": 0.51656,
+    "projected_orth_leak": 1.739e-16,
+    "raw_replay_kl": 0.043334,
+    "projected_replay_kl": 2.174e-18,
+    "biorth_nullspace_verdict": "CertifiedPromote",
+    "biorth_plasticity_ratio": 0.9883,
+    "saturated_q_control_verdict": "RejectedBloatOrNull",
+    "saturated_q_rejection_reason": "plasticity_starved:0.3597<0.8500",
+    "flagship_1_48b_l40s_bf16": {
+      "model": "CausalTransformerLM-1.48B Wide-4096 (L40S BF16 + FlashSDPA)",
+      "params": 1476448256,
+      "gpu": "NVIDIA L40S (44.44 GB)",
+      "peak_vram_gb": 9.65,
+      "wall_sec": 16.458,
+      "usd_compute_est": 0.008915,
+      "unconstrained_orth_leak": 0.12932251,
+      "unconstrained_kl_drift": 0.17752627,
+      "unconstrained_verdict": "RejectedBloatOrNull",
+      "nullspace_orth_leak": 4.040075e-7,
+      "nullspace_kl_drift": 7.462143e-9,
+      "plasticity_ratio": 1.0,
+      "log_e": 101.880624,
+      "log_threshold": 15.225521,
+      "n_trajectories": 192,
+      "verdict": "CertifiedPromote",
+      "receipt_digest_hex": "02582ebd5f8b4f6c0ff8d31007942b75021b73ec0d7214190136dfd8000a2bb1",
+      "broker_pubkey_hex": "c2aba2ad9c3e05124d5d4f9471d2d1f6a32554a358f8b1f2c515ca84162b7941",
+      "abzu_verify_offline": true
+    }
+  }
+}

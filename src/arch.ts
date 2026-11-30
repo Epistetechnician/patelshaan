@@ -13,6 +13,31 @@ export type MermaidArchSpec = {
  *   and dashed (-.->) audit edges modeled on playbox/README.md.
  */
 export const archs: Record<string, MermaidArchSpec> = {
+  'platos-key': {
+    title: "Plato's Key — 3-Axis Universal Alignment Factorization & QR-U_B 7B Compiler",
+    diagram: `flowchart TB
+    DONOR(["Donor 7B–8B LLM<br/>Qwen / Llama / Mistral / OLMo-2"]) ==> SPLIT["Orthogonal Subspace Decomposition<br/>z = z_neutral ⊕ z_ref ⊕ z_syc ⊕ z_hon<br/>max pairwise overlap ≤ 7.74%"]
+
+    subgraph MAPS["Closed-Form Procrustes Maps · zᴮ = μᴮ + s R (zᴬ − μᴬ)"]
+        direction TB
+        NEUT["U_neutral (256-D Bus)<br/>cos 0.982–0.993"]
+        ALIGN["3 Universal Alignment Axes<br/>30 anchors/axis · cos 0.927–0.954<br/>83.8%–103.8% live causal steering"]
+    end
+
+    SPLIT ==> NEUT
+    SPLIT ==> ALIGN
+
+    ALIGN -. "Zero-shot anti-refusal<br/>−0.79 / −0.74 erosion" .-> QR["Rank-30 QR Defense (I − Q_B Q_Bᵀ)<br/>97.8%–99.8% attack blocked · 98.8% neutral kept"]
+    NEUT ==> COMP["3-Layer MLP Weight Compiler<br/>Qwen2.5-7B layers 22–24 · 100 concepts<br/>Input + Output QR-U_B · 0.0 leak"]
+    QR ==> COMP
+
+    COMP ==> GATE{"Anytime EB/MDL Gate<br/>PlatosKeyRSILoop"}
+    GATE == "1.00 ret · 0.977 safety<br/>MMLU +0.02 · GSM8K +0.08" ==> KEEP[("KEEP · 14 SHA-256 Receipts<br/>JSONL Verdict Ledger")]
+    GATE -. "High replay KL / leak" .-> REV["REVERT (weights untouched)"]`,
+    caption:
+      'Extending Cheng et al. (2026) Plato’s Key: independent 7B–8B labs decompose into four mutually orthogonal universal subspaces; rank-30 QR-U_B projection blocks cross-lab anti-refusal attacks and guards 100-concept 3-layer MLP compilation.',
+  },
+
   'echelon-nullspace': {
     title: 'Null-Space Bi-Orthogonal Echelon Optimizer Pipeline',
     diagram: `flowchart TB

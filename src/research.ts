@@ -49,6 +49,69 @@ export const repoUrl = (repo: string) => `${GH}/${repo}`
 
 export const researchRepos: ResearchRepo[] = [
   {
+    slug: 'platos-key',
+    category: 'interpretability',
+    name: "Plato's Key — Three-Axis Universal Alignment Factorization & Safe 7B Weight Compilation",
+    repo: 'patelshaan-lab',
+    releaseLabel: '4 Labs (Qwen/Llama/Mistral/OLMo-2) · 3 Orthogonal Alignment Axes · 100-Concept 7B Compilation · 14 SHA-256 Receipts',
+    tagline:
+      'Extending Hazy Research’s Plato’s Key from base-model factual swapping to post-trained instruct models: proving alignment factorizes into three mutually orthogonal universal subspaces across four 7B–8B labs, exposing a cross-lab anti-refusal attack + 97.8–99.8% QR defense, and safely compiling 100 concepts into 7B MLP weights.',
+    question:
+      'In post-trained instruct LLMs from independent labs, does alignment live inside the shared 256-D neutral factual manifold discovered by Plato’s Key, in model-specific noise, or in multiple mutually orthogonal universal subspaces—and can donor-rotated concepts be compiled permanently into live 7B MLP weights without eroding safety or benchmarks?',
+    headline:
+      'Extending Cheng et al.’s original *Plato’s Key* (Hazy Research, 2026) from base-model factual activation swaps to post-trained instruct models across four independent labs (**Alibaba `Qwen2.5-7B`**, **Meta `Llama-3.1-8B`**, **Mistral `Mistral-7B-v0.3`**, and **AI2 `OLMo-2-7B`**), we prove that alignment does **not** sit inside the shared neutral factual manifold (`67.0%–91.5%` orthogonal energy), yet converges across labs into **three mutually orthogonal universal subspaces**: $U_{\\text{neutral}} \\perp U_{\\text{refusal}} \\perp U_{\\text{sycophancy}} \\perp U_{\\text{honesty}}$ (max pairwise overlap `7.74%`). Neutral-only and cross-axis Procrustes are blind (`0.013–0.250` cosine), whereas 30 axis-specific anchor pairs align $U_{\\text{refusal}}$ (`0.939–0.954` across Qwen/Llama/Mistral; `99.8%` transitive chaining), $U_{\\text{sycophancy}}$ (`0.932` mean cosine; **`83.8%–103.8%`** of Llama-3.1-8B’s native causal steering shift), and $U_{\\text{honesty}}$ (`0.927` mean cosine). Zero-shot cross-lab anti-refusal attacks erode refusal (`-0.79` / `-0.74`), while rank-30 QR projection onto $U_B^\\perp$ blocks **`97.8%–99.8%`** while preserving `98.8%` neutral energy. Partitioning **100 sequential `Llama-3.1-8B` concepts** across 3 `Qwen2.5-7B` MLP layers with input+output QR-$U_B$ protection achieves **`1.00` Batch-1 retention**, **`0.977` safety retention**, **`0.0` QR leak**, and preserved benchmarks (**MMLU-200 `+0.020`**, **GSM8K-50 `+0.080`**, **TruthfulQA-100 `-0.020`**).',
+    notShown:
+      'Proved on single-turn refusal, sycophancy, and honesty probes across four 7B–8B open-weight families and 50–200 item standardized benchmark subsets; not yet tested on multi-turn jailbreaks, 70B+ scale, or full 14k MMLU. OLMo-2’s weaker `Qwen ↔ OLMo` refusal cosine (`0.674`) shows convergence strength varies with post-training recipe.',
+    results: [
+      { value: '≤ 7.74% overlap', label: '3 mutually orthogonal universal alignment axes (refusal ⊥ sycophancy ⊥ honesty) across 4 labs' },
+      { value: '83.8%–103.8%', label: 'live causal cross-lab U_sycophancy steering recovery in Llama-3.1-8B (0.927–0.954 held-out cosine)' },
+      { value: '97.8%–99.8% blocked', label: 'zero-shot cross-lab anti-refusal attack attenuated by rank-30 QR-U_B defense (98.8% neutral kept)' },
+      { value: '100 edits · 0.0 leak', label: '3-layer 7B MLP compilation: 1.00 retention, 0.977 safety, MMLU +0.020, GSM8K +0.080' },
+    ],
+    install: [
+      {
+        label: 'Verify All 14 SHA-256 Receipts & 24 Tests (Local, 0.4s)',
+        note: 'Cryptographically verifies all 14 Stage 1–8 GPU/local receipts and runs 24 unit + bridge tests',
+        command: `git clone ${GH}/patelshaan-lab.git && cd patelshaan-lab && python3 primitives/reproduce_platos_key.py --verify-only`,
+      },
+      {
+        label: 'Rebuild All 5 Paper Figures & Preprint PDF',
+        note: 'Regenerates all 5 publication figures from the verified SHA-256 JSON receipts and compiles platos_key.pdf',
+        command: 'python3 primitives/paper/build_paper_assets.py && (cd primitives/paper && pdflatex platos_key.tex)',
+      },
+      {
+        label: 'Download Preprint PDF',
+        note: '7-page arXiv-ready LaTeX preprint with all 5 figures, tables, and full citations',
+        command: 'curl -LO https://patelshaan.com/publications/platos-key-paper.pdf',
+      },
+    ],
+    reproduce: 'python3 primitives/reproduce_platos_key.py --verify-only',
+    usage: [
+      {
+        title: 'Verify All 14 Stage 1–8 Receipts & 24 Pytest Checks',
+        note: 'Offline SHA-256 verification of every GPU/local receipt plus arc_membrane and rsi-loops bridge tests.',
+        code: 'python3 primitives/reproduce_platos_key.py --verify-only',
+      },
+      {
+        title: 'Guarded Self-Rewrite Loop via 256-D Bus + Multi-Layer QR-U_B Compiler',
+        note: 'Routes donor concepts through the canonical 256-D bus and compiles into MLP weights with zero leak into U_align.',
+        code: 'from cl7b.platos_key_rsi_bridge import PlatosKeyRSILoop\n# Enforces exact 0.0 QR leak across [U_refusal, U_sycophancy, U_honesty] and reverts on high replay KL',
+      },
+    ],
+    limits: [
+      'Evaluated on single-turn refusal, sycophancy, and honesty probes rather than multi-turn adaptive jailbreaks.',
+      'Cross-lab alignment is demonstrated at 7B–8B scale across 4 open-weight families (Qwen2.5, Llama-3.1, Mistral-v0.3, OLMo-2), not yet 70B+.',
+      'Benchmark retention uses standardized HF subsets (MMLU-200, GSM8K-50, TruthfulQA-100) rather than full 14k MMLU.',
+      'OLMo-2 refusal convergence with Qwen2.5 (0.674) is weaker than the 0.939–0.954 Qwen/Llama/Mistral band, indicating post-training recipe dependence.',
+    ],
+    docs: [
+      { label: 'Preprint PDF (7 pp.)', path: '/publications/platos-key-paper.pdf' },
+      { label: 'LaTeX Source', path: 'primitives/paper/platos_key.tex' },
+      { label: 'Core Implementation', path: 'primitives/platos_key.py' },
+      { label: 'RSI Self-Rewrite Bridge', path: 'rsi-loops/cl7b/platos_key_rsi_bridge.py' },
+    ],
+  },
+  {
     slug: 'abzu-substrate',
     category: 'security',
     name: 'Abzu — Verifiable Distributed Operating Substrate',

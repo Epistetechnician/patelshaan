@@ -432,6 +432,7 @@ function WritingBlock({ title, items }: { title: string; items: IndexEntry[] }) 
 }
 
 const FEATURED_SLUGS = [
+  'platos-key',
   'echelon-nullspace',
   'arc-membrane',
   'holdout-ledger',

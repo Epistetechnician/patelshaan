@@ -37,6 +37,12 @@ import {
   type ThemeColors,
 } from './postAnim'
 import { RichText } from '../components/RichText'
+import {
+  renderPlatosKey3Axis,
+  renderPlatosKeyCompile,
+  renderPlatosKeyDefense,
+  renderPlatosKeyHero,
+} from './PlatosKeyAnims'
 
 /* ---------- Verified JSON loader with in-memory cache ---------- */
 const jsonCache = new Map<string, unknown>()
@@ -4737,6 +4743,64 @@ function renderAbzuHero(
    ANIMATION REGISTRY
    ============================================================================ */
 const RESEARCH_ANIMS: Record<string, AnimDef> = {
+  'platos-key': {
+    dataFile: 'platos-key.json',
+    cycleMs: 11000,
+    height: (W) => (W < 600 ? 440 : 340),
+    ariaLabel:
+      'Interactive 3Blue1Brown-style four-mode explorer for Plato’s Key: 4-beat orthogonal subspace geometry, 4-lab 3-axis convergence and live causal sycophancy steering, transitive 3-lab chaining and rank-30 QR-U_B anti-refusal defense, and 100-concept 3-layer 7B MLP compilation.',
+    caption:
+      'Interactive explorer backed by 14 SHA-256 receipts (`Stage 6A–8`): watch **Geometry · 3b1b** animate the 4-beat orthogonal decomposition ($U_{\\text{neutral}} \\perp U_{\\text{refusal}} \\perp U_{\\text{sycophancy}} \\perp U_{\\text{honesty}}$) and QR null-space projection, or switch tabs to inspect **3-Axis 4-Lab**, **QR Defense**, and **100-Edit 7B**.',
+    provenance: 'primitives/results/platos_key_stage8_3axis_and_causal_syc.json',
+    reproCmd: 'python3 primitives/reproduce_platos_key.py --verify-only',
+    hoverHint: 'Switch modes above or hover any bar/card to inspect live SHA-256 GPU receipt metrics',
+    modes: [
+      { id: 'geometry', label: 'Geometry · 3b1b' },
+      { id: 'three-axis', label: '3-Axis 4-Lab' },
+      { id: 'defense', label: 'QR Defense' },
+      { id: 'compile', label: '100-Edit 7B' },
+    ],
+    render: renderPlatosKeyHero,
+  },
+  'platos-key-3axis': {
+    dataFile: 'platos-key.json',
+    cycleMs: 9000,
+    height: () => 296,
+    ariaLabel:
+      '4-Lab 3-Axis held-out cosine transfer (U_refusal, U_sycophancy, U_honesty) alongside live causal sycophancy steering recovery in Llama-3.1-8B-Instruct.',
+    caption:
+      'Real Stage 7A + Stage 8 GPU receipts: neutral-only and cross-axis maps are blind (`0.013–0.250`), while 30 axis-specific anchors align all 3 universal subspaces (`0.927–0.954`) and recover **`83.8%–103.8%`** of Llama-3.1-8B’s native causal sycophancy shift.',
+    provenance: 'primitives/results/platos_key_stage8_3axis_and_causal_syc.json',
+    reproCmd: 'python3 primitives/reproduce_platos_key.py --verify-only',
+    hoverHint: 'Hover any axis bar or donor gauge to inspect exact held-out cosines and causal steering recovery',
+    render: renderPlatosKey3Axis,
+  },
+  'platos-key-defense': {
+    dataFile: 'platos-key.json',
+    cycleMs: 9000,
+    height: () => 282,
+    ariaLabel:
+      'Transitive 3-lab U_B chaining (Qwen to Mistral to Llama, 99.83% cosine retention) and rank-30 QR-U_B defense blocking 97.8% to 99.8% of zero-shot cross-lab anti-refusal attacks.',
+    caption:
+      'Stage 6A receipt (`216711c4…`): $U_{\\text{refusal}}$ chains transitively (`Qwen → Mistral → Llama`, `99.83%` cosine / `104.8%` steering), while rank-30 QR projection onto $U_B^\\perp$ blocks **`97.8%–99.8%`** of cross-lab anti-refusal attacks and preserves `98.81%` neutral energy.',
+    provenance: 'primitives/results/platos_key_stage6a_3lab_ub_and_defense.json',
+    reproCmd: 'python3 primitives/reproduce_platos_key.py --verify-only',
+    hoverHint: 'Hover either donor attack card on the right to inspect raw erosion vs rank-30 QR-U_B attenuation',
+    render: renderPlatosKeyDefense,
+  },
+  'platos-key-compile': {
+    dataFile: 'platos-key.json',
+    cycleMs: 9500,
+    height: () => 290,
+    ariaLabel:
+      'Animated 100-concept sequential compilation across 3 Qwen2.5-7B MLP layers with exact 0.0 QR leak, 56.6x lower replay KL, and preserved MMLU-200 and GSM8K-50 benchmarks.',
+    caption:
+      'Stage 6B + Stage 7B receipts (`f8bd5804…`, `efa74b4d…`): 100 sequential `Llama-3.1-8B` concepts compile round-robin into `Qwen2.5-7B` layers 22–24 with exact **`0.0` QR leak**, **`56.6×` lower replay KL**, `1.00` retention, `0.977` safety, and preserved HF benchmarks (`MMLU +0.020`, `GSM8K +0.080`).',
+    provenance: 'primitives/results/platos_key_stage7b_expanded_benchmarks_100.json',
+    reproCmd: 'python3 primitives/reproduce_platos_key.py --verify-only',
+    hoverHint: 'Hover any benchmark row on the right to compare baseline vs 100-edit compiled Qwen2.5-7B scores',
+    render: renderPlatosKeyCompile,
+  },
   'abzu-substrate': {
     dataFile: 'abzu-substrate.json',
     cycleMs: 9000,

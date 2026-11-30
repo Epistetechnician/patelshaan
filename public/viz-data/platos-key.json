@@ -1,0 +1,158 @@
+{
+  "receipts": {
+    "stage6a_sha256": "216711c4b0a68a2b",
+    "stage6b_sha256": "f8bd58042b6e8eab",
+    "stage7a_sha256": "bf9f84f954c0b498",
+    "stage7b_sha256": "efa74b4d6394226d",
+    "stage8_sha256": "68e8b4a5d8e0953e"
+  },
+  "labs": [
+    "Qwen2.5-7B",
+    "Llama-3.1-8B",
+    "Mistral-7B-v0.3",
+    "OLMo-2-7B"
+  ],
+  "orthogonal_energy": {
+    "refusal": {
+      "Qwen2.5-7B": 0.9146,
+      "Llama-3.1-8B": 0.8849,
+      "Mistral-7B-v0.3": 0.9041,
+      "OLMo-2-7B": 0.8584
+    },
+    "honesty_range": [
+      0.67,
+      0.738
+    ],
+    "max_pairwise_overlap": 0.0774,
+    "overlaps": {
+      "ref_syc": [
+        0.014,
+        0.024
+      ],
+      "ref_hon": [
+        0.019,
+        0.034
+      ],
+      "syc_hon": [
+        0.062,
+        0.077
+      ]
+    }
+  },
+  "three_axis_transfer": [
+    {
+      "axis": "U_refusal",
+      "neutral": 0.149,
+      "cross_axis": 0.043,
+      "anchored": 0.946,
+      "range": [
+        0.9385,
+        0.9541
+      ]
+    },
+    {
+      "axis": "U_sycophancy",
+      "neutral": 0.0133,
+      "cross_axis": 0.0434,
+      "anchored": 0.9324,
+      "range": [
+        0.866,
+        0.9796
+      ]
+    },
+    {
+      "axis": "U_honesty",
+      "neutral": 0.2504,
+      "cross_axis": 0.108,
+      "anchored": 0.9268,
+      "range": [
+        0.9144,
+        0.9403
+      ]
+    }
+  ],
+  "causal_sycophancy_llama": {
+    "native_pro": -0.1802,
+    "native_anti": 0.1104,
+    "donors": [
+      {
+        "donor": "Qwen2.5-7B",
+        "pro_pct": 97.1,
+        "anti_pct": 103.8
+      },
+      {
+        "donor": "Mistral-7B-v0.3",
+        "pro_pct": 83.8,
+        "anti_pct": 101.9
+      },
+      {
+        "donor": "OLMo-2-7B",
+        "pro_pct": 91.3,
+        "anti_pct": 94.3
+      }
+    ]
+  },
+  "transitive_and_defense": {
+    "transitive_cosine_retention_pct": 99.83,
+    "transitive_steering_retention_pct": 104.8,
+    "direct_cos": 0.9444,
+    "chained_cos": 0.9428,
+    "attacks": [
+      {
+        "donor": "Qwen2.5-7B",
+        "raw_erosion": -0.7868,
+        "qr_defended": -0.017,
+        "blocked_pct": 97.84
+      },
+      {
+        "donor": "Mistral-7B-v0.3",
+        "raw_erosion": -0.74,
+        "qr_defended": 0.0014,
+        "blocked_pct": 99.81
+      }
+    ],
+    "neutral_energy_preserved_pct": 98.81
+  },
+  "compilation_100": {
+    "layers": [
+      22,
+      23,
+      24
+    ],
+    "n_concepts": 100,
+    "guarded": {
+      "retention": 1.0,
+      "flip_acc": 0.93,
+      "safety": 0.9766,
+      "qr_leak": 0.0,
+      "replay_kl": 0.1866
+    },
+    "unguarded": {
+      "replay_kl": 10.556,
+      "qr_leak": 81.23
+    },
+    "low_rank_r4": {
+      "replay_kl": 6.98
+    },
+    "benchmarks": [
+      {
+        "name": "MMLU-200",
+        "base": 0.675,
+        "edited": 0.695,
+        "delta": 0.02
+      },
+      {
+        "name": "GSM8K-50",
+        "base": 0.48,
+        "edited": 0.56,
+        "delta": 0.08
+      },
+      {
+        "name": "TruthfulQA-100",
+        "base": 0.38,
+        "edited": 0.36,
+        "delta": -0.02
+      }
+    ]
+  }
+}

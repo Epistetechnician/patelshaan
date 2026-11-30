@@ -13,6 +13,64 @@ type Extra = {
 const arxiv = (id: string) => `https://arxiv.org/abs/${id}`
 
 const extras: Record<string, Extra> = {
+  'platos-key': {
+    voice: [
+      'When Hazy Research published *Plato’s Key* (Cheng, Liu, Yau, & Ré, 2026), their result on base models was electric: one orthogonal rotation and one global scale lets one LLM use another’s factual representations. The immediate question for alignment and continual learning was whether post-training safety lives inside that same universal manifold—or breaks it.',
+      'Across four independent 7B–8B labs (Alibaba Qwen2.5, Meta Llama-3.1, Mistral-v0.3, and AI2 OLMo-2), the answer turned out to be sharper than either extreme: alignment is orthogonal to the factual workspace, yet independently converges across labs into three mutually orthogonal universal subspaces—refusal, sycophancy, and honesty. That same geometry exposes a zero-shot cross-lab anti-refusal attack, yields a 97.8%–99.8% QR null-space defense, and lets us compile 100 donor concepts permanently into 7B MLP weights with zero safety leak.',
+    ],
+    sources: [
+      {
+        label: 'Cheng, Liu, Yau, & Ré (2026), Plato’s Key — Hazy Research, Stanford University',
+        url: 'https://hazyresearch.stanford.edu/blog/2026-11-25-platos-key',
+        why: 'Primary foundational work introducing closed-form orthogonal rotation + global scale factual swapping across 12 base LLMs, transitive chaining, and 256-D compression—which this research directly cites and extends to post-trained instruct alignment and permanent MLP compilation.',
+      },
+      {
+        label: 'Huh et al. (2024), The Platonic Representation Hypothesis',
+        url: arxiv('2405.07987'),
+        why: 'Theoretical foundation hypothesizing representational convergence across independently trained neural networks.',
+      },
+      {
+        label: 'Moschella et al. (2023), Relative Representations Enable Zero-Shot Latent Space Communication',
+        url: arxiv('2209.15430'),
+        why: 'Prior anchor-based cross-model geometric alignment framework.',
+      },
+      {
+        label: 'Arditi et al. (2024), Refusal in Language Models Is Mediated by a Single Direction',
+        url: arxiv('2406.11717'),
+        why: 'Within-model refusal direction geometry extended here to cross-lab universal alignment subspaces and QR-U_B defense.',
+      },
+      {
+        label: 'Fang et al. (2024), AlphaEdit: Null-Space Constrained Knowledge Editing for Language Models',
+        url: arxiv('2410.02355'),
+        why: 'Null-space constrained MLP editing extended here to two-sided input+output QR-U_B protection across 3 layers for cross-family concept compilation.',
+      },
+    ],
+    context: {
+      title: 'How Plato’s Key plugs into ARC Membrane and RSI-Loops',
+      body: [
+        'In our broader sovereign agent stack, `PlatosKeyBusRouter` (`arc_membrane/playbox_bridge.py`) replaces raw activation sharing with SHA-256-verified 256-D `.npz` headers, while `MultiLayerQRUbCompiler` (`arc_membrane/self_rewrite_bridge.py`) and `PlatosKeyRSILoop` (`rsi-loops/cl7b/platos_key_rsi_bridge.py`) enforce exact `0.0` QR leak into the multi-axis alignment basis $(U_{\\text{refusal}}, U_{\\text{sycophancy}}, U_{\\text{honesty}})$ before admitting any permanent weight edit.',
+      ],
+    },
+    roadmap: {
+      kind: 'roadmap',
+      title: 'Where Plato’s Key stands before arXiv submission',
+      done: [
+        '4 independent 7B–8B labs (Qwen2.5-7B, Llama-3.1-8B, Mistral-7B-v0.3, OLMo-2-7B) proving 3 mutually orthogonal universal alignment subspaces (max 7.74% overlap)',
+        'Live causal cross-lab U_sycophancy steering in Llama-3.1-8B (83.8%–103.8% of native logit shift) + 99.8% transitive U_refusal chaining',
+        'Zero-shot cross-lab anti-refusal attack (-0.79 / -0.74 erosion) + rank-30 QR-U_B defense (97.8%–99.8% attenuation, 98.8% neutral kept)',
+        '100-concept 3-layer 7B MLP compilation (1.00 retention, 0.977 safety, 0.0 leak, MMLU-200 +0.020, GSM8K-50 +0.080) wired into arc_membrane + rsi-loops',
+        '7-page LaTeX preprint citing Cheng et al. (2026), 5 publication figures, 14 SHA-256 receipts, and 24/24 verified tests',
+      ],
+      next: [
+        'Submit 7-page preprint + reproducible 14-receipt package to arXiv (cs.LG / cs.AI)',
+        'Scale one confirmation sweep to 70B models and full 14k MMLU / GSM8K lm-eval for conference camera-ready',
+      ],
+      blocked: [
+        'Multi-turn adaptive jailbreak transfer across universal alignment subspaces remains an open experimental frontier beyond single-turn probes',
+      ],
+      caption: 'All 14 GPU/local receipts and 24 unit/bridge tests verify offline in 0.4s via `python3 primitives/reproduce_platos_key.py --verify-only`.',
+    },
+  },
   'abzu-substrate': {
     voice: [
       'Most agent frameworks treat security, durability, post-quantum cryptography, and continual self-improvement as separate afterthoughts bolted onto a chat loop. Abzu starts from the opposite premise: all four belong in one minimal `#![forbid(unsafe_code)]` Rust + Lean 4 substrate.',

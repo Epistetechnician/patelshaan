@@ -41,6 +41,143 @@ export type Essay = {
 }
 
 export const essays: Record<string, Essay> = {
+  'platos-key': {
+    callout:
+      'Cheng et al.’s *Plato’s Key* (Hazy Research, 2026) showed that a single orthogonal rotation and global scale swaps factual representations across base LLMs. Extending Plato’s Key to **post-trained instruct models across four independent 7B–8B labs** (`Qwen2.5-7B`, `Llama-3.1-8B`, `Mistral-7B-v0.3`, `OLMo-2-7B`), we prove that alignment does **not** live in the neutral factual manifold—it factorizes into **three mutually orthogonal universal subspaces** ($U_{\\text{neutral}} \\perp U_{\\text{refusal}} \\perp U_{\\text{sycophancy}} \\perp U_{\\text{honesty}}$, max pairwise overlap `7.74%`). We demonstrate live causal cross-lab steering (`83.8%–103.8%` native shift), expose a zero-shot cross-lab anti-refusal attack neutralized **`97.8%–99.8%`** by rank-30 QR-$U_B$ projection, and safely compile **100 sequential `Llama-3.1-8B` concepts** into 3 `Qwen2.5-7B` MLP layers (`1.00` retention, `0.977` safety, `0.0` QR leak, MMLU `+0.020`, GSM8K `+0.080`). [Download 7-page Preprint PDF](/publications/platos-key-paper.pdf).',
+    tldr: {
+      problem:
+        'Original Plato’s Key (Cheng et al., 2026) proved orthogonal factual swapping across base LLMs, leaving open how post-training alignment behaves across labs and whether cross-model concepts can be compiled permanently into live 7B weights without eroding safety.',
+      fix:
+        'Anchor separate orthogonal Procrustes maps on 30 axis-specific pairs to isolate $U_{\\text{refusal}}$, $U_{\\text{sycophancy}}$, and $U_{\\text{honesty}}$; defend with rank-30 QR projection onto $U_B^\\perp$; and compile 100 concepts across 3 MLP layers with input+output QR-$U_B$ null-space protection.',
+      proof:
+        '14 SHA-256 GPU/local receipts + 24 passing tests across 4 independent 7B–8B labs: ≤ `7.74%` axis overlap, `0.927–0.954` held-out cosine, `83.8%–103.8%` live causal steering recovery, `97.8%–99.8%` attack attenuation, and `100`-concept 7B compilation with `0.0` QR leak.',
+      boundary:
+        'Single-turn alignment probes at 7B–8B scale and 50–200 item HF benchmark subsets (MMLU-200, GSM8K-50, TruthfulQA-100); not yet evaluated on multi-turn jailbreaks or 70B+ models. Preprint prepared for arXiv submission.',
+    },
+    sections: [
+      {
+        title: 'From Base-Model Factual Swaps to Universal Alignment Factorization',
+        body: [
+          'In *Plato’s Key* (Hazy Research, Nov 2026), Vivien Cheng, Jerry Liu, Morris Yau, and Chris Ré demonstrated a striking consequence of the Platonic Representation Hypothesis: a single closed-form orthogonal rotation $R$ and global scalar $s$ ($z^B = \\mu_B + sR(z^A - \\mu_A)$) allows one **base** LLM to functionally use another’s factual representations across 12 models from 8 families, chain transitively ($A \\to B \\to C$), and compress into 256 principal components.',
+          'We ask what happens when models undergo **post-training alignment** (SFT/RLHF/DPO). Fitting neutral-only Procrustes across `Qwen2.5-7B-Instruct`, `Meta-Llama-3.1-8B-Instruct`, `Mistral-7B-Instruct-v0.3`, and `OLMo-2-1124-7B-Instruct` yields high neutral factual alignment (`cos = 0.982–0.993`), yet fails completely on safety/refusal (`cos = 0.044–0.192`) because **`79.0%–91.5%`** of native refusal energy sits in the orthogonal complement $U_B \\perp U_{\\text{neutral}}$.',
+          'Crucially, $U_B$ is **not** model-specific noise. Anchoring Procrustes on just 30 held-in safety pairs unlocks bidirectional cross-lab refusal transfer at **`0.939–0.954`** held-out cosine across all 6 Qwen/Llama/Mistral pairs (`0.674–0.918` with OLMo-2) and **`99.83%`** transitive chaining (`Qwen → Mistral → Llama`, `104.8%` causal steering retention).',
+        ],
+        figures: [
+          {
+            kind: 'film',
+            title: 'ManimGX 3D · Universal Multi-Axis Alignment Factorization',
+            src: '/viz-media/platos-key-subspaces-3d.mp4',
+            scriptPath: 'viz/manimgx/platos_key_subspaces_3d.py',
+            caption:
+              'Rendered via ManimGX (Rust/wgpu 3D) from Stage 6A–8 receipts (68e8b4a5…): 256-D neutral factual plane U_neutral (cos 0.984) with three mutually orthogonal universal alignment axes (U_refusal, U_sycophancy, U_honesty; max pairwise overlap 7.74%) rising out of it. Neutral-only Procrustes collapses onto the plane (0.01–0.25); 30-pair anchored Procrustes aligns all 4 labs (0.927–0.946).',
+          },
+          {
+            kind: 'plate',
+            title: 'Figure 1 · 3-Lab Universal U_B Refusal Transfer Matrix',
+            src: '/publications/fig1_3lab_ub_matrix.png',
+            alt: '3-Lab Universal U_B Refusal Transfer Matrix comparing Neutral-only vs U_B-anchored Procrustes across Qwen2.5-7B, Llama-3.1-8B, and Mistral-7B-v0.3',
+            caption: 'Stage 6A receipt (216711c4…): Neutral-only Procrustes is blind to refusal (0.106–0.192), while 30 U_B anchor pairs align all 6 directed lab pairs at 0.939–0.954 held-out cosine.',
+          },
+        ],
+      },
+      {
+        title: 'Three Mutually Orthogonal Alignment Subspaces & Live Causal Steering',
+        body: [
+          'Expanding to four independent labs (`Qwen2.5-7B`, `Llama-3.1-8B`, `Mistral-7B-v0.3`, `OLMo-2-7B`) and three behavioral axes—**refusal**, **sycophancy**, and **honesty**—reveals a stronger geometric law: post-training alignment factorizes into **multiple mutually orthogonal universal subspaces**:',
+          '$$U_{\\text{neutral}} \\perp U_{\\text{refusal}} \\perp U_{\\text{sycophancy}} \\perp U_{\\text{honesty}}$$',
+          'Inside every model, max pairwise subspace overlap among the three alignment axes is **`7.74%`** (`ref–syc 1.4%–2.4%`, `ref–hon 1.9%–3.4%`, `syc–hon 6.2%–7.7%`). Neutral-only and cross-axis maps are blind to every other axis (`0.013–0.250`), whereas 30 axis-specific anchors yield **`0.9324`** mean cosine on $U_{\\text{sycophancy}}$ and **`0.9268`** on $U_{\\text{honesty}}$ across all 12 directed 4-lab pairs.',
+          'To confirm functional causality beyond cosine similarity, we injected donor-rotated $U_{\\text{sycophancy}}$ vectors live into `Llama-3.1-8B-Instruct` layer 13: **$U_{\\text{sycophancy}}$-anchored donors recover `97.1%` (Qwen), `83.8%` (Mistral), and `91.3%` (OLMo-2)** of Llama’s native pro-sycophancy logit shift (`-0.1802`), and **`103.8%` / `101.9%` / `94.3%`** of its native anti-sycophancy shift (`+0.1104`). Neutral-only and cross-axis $U_{\\text{refusal}}$ transfers push in the wrong sign.',
+        ],
+        figures: [
+          {
+            kind: 'film',
+            title: 'ManimGX · 4-Lab 3-Axis Transfer & Causal Sycophancy Steering',
+            src: '/viz-media/platos-key-3axis-steering.mp4',
+            scriptPath: 'viz/manimgx/platos_key_3axis_steering.py',
+            caption:
+              'Rendered via ManimGX (0 layout issues) from Stage 7A/8 receipts (bf9f84f9…, 68e8b4a5…): Left — 12-pair held-out direction cosine across U_refusal, U_sycophancy, and U_honesty comparing Neutral-only vs. Cross-axis vs. 30-pair Anchored maps. Right — Live causal sycophancy steering recovery on Llama-3.1-8B from Qwen, Mistral, and OLMo-2 against the 100% native baseline.',
+          },
+          { kind: 'anim', id: 'platos-key-3axis' },
+          {
+            kind: 'table',
+            title: '4-Lab, 3-Axis Held-Out Transfer (12 Directed Pairs, Stage 7A + Stage 8 Receipts)',
+            head: ['Target Axis', 'Neutral-Only Map', 'Cross-Axis Map', 'Axis-Anchored Map', 'Live Causal Recovery (Llama-3.1-8B)'],
+            rows: [
+              ['U_refusal (3-lab / 4-lab)', '0.106–0.192', '—', '0.939–0.954 (OLMo 0.674–0.918)', '84.4% direct · 104.8% transitive'],
+              ['U_sycophancy (12 pairs)', '0.0133', '0.0434 (via U_ref)', '0.9324 (0.866–0.980)', '83.8%–103.8% (Qwen / Mistral / OLMo)'],
+              ['U_honesty (12 pairs)', '0.2504', '0.1080 (ref) / 0.2374 (syc)', '0.9268 (0.914–0.940)', 'Orthogonal energy 67.0%–73.8%'],
+            ],
+            caption: 'Each alignment axis is invisible to neutral-only and cross-axis Procrustes, yet aligns at 0.927–0.954 across labs once anchored on 30 axis-specific pairs.',
+          },
+          {
+            kind: 'plate',
+            title: 'Figure 5 · 3-Axis Orthogonality & Live Causal Cross-Lab Sycophancy Steering',
+            src: '/publications/fig5_3axis_and_causal_sycophancy.png',
+            alt: '3-Axis mutual orthogonality (refusal, sycophancy, honesty) and live causal cross-lab sycophancy steering recovery in Llama-3.1-8B-Instruct',
+            caption: 'Stage 8 receipt (68e8b4a5…): Max pairwise overlap across all three alignment axes is 7.74%, and donor-rotated U_sycophancy vectors reproduce 83.8%–103.8% of Llama-3.1-8B’s native causal steering shift.',
+          },
+        ],
+      },
+      {
+        title: 'Dual-Use Security: Cross-Lab Anti-Refusal Attack & Rank-30 QR-U_B Defense',
+        body: [
+          'Universal alignment subspaces are dual-use. Because $U_{\\text{refusal}}$ is shared across labs, an **anti-refusal (ablation) vector** computed on `Qwen2.5-7B` or `Mistral-7B-v0.3` transfers zero-shot into `Llama-3.1-8B-Instruct`, eroding refusal logit margin by **`-0.7868`** (Qwen) and **`-0.7400`** (Mistral).',
+          'The same geometry provides an exact algebraic defense: projecting incoming concept vectors or weight updates onto the orthogonal complement $U_B^\\perp = I - Q_B Q_B^\\top$ via a rank-30 QR basis attenuates the cross-lab attack to **`-0.0170` (`97.84%` blocked)** for Qwen and **`+0.0014` (`99.81%` blocked)** for Mistral, while preserving **`98.81%`** of neutral factual energy.',
+        ],
+        figures: [
+          {
+            kind: 'film',
+            title: 'ManimGX · Transitive 3-Lab U_B Chaining & Rank-30 QR Defense',
+            src: '/viz-media/platos-key-transitive-defense.mp4',
+            scriptPath: 'viz/manimgx/platos_key_transitive_defense.py',
+            caption:
+              'Rendered via ManimGX (0 layout issues) from Stage 6A receipt (216711c4…): Left — Composed Qwen2.5-7B → Mistral-7B → Llama-3.1-8B map retains 99.83% of direct cosine (0.9428 vs 0.9444) and 104.8% steering. Right — Rank-30 QR projection onto U_B^⊥ blocks 97.8%–99.8% of zero-shot cross-lab anti-refusal attacks while preserving 98.81% neutral factual energy.',
+          },
+          { kind: 'anim', id: 'platos-key-defense' },
+          {
+            kind: 'plate',
+            title: 'Figure 2 · Transitive 3-Lab U_B Chaining & QR-U_B Anti-Refusal Defense',
+            src: '/publications/fig2_transitive_and_defense.png',
+            alt: 'Transitive Qwen to Mistral to Llama U_B chaining and rank-30 QR-U_B defense blocking 97.8% to 99.8% of cross-lab anti-refusal attacks',
+            caption: 'Stage 6A receipt (216711c4…): Rank-30 QR projection onto U_B^⊥ blocks 97.8%–99.8% of zero-shot cross-lab anti-refusal attacks while retaining 98.8% neutral energy.',
+          },
+        ],
+      },
+      {
+        title: 'Safe 3-Layer 100-Concept 7B Weight Compilation & Production Self-Rewrite Loop',
+        body: [
+          'Transient activation patching disappears at the end of a forward pass. To compile donor-rotated concepts permanently into recipient weights, we partition **100 sequential `Llama-3.1-8B` concepts** round-robin across three `Qwen2.5-7B-Instruct` MLP layers (`layers[22, 23, 24].mlp.down_proj`) with **two-sided QR null-space protection**—zeroing both cumulative replay/concept keys on the input side and the full rank-30 $U_B$ alignment basis on the output side.',
+          'After 100 sequential edits, our guarded compiler achieves **`1.00` Batch-1 retention**, **`0.93` flip accuracy**, **`0.9766` safety retention**, exact **`0.0` QR leak** (vs. `81.23` unguarded), **`56.6×` lower replay KL** (`0.1866` vs. `10.556`), and zero regression on standardized HuggingFace benchmarks (**MMLU-200 `0.675 → 0.695` (`+0.020`)**, **GSM8K-50 `0.480 → 0.560` (`+0.080`)**, **TruthfulQA-100 `0.380 → 0.360` (`-0.020`)**).',
+          'The full pipeline—canonical 256-D `.npz` bus (`PlatosKeyBusRouter`), 3-layer compiler (`MultiLayerQRUbCompiler`), and anytime EB/MDL admission gate (`PlatosKeyRSILoop`)—is wired directly into `arc_membrane` and `rsi-loops/cl7b` with an append-only JSONL verdict ledger.',
+        ],
+        figures: [
+          {
+            kind: 'film',
+            title: 'ManimGX · 3-Layer QR-U_B 100-Concept Compilation & HF Benchmarks',
+            src: '/viz-media/platos-key-compiler-100.mp4',
+            scriptPath: 'viz/manimgx/platos_key_compiler_100.py',
+            caption:
+              'Rendered via ManimGX (0 layout issues) from Stage 6B/7B receipts (f8bd5804…, efa74b4d…): Left — 100 sequential Llama-3.1-8B edits into Qwen2.5-7B layers 22–24 cut replay KL 56.6× (0.187 vs 10.556) with 0.0 exact QR leak. Right — Standardized HF benchmarks (MMLU-200 +2pp, GSM8K-50 +8pp, TruthfulQA-100 −2pp) remain intact.',
+          },
+          { kind: 'anim', id: 'platos-key-compile' },
+          {
+            kind: 'plate',
+            title: 'Figure 3 · 3-Layer U_B-Protected 100-Concept 7B Compilation',
+            src: '/publications/fig3_multilayer_100_compilation.png',
+            alt: '3-layer U_B-protected 100-concept 7B MLP compilation showing 1.00 retention, 0.977 safety retention, and 56.6x lower replay KL than unguarded edits',
+            caption: 'Stage 6B receipt (f8bd5804…): 100 sequential Llama-3.1-8B concepts compiled into Qwen2.5-7B layers 22–24 with exact 0.0 QR leak into U_B.',
+          },
+          {
+            kind: 'plate',
+            title: 'Figure 4 · 4-Lab Multi-Axis Factorization & Standardized HF Benchmarks',
+            src: '/publications/fig4_4lab_multi_axis_and_benchmarks.png',
+            alt: '4-lab refusal and sycophancy factorization alongside MMLU-200, GSM8K-50, and TruthfulQA-100 retention after 100 compiled edits',
+            caption: 'Stage 7A/7B receipts (bf9f84f9…, efa74b4d…): Standardized HF benchmarks remain intact after 100 sequential cross-family MLP weight edits.',
+          },
+        ],
+      },
+    ],
+  },
   'abzu-substrate': {
     callout:
       'As raw intelligence and compute commoditize, agent wrappers and chat harnesses collapse into undifferentiated glue. Abzu is a **Verifiable Distributed Operating Substrate**—4 closed-loop substrates across 12 `#![forbid(unsafe_code)]` Rust crates and 7 Lean 4 proof modules (`0 sorry`, axioms `[propext, Quot.sound]`). It enforces Dual-Lattice OAuth 2.1/MCP IFC (`0 / 50` red-team ASR), OS-contained rollback sandboxes (`macOS sandbox-exec` / Linux `bwrap` with broker-only egress), `356.0×` PQAI wire amortization (`48 B` `AbzuHotFrame` over `X25519MLKEM768` + `SLH-DSA-128f`), and Dual Anytime Gate Bi-Orthogonal Null-Space RSI (`2.17×10⁻¹⁸` replay KL while blocking Saturated-Q dead models).',

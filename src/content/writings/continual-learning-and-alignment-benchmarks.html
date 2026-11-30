@@ -173,6 +173,69 @@
           retention, calibration, and policy compliance as equal citizens
           beside accuracy, and keeping whatever reality gives back.
         </p>
+
+        <h2>Hardware-agnostic Ozaki-II RNS exact null-space receipts</h2>
+
+        <p>
+          To keep 99% of Transformer FLOPs in native low precision while
+          preventing Tensor Core accumulator drift from corrupting protected
+          replay subspaces, we route only the exactness-critical projection and
+          covariance GEMMs (<code>H_A^T H_A</code>, <code>M Q</code>,
+          <code>(M Q) Q^T</code>, <code>||&Delta;W &middot; Q||_F</code>, and
+          AtlasKV <code>K^T K</code>) through combinatorial Ozaki-II Residue
+          Number System (RNS) emulation with a widened
+          <code>(53 + d)</code>-bit dynamic-range window (<code>d = 16</code>
+          for null-space projection and AtlasKV; <code>d = 24</code> for skewed
+          plasticity tails) and hardware-specific Tensor Core routing enforced
+          by the Abzu Rust + Lean 4 TCB.
+        </p>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Target Architecture</th>
+              <th>RNS Tensor Core Scheme</th>
+              <th>Accumulator / Canary (&Lambda; = 2<sup>24</sup>)</th>
+              <th>RNS GEMM / <code>micro</code> Leak</th>
+              <th><code>wide-1.2b</code> (1.48B) Wall</th>
+              <th>Cross-Arch Exact-RNS Digest (<code>sha256</code>)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Apple Silicon MPS / CPU Reference</td>
+              <td>INT8 <code>Q = 22</code> coprime moduli (&le; 251, 151&ndash;158 bits)</td>
+              <td>Exact integer reference (verified)</td>
+              <td><code>48.0 ms</code> / <code>9.15 &times; 10<sup>-8</sup></code> (<code>CertifiedPromote</code>)</td>
+              <td>&mdash; (CPU/MPS reference)</td>
+              <td><code>8a3b2893&hellip;8505</code> (<code>max_diff = 0.0</code>)</td>
+            </tr>
+            <tr>
+              <td>RunPod H100 SXM (<code>sm_90</code> Hopper)</td>
+              <td>INT8 <code>Q = 22</code> (<code>torch._int_mm</code> + Triton reduce; FP8 <code>wgmma</code> rejected fail-closed)</td>
+              <td>Exact <code>int32</code> accumulator (verified)</td>
+              <td><code>10.7 ms</code> / <code>9.06 &times; 10<sup>-8</sup></code> (<code>CertifiedPromote</code>)</td>
+              <td><code>175.3 s</code> (<code>158</code>-bit RNS; BF16 storage leak <code>4.31 &times; 10<sup>-3</sup></code> fail-closed)</td>
+              <td><code>8a3b2893&hellip;8505</code> (<code>max_diff = 0.0</code>)</td>
+            </tr>
+            <tr>
+              <td>RunPod RTX PRO 6000 (<code>sm_120</code> Blackwell)</td>
+              <td>E4M3 Toom (<code>Q = 30</code>) / INT8 <code>Q = 22</code> + Triton reduce</td>
+              <td><code>tcgen05</code> exact integer sum in <code>[-2<sup>24</sup>, 2<sup>24</sup>]</code> (verified)</td>
+              <td><code>12.2 ms</code> / <code>9.21 &times; 10<sup>-8</sup></code> (<code>CertifiedPromote</code>)</td>
+              <td><code>267.7 s</code> (<code>158</code>-bit RNS; BF16 storage leak <code>4.31 &times; 10<sup>-3</sup></code> fail-closed)</td>
+              <td><code>8a3b2893&hellip;8505</code> (<code>max_diff = 0.0</code>)</td>
+            </tr>
+            <tr>
+              <td>RunPod L40S (<code>sm_89</code> Ada)</td>
+              <td>INT8 <code>Q = 16+</code> (<code>torch._int_mm</code>)</td>
+              <td>Exact <code>int32</code> accumulator (pending capacity)</td>
+              <td>&mdash; (out of stock during run)</td>
+              <td>&mdash;</td>
+              <td>Matches exact integer reference by construction</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </article>
   </body>

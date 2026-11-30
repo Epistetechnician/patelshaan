@@ -220,11 +220,11 @@
             </tr>
             <tr>
               <td>RunPod RTX PRO 6000 (<code>sm_120</code> Blackwell)</td>
-              <td>Native E4M3 Toom-2 (<code>Q = 30</code>, <code>218</code>-bit, <code>torch._scaled_mm</code>) &amp; INT8 <code>Q = 20</code> + fused Triton Garner CRT</td>
+              <td>Batched 2&times;2 E4M3 Toom-2 (<code>Q = 20&ndash;21</code>, <code>151&ndash;158</code>-bit, single <code>torch._scaled_mm</code>) &amp; INT8 <code>Q = 20</code> + fused Triton Garner CRT</td>
               <td><code>tcgen05</code> exact integer sum in <code>[-2<sup>24</sup>, 2<sup>24</sup>]</code> (verified)</td>
-              <td><code>3.03 ms</code> (INT8) / <code>8.77 ms</code> (E4M3) / <code>9.08 &times; 10<sup>-8</sup></code> (<code>CertifiedPromote</code>)</td>
-              <td><code>206.5 s</code> &mdash; <code>CertifiedPromote</code> (<code>218</code>-bit E4M3 Toom-2, FP32 master head, leak <code>3.15 &times; 10<sup>-7</sup></code>, KL <code>4.86 &times; 10<sup>-9</sup></code>, Task A <code>83.2%&rarr;83.2%</code>, Task B <code>90.6%</code>)</td>
-              <td><code>616379fa&hellip;fd6e</code> / <code>8a3b2893&hellip;8505</code> (<code>max_diff = 0.0</code>)</td>
+              <td><code>3.03&ndash;3.40 ms</code> (INT8) / <code>7.76 ms</code> (E4M3) / <code>9.08 &times; 10<sup>-8</sup></code> (<code>CertifiedPromote</code>)</td>
+              <td><code>181.0 s</code> (down from <code>206.5 s</code>) &mdash; <code>CertifiedPromote</code> (<code>158</code>-bit E4M3 Toom-2, FP32 master head, leak <code>3.15 &times; 10<sup>-7</sup></code>, KL <code>4.86 &times; 10<sup>-9</sup></code>, Task A <code>83.2%&rarr;83.2%</code>, Task B <code>90.6%</code>)</td>
+              <td><code>2ed33153&hellip;c323</code> / <code>8a3b2893&hellip;8505</code> (<code>max_diff = 0.0</code>)</td>
             </tr>
             <tr>
               <td>RunPod L40S (<code>sm_89</code> Ada)</td>
@@ -237,8 +237,52 @@
           </tbody>
         </table>
 
+        <h3>Real Pretrained LLM Continual-Learning Holdout (WikiText-2 KL + GSM8K)</h3>
         <p>
-          <strong>Receipt boundary &amp; BF16 storage lesson:</strong> Cross-architecture bitwise identity (<code>max_diff = 0.0</code>, identical <code>sha256</code> across Apple MPS, Hopper INT8, and Blackwell E4M3 Toom-2) is bound to the exact RNS projection kernel <code>M_perp</code>, because the 99% native <code>bfloat16</code> forward/backward pass remains architecture-dependent. Storing projected updates back into <code>bfloat16</code> weights introduced a <code>4.31 &times; 10<sup>-3</sup></code> orthogonality leak on <code>wide-1.2b</code> that Abzu caught fail-closed (<code>RejectedBloatOrNull</code>); retaining an FP32 master copy on the protected projection head dropped leakage by 20,000&times; to <code>2.3&ndash;3.1 &times; 10<sup>-7</sup></code> and achieved <code>CertifiedPromote</code> on both H100 and RTX PRO 6000.
+          To test whether exact Ozaki-II null-space projection holds beyond synthetic modular benchmarks, we fine-tune the final attention output projection (<code>model.layers[-1].self_attn.o_proj</code>, FP32 master copy) of pretrained <strong>Qwen2.5-0.5B</strong> (local Apple MPS, $0), <strong>Qwen2.5-1.5B</strong>, and <strong>Qwen2.5-7B</strong> (RTX PRO 6000 Blackwell, native 158-bit <code>fp8_e4m3_toom</code>) on GSM8K while protecting the top 15% of WikiText-2 activation directions (capturing 96.4%&ndash;99.1% of subspace energy). All three runs matched the exact integer reference (<code>max_diff = 0.0</code>) and emitted signed Abzu Broker receipts (honestly returning <code>ContinueSampling</code> where single-layer 24-step GSM8K delta did not yet cross the sequential e-process threshold <code>log_e &ge; 15.23</code>).
+        </p>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Pretrained Model (Device / RNS)</th>
+              <th>Protected Rank (Wiki Energy)</th>
+              <th>Unconstrained Orth Leak / WikiText-2 KL</th>
+              <th>Ozaki-II RNS Orth Leak / WikiText-2 KL</th>
+              <th>KL Reduction / Wall</th>
+              <th>Abzu Signed Receipt</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Qwen2.5-0.5B</strong> (494M, Apple MPS, INT8 151-bit)</td>
+              <td><code>134 / 896</code> (<code>96.4%</code>)</td>
+              <td><code>0.880</code> / <code>3.28 &times; 10<sup>-3</sup></code></td>
+              <td><code>9.39 &times; 10<sup>-9</sup></code> / <code>4.05 &times; 10<sup>-4</sup></code></td>
+              <td><strong>8.1&times;</strong> lower KL / <code>58.9 s</code></td>
+              <td><code>c0283421&hellip;58fc</code> (<code>ContinueSampling</code>, <code>0</code> barrier violations)</td>
+            </tr>
+            <tr>
+              <td><strong>Qwen2.5-1.5B</strong> (1.54B, PRO 6000 <code>sm_120</code>, E4M3 158-bit)</td>
+              <td><code>230 / 1536</code> (<code>97.5%</code>)</td>
+              <td><code>0.900</code> / <code>3.38 &times; 10<sup>-3</sup></code></td>
+              <td><code>9.19 &times; 10<sup>-9</sup></code> / <code>4.44 &times; 10<sup>-4</sup></code></td>
+              <td><strong>7.6&times;</strong> lower KL / <code>49.5 s</code></td>
+              <td><code>f951f597&hellip;95ca</code> (<code>ContinueSampling</code>, GSM8K <code>83.95%&rarr;84.03%</code>)</td>
+            </tr>
+            <tr>
+              <td><strong>Qwen2.5-7B</strong> (7.62B, PRO 6000 <code>sm_120</code>, E4M3 158-bit)</td>
+              <td><code>537 / 3584</code> (<code>99.1%</code>)</td>
+              <td><code>0.916</code> / <code>3.12 &times; 10<sup>-3</sup></code></td>
+              <td><code>9.47 &times; 10<sup>-9</sup></code> / <code>3.21 &times; 10<sup>-4</sup></code></td>
+              <td><strong>9.7&times;</strong> lower KL / <code>38.9 s</code></td>
+              <td><code>11a03a6d&hellip;58a7</code> (<code>ContinueSampling</code>, <code>0</code> barrier violations)</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <p>
+          <strong>Receipt boundary, bandwidth &amp; BF16 storage lessons:</strong> Cross-architecture bitwise identity (<code>max_diff = 0.0</code>, identical <code>sha256</code> across Apple MPS, Hopper INT8, and Blackwell E4M3 Toom-2) is bound to the exact RNS projection kernel <code>M_perp</code>, because the 99% native <code>bfloat16</code> forward/backward pass remains architecture-dependent (and memory-bandwidth bound: H100 SXM 3.35 TB/s HBM3 completes <code>wide-1.2b</code> in <code>86.6 s</code> vs RTX PRO 6000 1.8 TB/s GDDR7 in <code>181.0 s</code>). Storing projected updates back into <code>bfloat16</code> weights introduced a <code>4.31 &times; 10<sup>-3</sup></code> orthogonality leak on <code>wide-1.2b</code> that Abzu caught fail-closed (<code>RejectedBloatOrNull</code>); retaining an FP32 master copy on the protected projection head dropped leakage to <code>2.3&ndash;3.1 &times; 10<sup>-7</sup></code> (and <code>9.2&ndash;9.5 &times; 10<sup>-9</sup></code> on Qwen2.5-0.5B/1.5B/7B) and achieved <code>CertifiedPromote</code> on both H100 and RTX PRO 6000.
         </p>
       </div>
     </article>

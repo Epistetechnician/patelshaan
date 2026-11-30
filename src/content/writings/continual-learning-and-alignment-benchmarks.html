@@ -282,6 +282,67 @@
         </table>
 
         <p>
+          <strong>Sequential multi-task chain &amp; generative GSM8K exact-match (<code>T1 GSM8K &rarr; T2 ARC-Challenge &rarr; T3 SciQ</code>):</strong> To verify that gains survive greedy decoding and sequential continual learning without catastrophic forgetting, we ran <code>echelon_multitask_chain_abzu.py</code> on pretrained <strong>Qwen2.5-0.5B</strong> (6 <code>o_proj</code> layers, Apple MPS, 151-bit <code>int8_q16</code>, <code>exact_ref_match = true</code>, live signed Abzu Broker) while accumulating the protected orthonormal basis <code>Q</code> via exact RNS Gram&ndash;Schmidt from <code>134/896</code> (15.0%) &rarr; <code>268/896</code> (29.9%) &rarr; <code>402/896</code> (44.9%):
+        </p>
+
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Stage</th>
+              <th>Protected <code>Q</code></th>
+              <th>Max RNS Leak</th>
+              <th>WikiText-2 PPL / KL</th>
+              <th>MMLU (<code>n=60</code>)</th>
+              <th>GSM8K Gen EM (<code>n=16</code>)</th>
+              <th>ARC-C / SciQ NLL</th>
+              <th>Signed Abzu Receipt</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>T0_base</code></td>
+              <td><code>134/896</code> (15.0%)</td>
+              <td>&mdash;</td>
+              <td><code>26.152</code> / <code>0.0</code></td>
+              <td><code>43.3%</code></td>
+              <td><code>0/16</code> (<code>0.0%</code>)</td>
+              <td><code>1.879</code> / <code>2.537</code></td>
+              <td>Baseline</td>
+            </tr>
+            <tr>
+              <td><code>T1_gsm8k</code></td>
+              <td><code>134/896</code> (15.0%)</td>
+              <td><code>3.90 &times; 10<sup>-7</sup></code></td>
+              <td><code>26.172</code> / <code>3.98 &times; 10<sup>-4</sup></code></td>
+              <td><code>45.0%</code></td>
+              <td><strong><code>3/16</code> (<code>18.8%</code>)</strong></td>
+              <td><code>1.886</code> / <code>2.549</code></td>
+              <td><code>ContinueSampling</code> (<code>log_e=2.88</code>, <code>b1bb660e&hellip;145f</code>)</td>
+            </tr>
+            <tr>
+              <td><code>T2_arc_challenge</code></td>
+              <td><code>268/896</code> (29.9%)</td>
+              <td><code>5.20 &times; 10<sup>-7</sup></code></td>
+              <td><code>26.168</code> / <code>6.67 &times; 10<sup>-4</sup></code></td>
+              <td><code>43.3%</code></td>
+              <td><strong><code>3/16</code> (<code>18.8%</code>)</strong></td>
+              <td><strong><code>1.639</code></strong> / <code>2.359</code></td>
+              <td><code>ContinueSampling</code> (<code>log_e=7.49</code>, <code>99cdc48a&hellip;97a1</code>)</td>
+            </tr>
+            <tr>
+              <td><code>T3_sciq</code></td>
+              <td><code>402/896</code> (44.9%)</td>
+              <td><code>5.65 &times; 10<sup>-7</sup></code></td>
+              <td><code>26.158</code> / <code>8.06 &times; 10<sup>-4</sup></code></td>
+              <td><code>43.3%</code></td>
+              <td><strong><code>3/16</code> (<code>18.8%</code>)</strong></td>
+              <td><code>1.637</code> / <strong><code>1.735</code></strong></td>
+              <td><code>ContinueSampling</code> (<code>log_e=14.17</code>, <code>b701a497&hellip;047fa</code>)</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <p>
           <strong>Receipt boundary, bandwidth &amp; BF16 storage lessons:</strong> Cross-architecture bitwise identity (<code>max_diff = 0.0</code>, identical <code>sha256</code> across Apple MPS, Hopper INT8, and Blackwell E4M3 Toom-2) is bound to the exact RNS projection kernel <code>M_perp</code>, because the 99% native <code>bfloat16</code> forward/backward pass remains architecture-dependent (and memory-bandwidth bound: H100 SXM 3.35 TB/s HBM3 completes <code>wide-1.2b</code> in <code>86.6 s</code> vs RTX PRO 6000 1.8 TB/s GDDR7 in <code>181.0 s</code>). Storing projected updates back into <code>bfloat16</code> weights introduced a <code>4.31 &times; 10<sup>-3</sup></code> orthogonality leak on <code>wide-1.2b</code> that Abzu caught fail-closed (<code>RejectedBloatOrNull</code>); retaining an FP32 master copy on the protected projection head dropped leakage to <code>2.3&ndash;3.1 &times; 10<sup>-7</sup></code> (and <code>9.2&ndash;9.5 &times; 10<sup>-9</sup></code> on Qwen2.5-0.5B/1.5B/7B) and achieved <code>CertifiedPromote</code> on both H100 and RTX PRO 6000.
         </p>
       </div>

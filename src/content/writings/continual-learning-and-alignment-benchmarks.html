@@ -237,46 +237,46 @@
           </tbody>
         </table>
 
-        <h3>Real Pretrained LLM Continual-Learning Holdout (WikiText-2 KL + GSM8K)</h3>
+        <h3>Real Pretrained LLM Continual-Learning Holdout (WikiText-2 KL + GSM8K &rarr; <code>CertifiedPromote</code>)</h3>
         <p>
-          To test whether exact Ozaki-II null-space projection holds beyond synthetic modular benchmarks, we fine-tune the final attention output projection (<code>model.layers[-1].self_attn.o_proj</code>, FP32 master copy) of pretrained <strong>Qwen2.5-0.5B</strong> (local Apple MPS, $0), <strong>Qwen2.5-1.5B</strong>, and <strong>Qwen2.5-7B</strong> (RTX PRO 6000 Blackwell, native 158-bit <code>fp8_e4m3_toom</code>) on GSM8K while protecting the top 15% of WikiText-2 activation directions (capturing 96.4%&ndash;99.1% of subspace energy). All three runs matched the exact integer reference (<code>max_diff = 0.0</code>) and emitted signed Abzu Broker receipts (honestly returning <code>ContinueSampling</code> where single-layer 24-step GSM8K delta did not yet cross the sequential e-process threshold <code>log_e &ge; 15.23</code>).
+          To test whether exact Ozaki-II null-space projection holds beyond synthetic modular benchmarks, we fine-tune attention output projections (<code>self_attn.o_proj</code>, FP32 master copies) of pretrained <strong>Qwen2.5-0.5B</strong> (local Apple MPS, $0), <strong>Qwen2.5-1.5B</strong>, and <strong>Qwen2.5-7B</strong> (RTX PRO 6000 Blackwell, native 158-bit <code>fp8_e4m3_toom</code>) on GSM8K while protecting the top 10&ndash;15% of WikiText-2 activation directions (capturing 90.5%&ndash;99.1% of subspace energy). Single-layer 24-step runs honestly returned <code>ContinueSampling</code>; scaling to multi-layer projection (6&ndash;8 layers, 80 steps, <code>n = 320</code> held-out GSM8K examples) crossed Abzu&rsquo;s anytime e-process threshold (<code>log_e &ge; 15.23</code>) to achieve <strong><code>CertifiedPromote</code></strong> on both <strong>Qwen2.5-0.5B (MPS)</strong> and <strong>Qwen2.5-7B (Blackwell)</strong> with zero WikiText-2 perplexity regression and <code>max_diff = 0.0</code> vs the exact integer reference.
         </p>
 
         <table>
           <thead>
             <tr>
-              <th>Pretrained Model (Device / RNS)</th>
+              <th>Pretrained Model (Scope / Device / RNS)</th>
               <th>Protected Rank (Wiki Energy)</th>
               <th>Unconstrained Orth Leak / WikiText-2 KL</th>
               <th>Ozaki-II RNS Orth Leak / WikiText-2 KL</th>
-              <th>KL Reduction / Wall</th>
+              <th>GSM8K Holdout / KL Reduction</th>
               <th>Abzu Signed Receipt</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td><strong>Qwen2.5-0.5B</strong> (494M, Apple MPS, INT8 151-bit)</td>
-              <td><code>134 / 896</code> (<code>96.4%</code>)</td>
-              <td><code>0.880</code> / <code>3.28 &times; 10<sup>-3</sup></code></td>
-              <td><code>9.39 &times; 10<sup>-9</sup></code> / <code>4.05 &times; 10<sup>-4</sup></code></td>
-              <td><strong>8.1&times;</strong> lower KL / <code>58.9 s</code></td>
-              <td><code>c0283421&hellip;58fc</code> (<code>ContinueSampling</code>, <code>0</code> barrier violations)</td>
+              <td><strong>Qwen2.5-0.5B</strong> (6 layers, Apple MPS, INT8 151-bit, $0)</td>
+              <td><code>89 / 896</code> (<code>90.5%</code>)</td>
+              <td><code>0.912</code> / <code>3.39 &times; 10<sup>-2</sup></code> (PPL <code>20.25&rarr;21.25</code>)</td>
+              <td><code>9.03 &times; 10<sup>-9</sup></code> / <code>8.19 &times; 10<sup>-4</sup></code> (PPL <code>20.24</code>)</td>
+              <td><code>82.9%&rarr;84.2%</code> (NLL <code>0.73&rarr;0.58</code>) / <strong>41.4&times;</strong> lower KL</td>
+              <td><strong><code>CertifiedPromote</code></strong> (<code>log_e = 19.49</code>, <code>b5330f07&hellip;5b0f</code>)</td>
             </tr>
             <tr>
-              <td><strong>Qwen2.5-1.5B</strong> (1.54B, PRO 6000 <code>sm_120</code>, E4M3 158-bit)</td>
+              <td><strong>Qwen2.5-7B</strong> (8 layers, PRO 6000 <code>sm_120</code>, E4M3 158-bit)</td>
+              <td><code>358 / 3584</code> (<code>92.5%</code>)</td>
+              <td><code>0.898</code> / <code>4.12 &times; 10<sup>-3</sup></code> (PPL <code>10.74&rarr;10.79</code>)</td>
+              <td><code>8.97 &times; 10<sup>-9</sup></code> / <code>6.54 &times; 10<sup>-4</sup></code> (PPL <code>10.73</code>)</td>
+              <td><code>85.6%&rarr;87.3%</code> (NLL <code>0.66&rarr;0.45</code>) / <strong>6.3&times;</strong> lower KL</td>
+              <td><strong><code>CertifiedPromote</code></strong> (<code>log_e = 28.51</code>, <code>826cf261&hellip;b534</code>)</td>
+            </tr>
+            <tr>
+              <td><strong>Qwen2.5-1.5B</strong> (1 layer, PRO 6000 <code>sm_120</code>, E4M3 158-bit)</td>
               <td><code>230 / 1536</code> (<code>97.5%</code>)</td>
               <td><code>0.900</code> / <code>3.38 &times; 10<sup>-3</sup></code></td>
               <td><code>9.19 &times; 10<sup>-9</sup></code> / <code>4.44 &times; 10<sup>-4</sup></code></td>
-              <td><strong>7.6&times;</strong> lower KL / <code>49.5 s</code></td>
-              <td><code>f951f597&hellip;95ca</code> (<code>ContinueSampling</code>, GSM8K <code>83.95%&rarr;84.03%</code>)</td>
-            </tr>
-            <tr>
-              <td><strong>Qwen2.5-7B</strong> (7.62B, PRO 6000 <code>sm_120</code>, E4M3 158-bit)</td>
-              <td><code>537 / 3584</code> (<code>99.1%</code>)</td>
-              <td><code>0.916</code> / <code>3.12 &times; 10<sup>-3</sup></code></td>
-              <td><code>9.47 &times; 10<sup>-9</sup></code> / <code>3.21 &times; 10<sup>-4</sup></code></td>
-              <td><strong>9.7&times;</strong> lower KL / <code>38.9 s</code></td>
-              <td><code>11a03a6d&hellip;58a7</code> (<code>ContinueSampling</code>, <code>0</code> barrier violations)</td>
+              <td><code>83.95%&rarr;84.03%</code> / <strong>7.6&times;</strong> lower KL (<code>49.5 s</code>)</td>
+              <td><code>ContinueSampling</code> (<code>f951f597&hellip;95ca</code>, <code>0</code> violations)</td>
             </tr>
           </tbody>
         </table>

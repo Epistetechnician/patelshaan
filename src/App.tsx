@@ -637,7 +637,7 @@ const experienceCards: ExperienceCard[] = [
         description: 'Verifiable AI with TEEs & ZK',
       },
       {
-        href: '#/writings/modular-privacy-note',
+        href: '#/writing/modular-privacy-note',
         label: 'Modular Privacy Note',
         description: 'Research memo on modular privacy (2025–2026)',
       },
@@ -829,7 +829,7 @@ const writingCategories: { id: WritingCategory; label: string; count?: number }[
 ]
 
 function getWritingFromHash(hash: string): WritingEntry | null {
-  const match = hash.match(/^#\/?writing\/([\w-]+)$/)
+  const match = hash.match(/^#\/?writings?\/([\w-]+)$/)
   if (!match?.[1]) return null
   return writings.find((entry) => entry.slug === match[1]) ?? null
 }
@@ -1319,10 +1319,7 @@ function App() {
       return
     }
 
-    if (
-      window.location.hash.startsWith('#writing/') ||
-      window.location.hash.startsWith('#/writing/')
-    ) {
+    if (/^#\/?writings?\//.test(window.location.hash)) {
       window.history.replaceState(null, '', window.location.pathname + window.location.search)
     }
     setActiveWriting(null)

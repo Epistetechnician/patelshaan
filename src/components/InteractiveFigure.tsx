@@ -880,6 +880,8 @@ export function InteractiveFigure({ fig }: { fig: InteractiveFigureSpec }) {
 
     const tick = (now: number) => {
       const st = stateRef.current
+      if (st.tweenStart < 0) st.tweenStart = now
+      if (st.holdStart < 0) st.holdStart = now
       if (st.isTweening) {
         const u = clamp((now - st.tweenStart) / st.tweenDur)
         st.phase = lerp(st.tweenFrom, st.tweenTo, ease(u))
@@ -923,17 +925,17 @@ export function InteractiveFigure({ fig }: { fig: InteractiveFigureSpec }) {
     st.targetStep = idx
     st.tweenFrom = st.phase
     st.tweenTo = idx
-    st.tweenStart = performance.now()
+    st.tweenStart = -1
     st.tweenDur = 820
     st.isTweening = true
-    st.holdStart = performance.now()
+    st.holdStart = -1
     setActiveStep(idx)
   }
 
   const togglePlay = () => {
     const next = !stateRef.current.playing
     stateRef.current.playing = next
-    if (next) stateRef.current.holdStart = performance.now()
+    if (next) stateRef.current.holdStart = -1
     setPlaying(next)
   }
 

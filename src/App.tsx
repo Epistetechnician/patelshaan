@@ -1585,6 +1585,14 @@ function App() {
                   >
                     Venkatesh Rao’s Psychohistory ↗
                   </a>
+                  <a
+                    href="https://huggingface.co/Episte/ribbonfarm-qwen3-4b-qr-ns"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-link"
+                  >
+                    Ribbonfarm QR-NS Finetune (HF) ↗
+                  </a>
                   <WikiChip id="evidence-bounded" label="Commonplace Graph" onOpen={openWiki} />
                 </div>
 

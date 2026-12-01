@@ -9,6 +9,126 @@ import type { FieldStrand } from './field'
 
 export const PRIOR_RESEARCH: FieldStrand[] = [
   {
+    slug: 'modular-privacy-note',
+    kind: 'field',
+    year: '2025',
+    category: 'security',
+    hasHero: false,
+    name: 'Modular Privacy & Ghost States: Global ↔ Private State Transcription',
+    tagline:
+      'Decoupling Account-based EVM consensus from UTXO-based Ghost State via a modular Privacy Sidecar—and an explicit four-operator transcription protocol for solvency-preserving cross-domain composability.',
+    status: 'Architecture manifesto & 2026 update · Halo Labs (halomodular)',
+    question:
+      'How do you transcribe value and state transitions between a mutable, account-based public ledger and an unlinkable, UTXO-based private state without deadlocking consensus, breaking solvency, or locking into one hardware vendor?',
+    headline:
+      'Ghost State keeps private UTXO commitment trees and nullifier sets off the EVM while pinning a single solvency root inside a Transmuter contract (0x0500). Four transcription operators—Shield, Private Transfer, two-phase Ghost Relay, and Unshield—bridge account-based DeFi and UTXO privacy behind a pluggable Sidecar ABI (Iron → TDX → ZK → Post-Quantum hash finality).',
+    notShown:
+      'This architecture note specifies the Ghost State transcription protocol and staged trust-hardening path; it does not claim formal mechanization of the full two-phase Ghost Relay EVM gas-griefing surface or constant-time side-channel immunity of Intel TDX silicon.',
+    results: [
+      { value: 'Account ↔ UTXO', label: 'Explicit 4-operator transcription across mismatched state models' },
+      { value: 'Σ Ghost = L_pub', label: 'Binding solvency invariant enforced at Transmuter 0x0500' },
+      { value: '2-phase Relay', label: 'Atomic private-to-public-to-private composability on unmodified EVM' },
+      { value: '4 trust stages', label: 'Iron Sidecar → Glass Enclave → Diamond ZK → PQAI hash finality' },
+    ],
+    limits: [
+      'Two-phase Ghost Relay leaks aggregate call payloads and timing on the public leg; full call-graph privacy requires batching or oblivious relays.',
+      'Hardware enclaves (Intel TDX / AMD SEV-SNP) protect confidentiality at near-native speed but remain vulnerable to firmware/side-channel regressions until paired with ZK soundness.',
+      'Cross-domain re-shielding requires bounded inclusion latency on the Inbox Frontier to avoid stale-root reverts under heavy L1 congestion.',
+    ],
+    threads: ['trust', 'memory'],
+    shelf: [],
+    epigraph: {
+      text: 'The EVM does not know the private state; it only holds a cryptographic commitment to it.',
+      by: 'Halo Modular Privacy Architecture (Ghost State Theory)',
+    },
+    people: 'Shaan Patel',
+    essay: {
+      callout:
+        'Public consensus wants mutable, synchronously composable accounts; private finance wants unlinkable, append-only UTXO notes. Ghost State refuses to force one model onto the other—bridging them through a Transmuter solvency root and a four-operator transcription protocol.',
+      tldr: {
+        problem:
+          'Account-based EVMs enable synchronous DeFi composability but leak call graphs and contend on global slots; UTXO note trees give strong unlinkability and client-side concurrency but cannot natively share mutable liquidity pools.',
+        fix:
+          'Decouple Public Consensus (cdk-erigon EL + Transmuter 0x0500) from Private State (UTXO Merkle tree + Nullifier Set inside a gRPC Privacy Sidecar) and transcribe across the seam via Shield, Private Transfer, two-phase Ghost Relay, and Unshield.',
+        proof:
+          'Binding solvency invariant Σ Unspent(R_ghost) = L_pub verified across pluggable backends—progressing from Iron Sidecar to Intel TDX DCAP, SP1/RISC Zero ZK proofs, and EIP-8288 post-quantum hash finality.',
+        boundary:
+          'Architecture specification; public-leg Ghost Relay calls remain visible in aggregate, and silicon confidentiality still depends on hardware until full client-side proving replaces enclave decryption.',
+      },
+      sections: [
+        {
+          title: 'From neolithic enclaves to a modular privacy sidecar',
+          body: [
+            'Just as Ethereum separated Data Availability from Execution, modular privacy separates **Public Consensus (Account-based EVM)** from **Private State (UTXO-based Ghost State)**. In early "neolithic" confidential chains, privacy precompiles (`0x15`, `0x18`) were hardcoded directly inside the execution client (`cdk-erigon`), welding consensus to a single silicon vendor (Intel SGX/TDX) and turning every cryptographic upgrade into a hard fork.',
+            'The **Modular Era** replaces baked-in privacy with a standalone **Privacy Execution Environment (PEE) Sidecar** running alongside the node. Thin facade precompiles (`0x15`, `0x18`, `0x19`) act as gRPC clients over a local Unix domain socket, forwarding encrypted blobs to the sidecar. Because the Execution Layer only speaks a strict `.proto` ABI, the trust root underneath—Go/Rust binary, Intel TDX / AMD SEV-SNP enclave, or ZK prover—can be upgraded without touching base-layer consensus.[^mp-grpc]',
+          ],
+          sidenotes: [
+            {
+              id: 'mp-grpc',
+              text: 'Core gRPC surface: `VerifyAttestation`, `HomomorphicAdd`, `HomomorphicMul`, and `GetSystemPublicKey`, parameterized by `provider_id` (e.g., `intel-tdx-v1`, `sp1-zk-v1`).',
+            },
+          ],
+        },
+        {
+          title: 'The state mismatch & Ghost State theory',
+          body: [
+            'The core technical conflict is structural, not merely computational: **Account-based EVMs** store a mutable world-state trie (`address → nonce, balance, storageRoot`) where `Balance = Σ Inputs − Σ Outputs`. **UTXO privacy systems** (Zcash, Aztec) store an append-only **Note Commitment Tree** (`cm = Commit(value, owner, asset, salt)`) plus a **Nullifier Set** (`nf = PRF(sk, cm)`).',
+            '**Ghost State** bridges these two worlds without mirroring private balances into EVM storage. The public EVM holds only a **Transmuter Contract (`0x0500`)** custodying locked global liquidity `L_pub` alongside the latest cryptographic commitment root `R_ghost`. Inside the Sidecar’s encrypted local DB (LMDB/Redb) live the actual unspent UTXO notes. Every root transition must carry a **Binding Solvency Proof** asserting $\\sum_{n \\in \\text{Unspent}(R_{\\text{ghost}})} \\text{val}(n) = L_{\\text{pub}}$.[^mp-solvency]',
+          ],
+          sidenotes: [
+            {
+              id: 'mp-solvency',
+              text: 'Because `L_pub` is public and audited by every full node while individual notes remain hidden behind `R_ghost`, inflation bugs or compromised enclaves cannot mint unbacked private assets once ZK solvency checks are active.',
+            },
+          ],
+        },
+        {
+          title: 'Transcribing between global account state and private UTXO state',
+          body: [
+            'Moving value and programmable calls across the Account ↔ UTXO seam requires four explicit transcription operators—so private proofs never deadlock synchronous block execution and global DeFi contracts never need to understand private notes:',
+            '**1. Shield (Global Account → Private UTXO):** A public account deposits `Δ` into the Transmuter (`L_pub ← L_pub + Δ`) and posts a note commitment `cm` into an on-chain **Inbox Frontier** queue. At block boundary `k`, the Sidecar absorbs the frontier into the Ghost Merkle tree (`R_ghost → R\'_ghost`) and emits a root-update proof.',
+            '**2. Private Transfer (UTXO → UTXO):** The user encrypts a `PrivateTransfer` intent (or generates a client-side proof) against a recent historical root `R_{k-d}`. Checking inclusion against `R_{k-d}` eliminates global write-lock contention: the Sidecar verifies non-inclusion of each input nullifier `nf_i`, checks conservation of value (Twisted ElGamal on BN254 or SNARK), records `nf_i`, and appends fresh output commitments.',
+            '**3. Two-Phase Ghost Relay (UTXO → Global Account → UTXO):** Synchronous EVM contracts mutate live storage inside a block, whereas private UTXO proofs are generated asynchronously against historical roots. Ghost Relay resolves this in two atomic phases: *(a) Private Tear-off* nullifies an input UTXO and emits a `PublicIntent(target, calldata_hash, Δ_out, return_cm_template)`; *(b) Public Execution & Re-Shield* escrows `Δ_out` in the Transmuter, executes `target.call(calldata)` against live global account state (e.g., an AMM or lending pool), and deterministically re-shields the returned `Δ_ret` into an Inbox commitment bound to `return_cm_template`.[^mp-relay]',
+            '**4. Unshield (Private UTXO → Global Account):** Nullifying a Ghost note of value `Δ` with a burn proof decrements `L_pub ← L_pub − Δ` and credits the destination public account.',
+          ],
+          sidenotes: [
+            {
+              id: 'mp-relay',
+              text: 'Two-phase Ghost Relay mirrors the Aztec/Railgun cross-domain call pattern while keeping the base EVM completely unmodified: global contracts only ever see the Transmuter `0x0500` as `msg.sender`.',
+            },
+          ],
+          figures: [
+            {
+              kind: 'table',
+              title: 'State-Model Tradeoffs Across Privacy Architectures',
+              head: ['Property', 'Encrypted-Account EVM', 'Pure Private UTXO', 'Ghost State Hybrid (Account EL + UTXO PEE)'],
+              rows: [
+                ['Concurrency', 'Global slot contention on shared state', 'High (historical-root proofs)', 'High privately; synchronous only on Ghost Relay'],
+                ['DeFi Composability', 'Native, but high FHE/TEE overhead', 'Poor (no shared mutable pools)', 'Atomic 2-phase Ghost Relay to unmodified EVM pools'],
+                ['Metadata Leakage', 'Sender/receiver slots & call graph visible', 'Minimal (commitments + nullifiers)', 'Minimal in Ghost DB; bounded to aggregate deltas'],
+                ['Crypto Upgradeability', 'Consensus hard fork', 'Monolithic circuit rewrite', 'Pluggable Sidecar driver (Iron → TDX → ZK → PQ)'],
+              ],
+              caption: 'Separating account-based global consensus from UTXO-based Ghost State preserves both client-side concurrency and synchronous DeFi composability.',
+            },
+          ],
+        },
+        {
+          title: 'Staged trust hardening & 2026 post-quantum finality',
+          body: [
+            'Because the transcription boundary and gRPC ABI stay fixed, trust assumptions harden in four clean phases without breaking wallets or contracts: **Phase 1 (Iron Sidecar)** stabilizes UTXO Merkle/nullifier logic in plain Rust/Go; **Phase 2 (Glass Enclave)** seals the sidecar inside Intel TDX / AMD SEV-SNP with on-chain DCAP attestation; **Phase 3 (Diamond Circuit)** uses the TEE as a fast execution accelerator feeding a ZK prover (SP1 / RISC Zero) so the L1 verifies mathematical soundness instead of trusting silicon alone.',
+            'Over 2026, this same modular separation matured into **Phase 4 (Post-Quantum Finality)** across `HyperIntel`, `Composed ZK Benchmark OS`, `Abzu`, and `ARC Membrane`: binding fast execution-time checks to fail-closed hash-based post-quantum commitment anchors (SLH-DSA / XMSS / EIP-8288) so long-lived Ghost roots and settlement receipts remain offline-verifiable even if classical curves or hardware enclaves break later.',
+          ],
+        },
+      ],
+    },
+    sources: [
+      { label: 'Halo Modular Privacy Architecture (Original Notion Memo)', url: 'https://honeysuckle-snowplow-195.notion.site/halomodular-2b40848a31bf80ff89ffe52c7f6fac59', why: 'Original Halo Labs manifesto introducing Ghost State Theory, Transmuter 0x0500, and the Iron/Glass/Diamond sidecar rollout.' },
+      { label: 'Halo Verus Repository', url: 'https://github.com/Halo-Labs-xyz/halo-verus', why: 'Verifiable AI and confidential execution architecture combining TEEs with ZK verification.' },
+      { label: 'Halo Network Documentation', url: 'https://docs.halo-labs.xyz/', why: 'Light-client onboarding and confidential stablecoin rail architecture.' },
+    ],
+  },
+
+  {
     slug: 'architecture-unsecured-credit',
     kind: 'field',
     year: '2025',

@@ -638,8 +638,8 @@ const experienceCards: ExperienceCard[] = [
       },
       {
         href: '#/writing/modular-privacy-note',
-        label: 'Modular Privacy Note',
-        description: 'Research memo on modular privacy (2025–2026)',
+        label: 'Modular Privacy & Ghost States',
+        description: 'Ghost State theory & UTXO ↔ Account transcription (2025–2026)',
       },
     ],
     wikiIds: ['power', 'trust', 'formasec', 'security-alignment-os'],
@@ -1877,7 +1877,7 @@ function App() {
           <div className="colophon__left">
             <span className="colophon__name">Shaan Patel</span>
             <a href="#/research" className="colophon__receipt">
-              22 research entries · 30 SHA-256 verified receipts · 30 ManimGX renders
+              23 research entries · 30 SHA-256 verified receipts · 30 ManimGX renders
             </a>
           </div>
 

@@ -12,7 +12,7 @@ export type FieldStrand = {
   slug: string
   kind: 'field'
   year?: string
-  category?: 'humanities' | 'economics'
+  category?: 'humanities' | 'economics' | 'security'
   hasHero?: boolean
   name: string
   tagline: string

@@ -1278,6 +1278,7 @@ html.paper.light-mode .rp {
 }
 .site-post-page[data-paper="platos-key"] { --paper-accent: #6b8afd; --paper-accent-2: #d4a738; }
 .site-post-page[data-paper="sacred-geography-kailas"] { --paper-accent: #4c86c6; --paper-accent-2: #e07b39; }
+.site-post-page[data-paper="modular-privacy-note"] { --paper-accent: #8e79d6; --paper-accent-2: #4aa9b8; }
 .site-post-page[data-paper="architecture-unsecured-credit"] { --paper-accent: #4aa382; --paper-accent-2: #d4a656; }
 .site-post-page[data-paper="sacred-economics-crypto"] { --paper-accent: #d8a24a; --paper-accent-2: #c96f53; }
 .site-post-page[data-paper="mrv-onchain"] { --paper-accent: #52a46b; --paper-accent-2: #8fb35a; }
@@ -1301,6 +1302,7 @@ html.paper.light-mode .rp {
 
 html.light-mode .site-post-page[data-paper="platos-key"] { --paper-accent: #3d5bd9; --paper-accent-2: #9c7412; }
 html.light-mode .site-post-page[data-paper="sacred-geography-kailas"] { --paper-accent: #2c5e99; --paper-accent-2: #b8561b; }
+html.light-mode .site-post-page[data-paper="modular-privacy-note"] { --paper-accent: #5c46a8; --paper-accent-2: #1f7485; }
 html.light-mode .site-post-page[data-paper="architecture-unsecured-credit"] { --paper-accent: #246e54; --paper-accent-2: #9b7024; }
 html.light-mode .site-post-page[data-paper="sacred-economics-crypto"] { --paper-accent: #9a6918; --paper-accent-2: #9d452c; }
 html.light-mode .site-post-page[data-paper="mrv-onchain"] { --paper-accent: #287340; --paper-accent-2: #5d7c2c; }

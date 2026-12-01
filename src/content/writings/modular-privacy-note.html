@@ -2,115 +2,268 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>Modular Privacy: Separating Confidentiality, Integrity, and Finality</title>
+    <title>Modular Privacy &amp; Ghost States: Transcribing Between Global Account State and Private UTXO State</title>
   </head>
   <body>
-    <article>
-      <p class="article-meta">2025 – 2026 • Confidential Compute, TEEs, ZK &amp; Post-Quantum Finality</p>
-      <h1 class="article-title">Modular Privacy: Separating Confidentiality, Integrity, and Finality</h1>
+    <article class="article">
+      <header class="article-header">
+        <h1 class="article-title">Modular Privacy &amp; Ghost States: Transcribing Between Global and Private State</h1>
+        <p class="article-meta">2025 – 2026 • Ghost State Theory, UTXO ↔ Account Transcription, TEEs, ZK &amp; Post-Quantum Finality</p>
+      </header>
+
       <div class="article-content">
         <p>
-          Most privacy systems fail when they try to make a single cryptographic
-          primitive carry every guarantee at once. Confidentiality, execution
-          integrity, selective disclosure, and long-horizon settlement finality
-          have different threat models, different latency budgets, and different
-          hardware assumptions. Modular privacy treats them as separable layers
-          bound together by explicit, offline-verifiable receipts rather than a
-          monolithic trust story.
+          Most privacy architectures fail when they force a single execution model
+          and a single cryptographic primitive to carry every guarantee at once.
+          Public consensus wants mutable, synchronously composable accounts; private
+          finance wants unlinkable, append-only notes; real-world institutions want
+          selective disclosure and long-horizon finality. Originally drafted at Halo
+          Labs as the <em>Halo Modular Privacy Architecture</em> manifesto, this
+          updated note develops the <strong>Ghost State thesis</strong> and details
+          the concrete transcription protocol for moving value and state transitions
+          between global account-based ledgers and private UTXO-based execution
+          environments—without hard-forking consensus or sacrificing solvency.
         </p>
 
-        <h2>1. The four seams of a modular privacy stack</h2>
+        <h2>1. From Neolithic Enclaves to a Modular Privacy Sidecar</h2>
 
         <p>
-          At Halo Labs (2025–2026), building confidential stablecoin rails and
-          the <code>halo-verus</code> verifiable AI architecture forced a
-          practical decomposition across four distinct seams:
-        </p>
-
-        <ul>
-          <li>
-            <strong>Confidentiality at execution:</strong> Trusted execution
-            environments (Intel TDX, Phala, confidential VMs) keep private
-            orderflow, prompts, and state encrypted in memory at near-native
-            throughput, without paying the order-of-magnitude overhead of
-            fully homomorphic encryption on every step.
-          </li>
-          <li>
-            <strong>Verifiable integrity:</strong> Hardware attestation proves
-            which measured image ran on which silicon, while zero-knowledge
-            proofs and deterministic state-transition checkers narrow what a
-            counterparty has to trust the silicon vendor for.
-          </li>
-          <li>
-            <strong>Selective disclosure &amp; light-client legibility:</strong>
-            Counterparties, auditors, and regulators should verify compliance
-            predicates and settlement invariants from a light client without
-            demanding raw transaction or customer data.
-          </li>
-          <li>
-            <strong>Post-quantum settlement durability:</strong> Confidentiality
-            is perishable if the underlying signatures and commitment roots can
-            be forged retroactively. Long-lived receipts must separate fast
-            execution-time checks from hash-based post-quantum finality anchors.
-          </li>
-        </ul>
-
-        <h2>2. Why hardware attestation alone is a bridge, not the end state</h2>
-
-        <p>
-          TEEs buy immediate usability for confidential finance and private AI
-          inference, which is why pairing them with ZK verification was the core
-          thesis of <code>halo-verus</code>. Yet attestation is always a
-          halfway house: the silicon vendor remains inside the trust circle,
-          and side-channel or firmware regressions can break confidentiality
-          silently. A modular stack contains that blast radius by ensuring that
-          even a compromised enclave cannot forge state transitions that violate
-          ZK-checked or formally verified invariants, and cannot rewrite
-          hash-chained receipts already anchored offline.
-        </p>
-
-        <h2>3. 2026 retrospective: where this architecture went next</h2>
-
-        <p>
-          The original Halo Labs memo framed modular privacy around
-          confidential stablecoins and light-client onboarding. Over 2026, the
-          same decomposition matured across four open research repositories:
+          Just as Ethereum separated Data Availability from Execution, modular
+          privacy separates <strong>Public Consensus (Account-based EVM)</strong>
+          from <strong>Private State (UTXO-based Ghost State)</strong>.
         </p>
 
         <ul>
           <li>
-            <strong>HyperIntel (<code>pqai.rs</code>):</strong> offline
-            evidence verification against caller-supplied trust roots, a Lean
-            proof of N-candidate router policy non-widening, and a fail-closed
-            post-quantum hash-root anchor verifier (SLH-DSA / XMSS / EIP-8288)
-            that rejects classical, lattice-only, and spoofed-algorithm
-            commitments.
+            <strong>Neolithic Era (Tightly Coupled):</strong> Privacy logic is
+            baked directly into the execution client (e.g., hardcoded precompiles
+            <code>0x15</code>, <code>0x18</code> inside <code>cdk-erigon</code>),
+            creating rigid dependencies on one silicon vendor (Intel SGX/TDX) and
+            turning every cryptographic upgrade into a consensus hard fork.
           </li>
           <li>
-            <strong>Composed ZK Benchmark OS (<code>pqai.rs</code> &amp; <code>pqai_finality.rs</code>):</strong>
-            semantics-first adversarial mutation testing extended with an
-            EIP-8288/8479 PQAI soundness suite, a multi-assumption cryptanalysis
-            frontier, and fail-closed PQAI finality states for Statebook
-            settlement.
+            <strong>Modular Era (Privacy Sidecar):</strong> The execution client
+            (EL) stays a standard EVM engine and delegates private operations to a
+            sovereign <strong>Privacy Execution Environment (PEE)</strong> sidecar
+            over a versioned gRPC / Unix-domain-socket interface via thin facade
+            precompiles (<code>0x15</code>, <code>0x18</code>, <code>0x19</code>).
+            The trust backend—from centralized dev binary to Intel TDX / AMD
+            SEV-SNP enclaves to ZK circuits (SP1 / RISC Zero)—becomes a pluggable
+            driver behind the same ABI.
+          </li>
+        </ul>
+
+        <h2>2. The Core Conflict: Account vs. UTXO &amp; Ghost State Theory</h2>
+
+        <p>
+          The deepest engineering obstacle in programmable privacy is not proving
+          speed; it is the <strong>state-model mismatch</strong> between public and
+          private worlds:
+        </p>
+
+        <ul>
+          <li>
+            <strong>Global / Public State (Account-based EVM):</strong> A single
+            mutable world-state trie mapping
+            <code>address → (nonce, balance, storageRoot)</code>. Balances are
+            derived from ordered mutations (<code>Balance = Σ Inputs − Σ Outputs</code>).
+            This enables synchronous composability across AMMs, lending pools, and
+            registries, but every write touches a globally visible slot—leaking
+            counterparties, timing, and graph topology even if balances are
+            encrypted.
           </li>
           <li>
-            <strong>Abzu:</strong> a verifiable distributed operating substrate
-            combining Lean 4 kernel-checked specifications (7 modules, 0
-            <code>sorry</code>) with 12 <code>#![forbid(unsafe_code)]</code>
-            Rust crates.
-          </li>
-          <li>
-            <strong>ARC Membrane:</strong> separating private prompt
-            delegation (Maverick Dual-LPN) from deterministic CPU-ARC
-            compilation and QR-nullspace weight updates.
+            <strong>Private State (UTXO / Note-based):</strong> An append-only
+            <strong>Note Commitment Tree</strong> paired with a global
+            <strong>Nullifier Set</strong>. Each note is a hiding commitment
+            <code>cm = Commit(value, owner, asset_id, salt)</code>. Spending a note
+            reveals only a pseudorandom nullifier <code>nf = PRF(sk, cm)</code> and
+            appends fresh output commitments. This gives strong unlinkability and
+            client-side concurrency, but cannot natively hold shared mutable state
+            without write contention.
           </li>
         </ul>
 
         <p>
-          The lesson held across both confidential finance and autonomous AI:
-          privacy becomes auditable only when each layer states its exact
-          assumption, emits a receipt verifiable without calling the operator,
-          and fails closed when an assumption breaks.
+          <strong>Ghost State</strong> resolves this mismatch by refusing to mirror
+          private state into EVM storage. The public EVM never sees individual
+          notes; it holds only a cryptographic root <code>R_ghost</code> inside a
+          <strong>Transmuter Contract (<code>0x0500</code>)</strong> that custodies
+          the locked public liquidity <code>L_pub</code>:
+        </p>
+
+        <ul>
+          <li>
+            <strong>Public World (EVM):</strong> Sees the Transmuter contract
+            holding <code>L_pub</code> (e.g., 1,000,000 USDC locked in global
+            account state) plus the latest attested/proved Ghost root
+            <code>R_ghost</code>.
+          </li>
+          <li>
+            <strong>Private World (Sidecar Encrypted DB):</strong> Stores the
+            full Merkle commitment tree and nullifier set (e.g., 10,000 unspent
+            UTXO notes in LMDB/Redb) summing to 1,000,000 USDC.
+          </li>
+          <li>
+            <strong>The Solvency Bridge:</strong> Every root update carries a
+            <strong>Binding Solvency Proof</strong> asserting
+            <code>Σ_{n ∈ Unspent(R_ghost)} val(n) = L_pub</code>, guaranteeing
+            conservation of value across the boundary without exposing a single
+            private balance.
+          </li>
+        </ul>
+
+        <h2>3. Updated Transcription Architecture: Global ↔ Private State</h2>
+
+        <p>
+          To let private UTXOs interact cleanly with global account-based contracts
+          (and vice versa) without deadlocking consensus or leaking identities, the
+          updated Ghost State architecture defines <strong>four explicit
+          transcription operators</strong> across the boundary:
+        </p>
+
+        <ol>
+          <li>
+            <strong>Shield (Global Account → Private UTXO):</strong> A public
+            account transfers <code>Δ</code> into the Transmuter contract
+            (<code>L_pub ← L_pub + Δ</code>) and supplies an encrypted note
+            commitment <code>cm = Commit(Δ, pk_recv, asset, ρ)</code>. The
+            Transmuter appends <code>cm</code> to an on-chain <em>Inbox
+            Frontier</em> queue. At block boundary <code>k</code>, the Sidecar
+            absorbs the frontier into the Ghost Merkle tree
+            (<code>R_ghost → R'_ghost</code>) and returns a signed or ZK-proved
+            root transition. Solvency is conserved deterministically.
+          </li>
+          <li>
+            <strong>Private Transfer (Private UTXO → Private UTXO):</strong> The
+            user encrypts a <code>PrivateTransfer</code> intent to the Sidecar
+            public key (or proves it client-side) against a recent historical root
+            <code>R_{k−d}</code>—eliminating lock contention against concurrent
+            block state. The PEE checks note inclusion in <code>R_{k−d}</code>,
+            verifies non-inclusion of each input nullifier <code>nf_i</code>, checks
+            value conservation (via Twisted ElGamal homomorphic commitments on
+            BN254 or a SNARK), inserts <code>nf_i</code> into the Nullifier Set,
+            and appends new output commitments <code>cm_j</code>.
+          </li>
+          <li>
+            <strong>Ghost Relay (UTXO → Global Account → UTXO Composability):</strong>
+            Directly calling a synchronous EVM contract from inside an asynchronous
+            UTXO proof is impossible because live account storage mutates during
+            block execution. Instead, cross-domain DeFi calls transcribe in two
+            atomic phases:
+            <ul>
+              <li>
+                <em>Phase A (Private Tear-off):</em> Consume an input UTXO in Ghost
+                State and emit a <code>PublicIntent(target, calldata_hash, Δ_out,
+                return_cm_template)</code> alongside its nullifier and solvency
+                proof.
+              </li>
+              <li>
+                <em>Phase B (Public Execution &amp; Re-Shield):</em> The Transmuter
+                temporarily escrows <code>Δ_out</code>, executes
+                <code>target.call(calldata)</code> synchronously against live EVM
+                account state (e.g., an AMM swap or lending market), and
+                deterministically re-shields the resulting output delta
+                <code>Δ_ret</code> into an Inbox commitment bound to
+                <code>return_cm_template</code>. Global contracts stay completely
+                unmodified and never learn the caller’s private identity.
+              </li>
+            </ul>
+          </li>
+          <li>
+            <strong>Unshield (Private UTXO → Global Account):</strong> The user
+            nullifies a Ghost note of value <code>Δ</code> and presents a binding
+            burn proof to the Transmuter, which decrements
+            <code>L_pub ← L_pub − Δ</code> and credits the designated public
+            account address.
+          </li>
+        </ol>
+
+        <h3>Why Hybrid Transcription Beats Pure-Account and Pure-UTXO Privacy</h3>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Property</th>
+              <th>Pure Encrypted-Account (FHE / TEE EVM)</th>
+              <th>Pure Private UTXO Chain</th>
+              <th>Ghost State Hybrid (Account EL + UTXO PEE)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Concurrency</td>
+              <td>Global state lock; concurrent writes contend on shared slots</td>
+              <td>High (client proves against historical roots)</td>
+              <td>High for private transfers; synchronous only on explicit Ghost Relay</td>
+            </tr>
+            <tr>
+              <td>DeFi Composability</td>
+              <td>Native synchronous calls, high gas / FHE overhead</td>
+              <td>Awkward; no shared mutable liquidity pools</td>
+              <td>Two-phase Ghost Relay calls unmodified EVM pools atomically</td>
+            </tr>
+            <tr>
+              <td>Metadata Leakage</td>
+              <td>Sender/receiver slots &amp; call graphs remain visible</td>
+              <td>Minimal (commitments + nullifiers only)</td>
+              <td>Minimal inside Ghost State; bounded to aggregate Transmuter deltas</td>
+            </tr>
+            <tr>
+              <td>Upgrade Path</td>
+              <td>Hard fork required to swap crypto backend</td>
+              <td>Monolithic circuit upgrades</td>
+              <td>Pluggable Sidecar driver (Iron → TDX → ZK → PQAI finality)</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h2>4. Staged Trust Hardening &amp; Post-Quantum Finality</h2>
+
+        <p>
+          A modular sidecar lets us ship the exact same transcription ABI while
+          progressively eliminating trust assumptions across four stages:
+        </p>
+
+        <ul>
+          <li>
+            <strong>Phase 1 — Iron Sidecar:</strong> Standard Rust/Go sidecar
+            stabilizing the <code>.proto</code> gRPC interface, UTXO Merkle tree,
+            nullifier indexing, and Ghost Relay semantics without hardware driver
+            friction.
+          </li>
+          <li>
+            <strong>Phase 2 — Glass Enclave:</strong> Sidecar sealed inside Intel
+            TDX / AMD SEV-SNP; master keys are generated inside the enclave and
+            the Transmuter verifies on-chain DCAP attestation quotes before
+            accepting any <code>R_ghost</code> transition.
+          </li>
+          <li>
+            <strong>Phase 3 — Diamond Circuit:</strong> The TEE acts as a
+            high-throughput execution accelerator whose trace feeds a ZK prover
+            (SP1 / RISC Zero). The Transmuter verifies a succinct mathematical
+            proof of solvency and nullifier validity rather than trusting silicon
+            alone—containing hardware side-channel blast radius to confidentiality,
+            never soundness.
+          </li>
+          <li>
+            <strong>Phase 4 — Post-Quantum Finality (2026):</strong> Even a
+            sound SNARK or TEE quote is perishable if classical signatures or
+            lattice assumptions break retroactively. Extending this lineage across
+            <code>HyperIntel</code>, <code>Composed ZK Benchmark OS</code>,
+            <code>Abzu</code>, and <code>ARC Membrane</code>, long-horizon
+            Ghost roots and settlement receipts are anchored with fail-closed
+            hash-based post-quantum commitments (SLH-DSA / XMSS / EIP-8288),
+            ensuring offline verifiability without calling the operator.
+          </li>
+        </ul>
+
+        <p>
+          The enduring lesson across both confidential finance and verifiable AI:
+          privacy only becomes composable and auditable when global state and
+          private state speak through an explicit, solvency-preserving
+          transcription boundary—and every layer fails closed the moment its
+          assumption breaks.
         </p>
       </div>
     </article>

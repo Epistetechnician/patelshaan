@@ -40,7 +40,7 @@ function launchPi5Verify(target: string) {
 const PROOFS: ProofEntry[] = [
   {
     id: 'arc-membrane',
-    tab: 'ARC Membrane (Track 5 + 5B)',
+    tab: 'ARC Membrane · QR Null-Space',
     domain: 'Two-Domain Orthogonal Null-Space Projection · Qwen3-30B-A3B',
     title: 'Exact QR null-space weight rewrites across sealed Math & Coding with 212×–534× lower replay drift',
     metric: '+36.5 / +38.3 pp · 534×',
@@ -67,13 +67,13 @@ const PROOFS: ProofEntry[] = [
   },
   {
     id: 'track-b-superinfo',
-    tab: 'Track B & Lean 4 Gate',
+    tab: 'Prospective SWE-bench & Lean 4 Gate',
     domain: 'Prospective SWE-bench Verified (N=150) · 26 Lean 4 Theorems · FormaSec',
     title: 'Anytime-valid Empirical-Bernstein + MDL promotion gate blocking 2/2 tamper controls and 0/2 null spikes',
     metric: '2/2 · 0/2 · 26 Lean',
     metricLabel: 'Red-team tamper blocked · null false promotions · proved Lean 4 theorems',
     film: {
-      title: 'Track B Prospective SWE-bench Gate & Lean 4 Superinformation Core',
+      title: 'Prospective SWE-bench Promotion Gate & Lean 4 Superinformation Core',
       src: '/viz-media/track-b-superinfo-gate.mp4',
       caption:
         'ManimGX render from `track-b-superinfo.json`: 1,800 live H100 episodes across N=150 frozen SWE-bench Verified tasks ($29.27 metered). Neutralizes a raw +5.3 pp null_01 spike to 0.0 pp admitted, blocks 2/2 red-team tamper controls, achieves 55.9% semantic dedup savings, and anchors to 26 Lean 4 Core.lean theorems + 600/600 Python/Rust/Lean FormaSec parity.',

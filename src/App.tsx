@@ -1576,7 +1576,7 @@ function App() {
                 </div>
 
                 <div className="about-colophon__item">
-                  <span>Reading &amp; notes</span>
+                  <span>Inspiration</span>
                   <a
                     href={favoriteBlogHref}
                     target="_blank"

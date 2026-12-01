@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Modular Privacy: Separating Confidentiality, Integrity, and Finality</title>
+  </head>
+  <body>
+    <article>
+      <p class="article-meta">2025 – 2026 • Confidential Compute, TEEs, ZK &amp; Post-Quantum Finality</p>
+      <h1 class="article-title">Modular Privacy: Separating Confidentiality, Integrity, and Finality</h1>
+      <div class="article-content">
+        <p>
+          Most privacy systems fail when they try to make a single cryptographic
+          primitive carry every guarantee at once. Confidentiality, execution
+          integrity, selective disclosure, and long-horizon settlement finality
+          have different threat models, different latency budgets, and different
+          hardware assumptions. Modular privacy treats them as separable layers
+          bound together by explicit, offline-verifiable receipts rather than a
+          monolithic trust story.
+        </p>
+
+        <h2>1. The four seams of a modular privacy stack</h2>
+
+        <p>
+          At Halo Labs (2025–2026), building confidential stablecoin rails and
+          the <code>halo-verus</code> verifiable AI architecture forced a
+          practical decomposition across four distinct seams:
+        </p>
+
+        <ul>
+          <li>
+            <strong>Confidentiality at execution:</strong> Trusted execution
+            environments (Intel TDX, Phala, confidential VMs) keep private
+            orderflow, prompts, and state encrypted in memory at near-native
+            throughput, without paying the order-of-magnitude overhead of
+            fully homomorphic encryption on every step.
+          </li>
+          <li>
+            <strong>Verifiable integrity:</strong> Hardware attestation proves
+            which measured image ran on which silicon, while zero-knowledge
+            proofs and deterministic state-transition checkers narrow what a
+            counterparty has to trust the silicon vendor for.
+          </li>
+          <li>
+            <strong>Selective disclosure &amp; light-client legibility:</strong>
+            Counterparties, auditors, and regulators should verify compliance
+            predicates and settlement invariants from a light client without
+            demanding raw transaction or customer data.
+          </li>
+          <li>
+            <strong>Post-quantum settlement durability:</strong> Confidentiality
+            is perishable if the underlying signatures and commitment roots can
+            be forged retroactively. Long-lived receipts must separate fast
+            execution-time checks from hash-based post-quantum finality anchors.
+          </li>
+        </ul>
+
+        <h2>2. Why hardware attestation alone is a bridge, not the end state</h2>
+
+        <p>
+          TEEs buy immediate usability for confidential finance and private AI
+          inference, which is why pairing them with ZK verification was the core
+          thesis of <code>halo-verus</code>. Yet attestation is always a
+          halfway house: the silicon vendor remains inside the trust circle,
+          and side-channel or firmware regressions can break confidentiality
+          silently. A modular stack contains that blast radius by ensuring that
+          even a compromised enclave cannot forge state transitions that violate
+          ZK-checked or formally verified invariants, and cannot rewrite
+          hash-chained receipts already anchored offline.
+        </p>
+
+        <h2>3. 2026 retrospective: where this architecture went next</h2>
+
+        <p>
+          The original Halo Labs memo framed modular privacy around
+          confidential stablecoins and light-client onboarding. Over 2026, the
+          same decomposition matured across four open research repositories:
+        </p>
+
+        <ul>
+          <li>
+            <strong>HyperIntel (<code>pqai.rs</code>):</strong> offline
+            evidence verification against caller-supplied trust roots, a Lean
+            proof of N-candidate router policy non-widening, and a fail-closed
+            post-quantum hash-root anchor verifier (SLH-DSA / XMSS / EIP-8288)
+            that rejects classical, lattice-only, and spoofed-algorithm
+            commitments.
+          </li>
+          <li>
+            <strong>Composed ZK Benchmark OS (<code>pqai.rs</code> &amp; <code>pqai_finality.rs</code>):</strong>
+            semantics-first adversarial mutation testing extended with an
+            EIP-8288/8479 PQAI soundness suite, a multi-assumption cryptanalysis
+            frontier, and fail-closed PQAI finality states for Statebook
+            settlement.
+          </li>
+          <li>
+            <strong>Abzu:</strong> a verifiable distributed operating substrate
+            combining Lean 4 kernel-checked specifications (7 modules, 0
+            <code>sorry</code>) with 12 <code>#![forbid(unsafe_code)]</code>
+            Rust crates.
+          </li>
+          <li>
+            <strong>ARC Membrane:</strong> separating private prompt
+            delegation (Maverick Dual-LPN) from deterministic CPU-ARC
+            compilation and QR-nullspace weight updates.
+          </li>
+        </ul>
+
+        <p>
+          The lesson held across both confidential finance and autonomous AI:
+          privacy becomes auditable only when each layer states its exact
+          assumption, emits a receipt verifiable without calling the operator,
+          and fails closed when an assumption breaks.
+        </p>
+      </div>
+    </article>
+  </body>
+</html>

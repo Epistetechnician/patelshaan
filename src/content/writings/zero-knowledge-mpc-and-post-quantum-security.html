@@ -112,27 +112,32 @@
         </p>
 
         <p>
-          Right beside that, I want to be transparent about two nearby realities.
-          First, I have not yet implemented or benchmarked a post-quantum
-          signature scheme myself; bringing our semantics-first adversarial
-          mutation harness to post-quantum verification inside agent receipts
-          remains an inviting road I haven’t started walking. Second, when we
-          tested a quantum-adjacent idea in MeshQRC, a quantum reservoir
-          computing lane for industrial anomaly detection, keeping live
-          inference strictly classical, a tuned local QRC led on synthetic
-          regimes yet trailed strong classical baselines on real server-machine
-          and industrial-control proxies, so we deferred further remote QRC
-          work. Quantum physics hands out no free lunch, and a good benchmark
-          tells you so right away.
+          Right beside that, two concrete updates have landed since the initial
+          ECDSA.Fail baseline. First, we have now brought the semantics-first
+          verification discipline to post-quantum receipts: <code>HyperIntel</code>
+          ships a fail-closed offline PQAI hash-root anchor verifier
+          (<code>pqai.rs</code>, SLH-DSA / XMSS / EIP-8288) that rejects
+          classical, lattice-only, algebraic-hash, and spoofed-algorithm
+          commitments, while <code>Composed ZK Benchmark OS</code> adds an
+          EIP-8288/8479 soundness suite, a multi-assumption cryptanalysis
+          frontier, and fail-closed PQAI finality states in
+          <code>statebook-settlement</code>. Second, when we tested a
+          quantum-adjacent idea in MeshQRC, a quantum reservoir computing lane
+          for industrial anomaly detection, keeping live inference strictly
+          classical, a tuned local QRC led on synthetic regimes yet trailed
+          strong classical baselines on real server-machine and
+          industrial-control proxies, so we deferred further remote QRC work.
+          Quantum physics hands out no free lunch, and a good benchmark tells
+          you so right away.
         </p>
 
         <p>
-          So if you walk out of this room looking for live zkVM leaderboards,
-          working MPC, post-quantum libraries, or verified Rust binaries, you
-          won’t find them here yet. What sits on the table is an honest ledger
-          of the threat horizon, a semantics-first mutation framework waiting
-          for real provers, and the willingness to name empty shelves plainly
-          until real work fills them.
+          So if you walk out of this room looking for live external zkVM
+          leaderboards, working MPC, or fully verified Rust binaries, you won’t
+          find them here yet. What sits on the table is an honest ledger of the
+          threat horizon, a semantics-first mutation framework with live
+          EIP-8288/8479 PQAI soundness and offline hash-root verifiers, and the
+          willingness to name empty shelves plainly until real work fills them.
         </p>
       </div>
     </article>

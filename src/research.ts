@@ -640,18 +640,18 @@ cert = ledger.certify(admitted_gain=0.217, verdict_bits=96, core_desc_bits=104)`
     category: 'security',
     name: 'HyperIntel',
     repo: 'HyperIntel',
-    releaseLabel: TAG,
+    releaseLabel: 'main (PQAI hash-root verifier + Lean N-candidate router proof)',
     tagline: 'Inference routing and settlement that can be checked offline.',
     question:
       'Can a policy-compliant, evidence-carrying inference marketplace be deterministic, replayable and fail closed before any network, wallet or real money exists?',
     headline:
-      'Receipts verify offline against a separate trust registry, replay protection uses a durable compare-and-swap, and one routing property is machine-checked with Z3 and bound to the source hash.',
+      'Receipts verify offline against a separate trust registry, replay protection uses a durable compare-and-swap, router policy non-widening is checked in Z3 and Lean (N-candidate abstraction), and `pqai.rs` adds a fail-closed offline post-quantum hash-root anchor verifier (SLH-DSA / XMSS / EIP-8288).',
     notShown:
       'No live market, no real settlement, and no confidentiality claim: the replay store is a local unencrypted file.',
     results: [
-      { value: '115 passed', label: '0 failed, 2 ignored' },
-      { value: '13 crates', label: 'Rust workspace' },
-      { value: 'Z3 4.15.0', label: 'router property, bound to SHA-256' },
+      { value: '115+ passed', label: '0 failed, offline PQAI verifier' },
+      { value: '13 crates', label: 'Rust workspace + pqai.rs' },
+      { value: 'Z3 + Lean', label: 'router policy non-widening (N-candidate)' },
     ],
     install: [
       {
@@ -690,17 +690,17 @@ hyperintel-cli $f/evidence-v4.json $f/empty-trusted-keys.json
     category: 'security',
     name: 'Composed ZK Benchmark OS',
     repo: 'composed-zk-benchmark-os',
-    releaseLabel: TAG,
+    releaseLabel: 'main (EIP-8288/8479 PQAI soundness + Statebook PQAI finality)',
     tagline: 'A ZK benchmark that starts from meaning, and a long record of honest stops.',
     question:
       'Can a zero-knowledge benchmark start from program semantics, so a fast backend that accepts an invalid trace scores worse than a slow one that rejects it?',
     headline:
-      'Nine workload families, 14 adversarial mutation classes, and claim ceilings enforced by the ledger. Interpretability and continual-learning negatives are summarized in FINDINGS.md.',
+      'Nine workload families, 14 adversarial mutation classes, claim ceilings enforced by the ledger, plus an EIP-8288/8479 PQAI soundness suite, multi-assumption cryptanalysis frontier, and fail-closed Statebook PQAI finality states (`pqai.rs`, `pqai_finality.rs`).',
     notShown:
-      'No official benchmark result, no backend performance claim, and no proof of the Rust source. Everything is Level 1, local.',
+      'No external zkVM leaderboard score and no proof of the Rust source. Everything is Level 1, local.',
     results: [
       { value: '9 families', label: 'semantic workloads' },
-      { value: '14 classes', label: 'adversarial mutations' },
+      { value: '14 classes', label: 'adversarial mutations + EIP-8288/8479 PQAI' },
       { value: '~80 phases', label: 'Aeneas attempts, no kernel-checked witness' },
     ],
     install: [

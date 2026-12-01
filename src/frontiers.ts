@@ -329,11 +329,12 @@ export const frontierPillars: FrontierPillar[] = [
       {
         kind: 'established',
         title: 'Confidential stablecoins & verifiable AI light-client stack',
-        metric: 'Halo Labs Co-Founder & Head of AI · Phala & Fairblocks integrations',
+        metric: 'Halo Labs (2025–2026) · Phala & Fairblocks integrations',
         detail:
-          'Leading verifiable AI + TEE/ZK architecture (`halo-verus`), modular privacy research, and developer onboarding for confidential stablecoin rails.',
+          'Architected verifiable AI + TEE/ZK execution (`halo-verus`), modular privacy research, and developer onboarding for confidential stablecoin rails.',
         artifact: 'Halo Labs · docs.halo-labs.xyz',
         href: 'https://docs.halo-labs.xyz/',
+        essaySlug: 'modular-privacy-note',
       },
     ],
     approaching: [
@@ -408,12 +409,12 @@ export const frontierPillars: FrontierPillar[] = [
     ],
     approaching: [
       {
-        title: 'Read-only Statebook monitor over live prediction & derivatives books',
+        title: 'Multi-venue Statebook monitor across prediction, perp & options books',
         horizon: 'Next build · Financial coherence',
         bottleneck:
-          'Statebook currently evaluates synthetic contract fixtures rather than live venue feeds.',
+          'Live read-only ingestion currently covers Polymarket Gamma (188 contracts); Kalshi and perp/options venue feeds are not yet wired into the same live monitor.',
         unlock:
-          'Ingesting live Polymarket, Kalshi, and perp/options terms to surface real-time payoff residuals and settlement-clock mismatches before capital is deployed.',
+          'Continuous cross-venue ingestion across Polymarket, Kalshi, and derivatives terms to surface real-time payoff residuals and settlement-clock mismatches before capital is deployed.',
         href: '/publications/statebook-whitepaper.pdf',
       },
       {

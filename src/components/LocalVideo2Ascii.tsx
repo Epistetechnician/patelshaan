@@ -12,7 +12,7 @@ import {
 const CHAR_WIDTH_RATIO = 0.6
 const ATLAS_CELL_W = 32
 const ATLAS_CELL_H = 56
-const OUTPUT_DPR_LIMIT = 2
+const OUTPUT_DPR_LIMIT = 2.5
 const MOBILE_DPR_LIMIT = 1.5
 const CONTRAST_BOOST = 1.14
 const MAX_TRAIL_LENGTH = 16
@@ -83,6 +83,9 @@ export type VideoToAsciiProps = {
   fitMode?: 'cover' | 'ambient'
   focalY?: number
   posterTime?: number
+  portalActive?: boolean
+  portalDurationMs?: number
+  portalCenter?: [number, number]
 }
 
 const VERTEX_SHADER = `#version 300 es
@@ -127,6 +130,9 @@ uniform vec4 u_ripples[6];
 uniform float u_time;
 uniform float u_rippleEnabled;
 uniform float u_rippleSpeed;
+uniform float u_portal;
+uniform vec2 u_portalCenter;
+uniform float u_aspect;
 
 in vec2 v_texCoord;
 out vec4 fragColor;
@@ -221,6 +227,34 @@ void main() {
     rippleGlow = min(rippleGlow, 0.95);
   }
 
+  // Relativistic Kerr blackhole portal: directly warps the actual ASCII video into the singularity
+  float portalHorizonMask = 1.0;
+  float portalRingBoost = 0.0;
+  float portalVoidFade = 1.0;
+  if (u_portal > 0.001) {
+    float infall = smoothstep(0.0, 0.88, u_portal);
+    float infall2 = infall * infall;
+    float plunge = smoothstep(0.44, 1.0, u_portal);
+    float plunge2 = plunge * plunge;
+
+    vec2 delta = (warpedCenter - u_portalCenter) * vec2(u_aspect, 1.0);
+    float r = length(delta);
+    float ang = atan(delta.y, delta.x);
+
+    // Differential Kerr frame-dragging + gravitational zoom-infall into the actual accretion core
+    float twist = infall2 * (2.35 / (r + 0.14));
+    float rPull = r * mix(1.0, 0.16, infall2);
+    vec2 warpedDelta = vec2(cos(ang + twist), sin(ang + twist)) * rPull;
+    warpedCenter = u_portalCenter + warpedDelta / vec2(u_aspect, 1.0);
+
+    // Photon-ring compression along the plunging event horizon shadow
+    float horizonR = mix(0.06, 1.18, plunge2);
+    float ringDist = (r - horizonR) / max(0.048, 0.095 * (1.0 - plunge * 0.45));
+    portalRingBoost = exp(-ringDist * ringDist) * smoothstep(0.04, 0.36, u_portal) * (1.0 - smoothstep(0.84, 1.0, u_portal));
+    portalHorizonMask = smoothstep(horizonR - 0.035, horizonR + 0.06, r);
+    portalVoidFade = 1.0 - smoothstep(0.86, 1.0, u_portal);
+  }
+
   vec2 videoUV = u_uvOffset + warpedCenter * u_uvScale;
   bool inBounds = videoUV.x >= 0.0 && videoUV.x <= 1.0 && videoUV.y >= 0.0 && videoUV.y <= 1.0;
 
@@ -259,8 +293,8 @@ void main() {
   float edgeBoost = u_edgeAware > 0.5 ? min(edgeMag * 0.22, 0.20) : 0.0;
   float tonedLum = (rawLum / (1.0 + 0.18 * rawLum)) * 1.18 + edgeBoost;
   float contrasted = (tonedLum - 0.5) * u_contrast + 0.5;
-  float interactiveLift = (cursorGlow * 0.24 + rippleGlow * 0.30) * step(0.004, rawLum + 0.05);
-  float lum = clamp(contrasted + interactiveLift, 0.0, 1.0);
+  float interactiveLift = (cursorGlow * 0.24 + rippleGlow * 0.30 + portalRingBoost * 0.58) * step(0.004, rawLum + 0.05 + portalRingBoost);
+  float lum = clamp(contrasted + interactiveLift, 0.0, 1.0) * portalHorizonMask * portalVoidFade;
 
   // Select luminance glyph OR directional edge glyph on crisp high-gradient contours
   float charIndex = inBounds ? floor(lum * (u_numChars - 0.001)) : 0.0;
@@ -311,6 +345,11 @@ void main() {
   vec3 cellBg = mix(baseBg, graded, highlightAlpha);
   vec3 finalRgb = mix(cellBg, accentBoost, glyphAlpha);
   finalRgb += (cursorGlow * 0.16 + rippleGlow * 0.24) * accentBoost + bloomCol * (0.28 * glyphAlpha);
+  if (u_portal > 0.001) {
+    vec3 photonTint = mix(accentBoost, vec3(0.95, 0.89, 0.75), 0.45);
+    finalRgb += photonTint * portalRingBoost * (0.42 + 0.65 * glyphAlpha);
+    finalRgb = mix(obsidian, finalRgb, portalHorizonMask * portalVoidFade);
+  }
 
   fragColor = vec4(clamp(finalRgb, 0.0, 1.0), 1.0);
 }
@@ -438,6 +477,9 @@ type GlResources = {
     u_time: WebGLUniformLocation | null
     u_rippleEnabled: WebGLUniformLocation | null
     u_rippleSpeed: WebGLUniformLocation | null
+    u_portal: WebGLUniformLocation | null
+    u_portalCenter: WebGLUniformLocation | null
+    u_aspect: WebGLUniformLocation | null
   }
 }
 
@@ -598,6 +640,9 @@ function createGlResources(
     u_time: get('u_time'),
     u_rippleEnabled: get('u_rippleEnabled'),
     u_rippleSpeed: get('u_rippleSpeed'),
+    u_portal: get('u_portal'),
+    u_portalCenter: get('u_portalCenter'),
+    u_aspect: get('u_aspect'),
   }
 
   gl.uniform1i(uniforms.u_video, 0)
@@ -660,6 +705,9 @@ export default function LocalVideo2Ascii({
   fitMode = 'cover',
   focalY = 0.5,
   posterTime = 0.2,
+  portalActive = false,
+  portalDurationMs = 920,
+  portalCenter = [0.5, 0.36],
 }: VideoToAsciiProps) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
@@ -686,6 +734,10 @@ export default function LocalVideo2Ascii({
   const trailRef = useRef<Array<{ x: number; y: number }>>([])
   const ripplesRef = useRef<Array<{ x: number; y: number; start: number; active: number }>>([])
   const interactionActiveUntilRef = useRef(0)
+  const portalStartRef = useRef<number | null>(null)
+  const portalActiveRef = useRef(portalActive)
+  const portalDurationRef = useRef(portalDurationMs)
+  const portalCenterRef = useRef(portalCenter)
 
   const [prevSrc, setPrevSrc] = useState(src)
   const [prevIsPlaying, setPrevIsPlaying] = useState(isPlaying)
@@ -1013,7 +1065,7 @@ export default function LocalVideo2Ascii({
         forceRedrawRef.current = true
       }
 
-      const hasActiveInteraction = timestamp < interactionActiveUntilRef.current
+      const hasActiveInteraction = timestamp < interactionActiveUntilRef.current || portalActiveRef.current
       // On iOS Safari, video.currentTime ticks coarsely (~250ms) even while frames decode at 24-30fps;
       // refresh playing videos at smooth 30fps cadence on mobile / 60fps on desktop regardless.
       const minFrameInterval = width <= 640 ? 32 : 16
@@ -1146,6 +1198,20 @@ export default function LocalVideo2Ascii({
           gl.uniform1f(uniforms.u_rippleEnabled, enableRipple ? 1 : 0)
           gl.uniform1f(uniforms.u_rippleSpeed, rippleSpeed)
 
+          let portalProgress = 0
+          if (portalActiveRef.current) {
+            if (portalStartRef.current === null) {
+              portalStartRef.current = timestamp
+            }
+            const dur = Math.max(120, portalDurationRef.current)
+            portalProgress = clamp((timestamp - portalStartRef.current) / dur, 0, 1)
+          } else {
+            portalStartRef.current = null
+          }
+          gl.uniform1f(uniforms.u_portal, portalProgress)
+          gl.uniform2f(uniforms.u_portalCenter, portalCenterRef.current[0], portalCenterRef.current[1])
+          gl.uniform1f(uniforms.u_aspect, width / Math.max(1, height))
+
           if (enableRipple) {
             for (let i = 0; i < MAX_RIPPLES; i += 1) {
               const rp = ripplesRef.current[i]
@@ -1228,6 +1294,24 @@ export default function LocalVideo2Ascii({
     shouldPlayRef.current = shouldPlay
   }, [shouldPlay])
 
+  const [portalCenterX, portalCenterY] = portalCenter
+  useEffect(() => {
+    portalActiveRef.current = portalActive
+    portalDurationRef.current = portalDurationMs
+    portalCenterRef.current = [portalCenterX, portalCenterY]
+    if (portalActive) {
+      portalStartRef.current = null
+      forceRedrawRef.current = true
+      const video = videoRef.current
+      if (video && video.paused) {
+        void video.play().catch(() => {})
+      }
+    } else {
+      portalStartRef.current = null
+      forceRedrawRef.current = true
+    }
+  }, [portalActive, portalCenterX, portalCenterY, portalDurationMs])
+
   useEffect(() => {
     forceRedrawRef.current = true
     if (!shouldPlay) {
@@ -1241,7 +1325,7 @@ export default function LocalVideo2Ascii({
   // Main render loop (always rAF when visible/interactive: avoids iOS Safari rVFC stalls on loop/resume)
   useEffect(() => {
     if (!shouldLoadVideo) return
-    const hasInteractiveFeatures = enableMouse || enableRipple
+    const hasInteractiveFeatures = enableMouse || enableRipple || portalActive
     if (!shouldPlay && !hasInteractiveFeatures) return
 
     let cancelled = false
@@ -1263,7 +1347,12 @@ export default function LocalVideo2Ascii({
 
     const tick = (timestamp: number) => {
       if (cancelled) return
-      if (shouldPlay || timestamp < interactionActiveUntilRef.current || forceRedrawRef.current) {
+      if (
+        shouldPlay ||
+        portalActiveRef.current ||
+        timestamp < interactionActiveUntilRef.current ||
+        forceRedrawRef.current
+      ) {
         if (drawFrameRef.current(timestamp)) {
           updateFps(timestamp)
         }
@@ -1280,7 +1369,7 @@ export default function LocalVideo2Ascii({
         animationFrameRef.current = null
       }
     }
-  }, [enableMouse, enableRipple, shouldLoadVideo, shouldPlay, showStats])
+  }, [enableMouse, enableRipple, portalActive, shouldLoadVideo, shouldPlay, showStats])
 
   // Unified video loading, playback, looping, and iOS Safari / Low Power Mode recovery
   useEffect(() => {

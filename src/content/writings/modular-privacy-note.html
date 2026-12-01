@@ -258,6 +258,48 @@
           </li>
         </ul>
 
+        <h2>5. Where the original architecture breaks today (2026 weak spots &amp; fixes)</h2>
+
+        <p>
+          The core separation—mutable Account consensus paired with append-only
+          UTXO Ghost State and ZK solvency checks—still holds up. Three specific
+          design choices from the original Halo memo, however, show real pressure
+          under 2026 threat models and must be tightened in the updated
+          architecture below:
+        </p>
+
+        <ul>
+          <li>
+            <strong>Weak spot 1 — Sidecar Master Key vs. client-side proving:</strong>
+            In the original Halo flow, the user encrypts every
+            <code>PrivateTransfer</code> to a Sidecar Master Key decrypted inside
+            a TEE. If silicon isolation is later breached, historical
+            <em>confidentiality</em> breaks retroactively even when ZK preserves
+            solvency. The updated architecture moves 1-to-1 private transfers to
+            <strong>client-side proving</strong> (zero enclave decryption) and
+            reserves TEEs/MPC strictly for <em>shared</em> private state (dark
+            pools, orderbooks, collaborative credit underwriting).
+          </li>
+          <li>
+            <strong>Weak spot 2 — Amount &amp; timing correlation on solo Ghost Relays:</strong>
+            A solo two-phase call—tearing off an exact amount <code>Δ_out</code>,
+            swapping on a public AMM, and re-shielding <code>Δ_ret</code> in the
+            same block—leaks linkage through unique amounts and block timing.
+            Closing this requires <strong>solver batching and netting</strong>:
+            aggregating multiple users’ intents inside the shared-state layer so
+            the public EVM only sees netted pool deltas.
+          </li>
+          <li>
+            <strong>Weak spot 3 — BN254 / Twisted ElGamal is not post-quantum:</strong>
+            Elliptic-curve homomorphic commitments on BN254 are exposed to
+            harvest-now-decrypt-later quantum attacks (retroactively breaking
+            balance confidentiality) as well as future soundness forgery. Long-lived
+            Ghost State must migrate note commitments to hash-based or lattice
+            constructions paired with fail-closed post-quantum finality anchors
+            (SLH-DSA / XMSS / EIP-8288).
+          </li>
+        </ul>
+
         <p>
           The enduring lesson across both confidential finance and verifiable AI:
           privacy only becomes composable and auditable when global state and

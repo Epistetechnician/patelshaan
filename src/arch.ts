@@ -367,4 +367,39 @@ export const archs: Record<string, MermaidArchSpec> = {
     caption:
       'Separates spatial axis-mundi cosmology from liturgical calendar decoupling across 2,626 passages, 48 full-circuit kora episodes, and blinded scholar sheets.',
   },
+
+  'modular-privacy-note': {
+    title: 'Modular Privacy & Ghost State — Account ↔ UTXO Transcription (2026)',
+    diagram: `flowchart TB
+    CLIENT(["User / Wallet · Client-Side Prover<br/>1-to-1 UTXO proofs · PQ commitments<br/>(no Sidecar Master Key decryption)"])
+
+    subgraph PRIVATE["Private World · UTXO Ghost State (PEE Sidecar)"]
+        direction TB
+        TEE["Shared-State TEE / MPC Solver<br/>Intel TDX / SEV-SNP · Dark Pools<br/>Batched & Netted Ghost Relays"]
+        DB[("Ghost State DB (LMDB / Redb)<br/>Note Commitment Tree R_ghost<br/>+ Global Nullifier Set")]
+        ZK["ZK Soundness Prover (SP1 / RISC Zero)<br/>Proves Σ Unspent(R_ghost) = L_pub<br/>& non-inclusion of nullifiers"]
+    end
+
+    subgraph PUBLIC["Public World · Account-Based EVM (cdk-erigon)"]
+        direction TB
+        TRANS["Transmuter Contract (0x0500)<br/>Locked Liquidity L_pub · Inbox Frontier<br/>Verifies RootUpdateProof"]
+        FACADE["Facade Precompiles (0x15 / 0x18 / 0x19)<br/>gRPC over UDS Bridge"]
+        DEFI["Unmodified EVM DeFi Pools<br/>AMMs · Lending · Registries"]
+    end
+
+    PQ[("Post-Quantum Finality Anchor<br/>SLH-DSA / XMSS / EIP-8288<br/>Fail-closed offline receipts")]
+
+    CLIENT == "Shield / Unshield<br/>(Account ↔ Inbox Frontier)" ==> TRANS
+    CLIENT == "Private Transfer (R_{k-d})<br/>client-proved · zero TEE read" ==> DB
+    CLIENT -. "Shared intent<br/>(batched to hide Δ & timing)" .-> TEE
+
+    TEE ==> DB
+    DB ==> ZK
+    ZK == "Binding Solvency &<br/>Root Update Proof" ==> FACADE
+    FACADE <==> TRANS
+    TRANS == "2-Phase Ghost Relay<br/>(Netted Δ_out → Δ_ret Re-Shield)" ==> DEFI
+    TRANS -. "Hash-based PQ root" .-> PQ`,
+    caption:
+      'Updated 2026 Ghost State architecture: 1-to-1 private UTXO transfers prove client-side with post-quantum commitments; TEEs/MPC handle only shared private state and batched Ghost Relays to unmodified EVM DeFi; ZK enforces solvency Σ Unspent(R_ghost) = L_pub at Transmuter 0x0500; hash-based PQ anchors seal finality.',
+  },
 }

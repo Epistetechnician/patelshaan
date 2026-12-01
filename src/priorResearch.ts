@@ -119,6 +119,25 @@ export const PRIOR_RESEARCH: FieldStrand[] = [
             'Over 2026, this same modular separation matured into **Phase 4 (Post-Quantum Finality)** across `HyperIntel`, `Composed ZK Benchmark OS`, `Abzu`, and `ARC Membrane`: binding fast execution-time checks to fail-closed hash-based post-quantum commitment anchors (SLH-DSA / XMSS / EIP-8288) so long-lived Ghost roots and settlement receipts remain offline-verifiable even if classical curves or hardware enclaves break later.',
           ],
         },
+        {
+          title: 'Where the original architecture breaks today (2026 weak spots)',
+          body: [
+            'The core separation—mutable Account consensus paired with append-only UTXO Ghost State and ZK solvency checks—still holds up. Three specific design choices from the original Halo memo, however, show real pressure under 2026 threat models and drive the updated architecture diagram below:',
+            '**1. Sidecar Master Key vs. client-side proving:** Decrypting every `PrivateTransfer` inside a TEE leaves historical *confidentiality* exposed if silicon isolation is ever breached, even when ZK protects solvency. In the updated design, 1-to-1 private transfers are proved **client-side** (zero enclave decryption), reserving TEEs/MPC strictly for *shared* private state (dark pools, orderbooks, collaborative underwriting).[^mp-client]',
+            '**2. Amount & timing correlation on solo Ghost Relays:** Tearing off an exact `Δ_out`, executing a public AMM swap, and re-shielding `Δ_ret` in the same block leaks linkage through unique amounts and block timestamps. Mitigating this requires **solver batching and netting**, so the public EVM only observes aggregate netted deltas.',
+            '**3. BN254 / Twisted ElGamal is not post-quantum:** Harvest-now-decrypt-later breaks elliptic-curve confidentiality retroactively. Long-horizon Ghost State needs hash-based or lattice note commitments paired with fail-closed post-quantum finality anchors (SLH-DSA / XMSS / EIP-8288) rather than BN254 alone.[^mp-pq]',
+          ],
+          sidenotes: [
+            {
+              id: 'mp-client',
+              text: 'Mobile and browser proving for Poseidon/hash-based UTXO circuits dropped into the sub-second to few-second range by 2025–2026, removing the original UX justification for sending 1-to-1 transfer plaintexts to a TEE.',
+            },
+            {
+              id: 'mp-pq',
+              text: 'Even if a SNARK is upgraded later, any Twisted ElGamal ciphertext already posted on-chain remains decryptable by a future cryptographically relevant quantum computer.',
+            },
+          ],
+        },
       ],
     },
     sources: [

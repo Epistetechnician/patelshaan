@@ -7,6 +7,8 @@ import { WorkList } from './components/WorkList'
 import { getField } from './field'
 import { essayNotes, threadById } from './humanities'
 import { researchRepos } from './research'
+import { ArchDiagram } from './ArchDiagram'
+import { archs } from './arch'
 import './App.css'
 
 /** Renders `backticked` spans as inline code. */
@@ -1075,6 +1077,7 @@ function WritingReaderModal({
             className="reader-modal__prose"
             dangerouslySetInnerHTML={{ __html: writing.contentHtml }}
           />
+          {archs[writing.slug] ? <ArchDiagram slug={writing.slug} /> : null}
           <EssayNotes
             slug={writing.slug}
             onOpenWiki={onOpenWiki}

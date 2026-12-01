@@ -3,6 +3,7 @@ import { EssayFigure } from './EssayFigure'
 import { type Essay } from './essays'
 import { getEssay } from './essays-extra'
 import { ArchDiagram } from './ArchDiagram'
+import { archs } from './arch'
 import { Demo } from './Demos'
 import { ReplayWindow } from './Replay'
 import { repoUrl, researchRepos, type ResearchRepo } from './research'
@@ -582,17 +583,18 @@ function FieldPage({ field }: { field: FieldStrand }) {
   const base = essay.sections.length
   const totalCount = researchRepos.length + fieldStrands.length
   const isKailas = field.slug === 'sacred-geography-kailas'
+  const hasArch = Boolean(archs[field.slug])
   const showHero = field.hasHero !== false
   const { notes, registry } = useMemo(() => collectEssayNotes(essay), [essay])
   const tocItems = useMemo(
     () => [
       { id: 'introduction', title: 'Introduction' },
       ...essay.sections.map((x, i) => ({ id: `s${i + 1}`, title: x.title })),
-      ...(isKailas ? [{ id: `s${base + 1}`, title: 'Architecture' }] : []),
+      ...(hasArch ? [{ id: `s${base + 1}`, title: 'Architecture' }] : []),
       ...(field.shelf.length ? [{ id: `s${base + 2}`, title: 'Older versions' }] : []),
       { id: `s${base + 3}`, title: 'What this does not show' },
     ],
-    [essay, base, isKailas, field.shelf.length],
+    [essay, base, hasArch, field.shelf.length],
   )
   const id = (i: number) => `s${i + 1}`
 
@@ -639,7 +641,7 @@ function FieldPage({ field }: { field: FieldStrand }) {
 
           <EssaySections essay={essay} sidenotes={registry} />
 
-          {isKailas ? (
+          {hasArch ? (
             <section id={id(base)} className="post-section">
               <h2>Architecture</h2>
               <ArchDiagram slug={field.slug} />

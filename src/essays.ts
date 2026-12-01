@@ -517,10 +517,11 @@ OK: 18 viz-data bundles SHA-256 verified, 30 ManimGX films present, 11 2D scenes
         ],
         figures: [
           {
-            kind: 'interactive',
-            id: 'arc-nullspace',
-            title: 'QR-Nullspace membrane projection on Qwen3-30B-A3B (MATH-500, n=400)',
-            caption: 'Unprojected SFT invades the replay subspace (KL = 0.1088, reverted). Projecting ΔW onto I − QQᵀ cuts vertical leakage to 1.1×10⁻⁸ (180× lower KL = 0.000605) while lifting MATH-500 accuracy +36.5 pp (39.75% → 76.25%).',
+            kind: 'film',
+            title: 'Two-Domain Orthogonal Null-Space Projection ΔW⊥ = ΔW(I − QQᵀ)',
+            src: '/viz-media/subspace-null-projection.mp4',
+            scriptPath: 'viz/manimgx/subspace_null_projection.py',
+            caption: 'ManimGX 3D render from `arc-membrane-2domain.json`: QR null-space projection on Qwen3-30B-A3B layers 40–47 (router frozen) across sealed MATH-500 (+36.5 pp, 212× replay KL) and sealed Coding (+38.3 pp, +48.8 pp zero-shot HumanEval, 534× replay KL, 0/200 MMLU flips, orthogonality error ≤ 1.26×10⁻⁸).',
           },
           {
             kind: 'table',

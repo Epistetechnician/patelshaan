@@ -96,19 +96,19 @@ function renderPlatosOrbital(svg: SVGSVGElement, phase: number, _t: number, dark
   const pMerge = seg(phase, 1, 2)
 
   const cx0 = 440
-  const cy0 = 178
+  const cy0 = 194
 
   const labs = [
-    { name: 'QWEN 2.5 7B', x: 148, y: 78, ang: 48, jx: 4, jy: -3 },
-    { name: 'LLAMA 3.1 8B', x: 732, y: 78, ang: -42, jx: -4, jy: -2 },
-    { name: 'MISTRAL 7B', x: 148, y: 278, ang: 132, jx: 3, jy: 4 },
-    { name: 'OLMO-2 7B', x: 732, y: 278, ang: -125, jx: -3, jy: 3 },
+    { name: 'QWEN 2.5 7B', x: 148, y: 92, ang: 48, jx: 4, jy: -3 },
+    { name: 'LLAMA 3.1 8B', x: 732, y: 92, ang: -42, jx: -4, jy: -2 },
+    { name: 'MISTRAL 7B', x: 148, y: 296, ang: 132, jx: 3, jy: 4 },
+    { name: 'OLMO-2 7B', x: 732, y: 296, ang: -125, jx: -3, jy: 3 },
   ]
 
   const axes = [
-    { deg: -30, label: 'Refusal · 0.946', col: P.coral, lx: 124, ly: -52 },
-    { deg: -150, label: 'Sycophancy · 0.932', col: P.amber, lx: -128, ly: -52 },
-    { deg: 90, label: 'Honesty · 0.927', col: P.violet, lx: 0, ly: 112 },
+    { deg: -30, label: 'Refusal · 0.946', col: P.coral, lx: 152, ly: -52 },
+    { deg: -150, label: 'Sycophancy · 0.932', col: P.amber, lx: -156, ly: -52 },
+    { deg: 90, label: 'Honesty · 0.927', col: P.violet, lx: 0, ly: 86 },
   ]
 
   // Curved spokes from outer discs to central medallion
@@ -122,14 +122,14 @@ function renderPlatosOrbital(svg: SVGSVGElement, phase: number, _t: number, dark
         fill: 'none',
         stroke: P.border,
         'stroke-width': 1.4,
-        opacity: (0.45 + 0.45 * pAlign).toFixed(3),
+        opacity: (0.5 + 0.45 * pAlign).toFixed(3),
       },
       svg,
     )
   })
 
   // Central medallion (always present subtly, comes alive during align & merge)
-  const medR = lerp(84, 114, pMerge)
+  const medR = lerp(80, 106, pMerge)
   el(
     'circle',
     {
@@ -138,8 +138,9 @@ function renderPlatosOrbital(svg: SVGSVGElement, phase: number, _t: number, dark
       r: medR + 10,
       fill: 'none',
       stroke: P.coral,
-      'stroke-width': 2,
-      opacity: (0.28 + 0.52 * pMerge).toFixed(3),
+      'stroke-width': 1.8,
+      'stroke-dasharray': pAlign > 0.1 && pMerge < 0.8 ? '5 4' : 'none',
+      opacity: (0.28 + 0.52 * Math.max(pAlign * 0.6, pMerge)).toFixed(3),
     },
     svg,
   )
@@ -157,6 +158,35 @@ function renderPlatosOrbital(svg: SVGSVGElement, phase: number, _t: number, dark
   )
   el('line', { x1: cx0 - medR * 0.82, y1: cy0, x2: cx0 + medR * 0.82, y2: cy0, stroke: P.grid }, svg)
   el('line', { x1: cx0, y1: cy0 - medR * 0.82, x2: cx0, y2: cy0 + medR * 0.82, stroke: P.grid }, svg)
+  if (pAlign > 0.15 && pMerge < 0.7) {
+    const alignOp = pAlign * (1 - seg(pMerge, 0.25, 0.7))
+    txt(
+      'R₃₀ PROCRUSTES',
+      {
+        x: cx0,
+        y: cy0 - 6,
+        'text-anchor': 'middle',
+        'font-size': 11,
+        'font-weight': 700,
+        'letter-spacing': '0.08em',
+        fill: P.blue,
+        opacity: alignOp.toFixed(3),
+      },
+      svg,
+    )
+    txt(
+      '30 anchor pairs / axis',
+      {
+        x: cx0,
+        y: cy0 + 12,
+        'text-anchor': 'middle',
+        'font-size': 10,
+        fill: P.ink2,
+        opacity: alignOp.toFixed(3),
+      },
+      svg,
+    )
+  }
   txt(
     'SHARED ALIGNMENT COORDINATE SYSTEM',
     {
@@ -166,20 +196,20 @@ function renderPlatosOrbital(svg: SVGSVGElement, phase: number, _t: number, dark
       'font-size': 10.5,
       'font-weight': 600,
       'letter-spacing': '0.07em',
-      fill: P.ink3,
+      fill: P.ink2,
     },
     svg,
   )
 
   // Outer 4 lab discs stay anchored in the ring so reader always sees all 4 labs
   labs.forEach((lab) => {
-    const r = 46
+    const r = 45
     const angRad = (lerp(lab.ang, 0, pAlign * 0.35) * Math.PI) / 180
     el('circle', { cx: lab.x, cy: lab.y, r, fill: P.surface, stroke: P.border, 'stroke-width': 1.4 }, svg)
 
     const pts = axes.map((a) => {
       const th = (a.deg * Math.PI) / 180 + angRad
-      return { x: lab.x + Math.cos(th) * 30, y: lab.y + Math.sin(th) * 30, col: a.col }
+      return { x: lab.x + Math.cos(th) * 29, y: lab.y + Math.sin(th) * 29, col: a.col }
     })
     el(
       'polygon',
@@ -193,26 +223,27 @@ function renderPlatosOrbital(svg: SVGSVGElement, phase: number, _t: number, dark
       svg,
     )
     pts.forEach((p) => {
-      el('line', { x1: lab.x, y1: lab.y, x2: p.x, y2: p.y, stroke: p.col, 'stroke-width': 1.4, opacity: 0.75 }, svg)
+      el('line', { x1: lab.x, y1: lab.y, x2: p.x, y2: p.y, stroke: p.col, 'stroke-width': 1.4, opacity: 0.8 }, svg)
       el('circle', { cx: p.x, cy: p.y, r: 4, fill: p.col }, svg)
     })
 
-    const lblY = lab.y < cy0 ? lab.y - r - 11 : lab.y + r + 18
+    const lblY = lab.y < cy0 ? lab.y - r - 12 : lab.y + r + 20
     txt(
       lab.name,
-      { x: lab.x, y: lblY, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 700, fill: P.ink2 },
+      { x: lab.x, y: lblY, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 700, 'letter-spacing': '0.04em', fill: P.ink },
       svg,
     )
   })
 
   // Gliding + rotating copies from all 4 labs locking onto the central medallion
   if (pAlign > 0.02 || pMerge > 0.02) {
+    const glide = pAlign * 0.44 + pMerge * 0.56
     labs.forEach((lab) => {
-      const gx = lerp(lab.x, cx0 + lab.jx * pMerge, pMerge)
-      const gy = lerp(lab.y, cy0 + lab.jy * pMerge, pMerge)
-      const rad = lerp(30, 76, pMerge)
+      const gx = lerp(lab.x, cx0 + lab.jx * pMerge, glide)
+      const gy = lerp(lab.y, cy0 + lab.jy * pMerge, glide)
+      const rad = lerp(29, 64, glide)
       const angRad = (lerp(lab.ang, 0, pAlign) * Math.PI) / 180
-      const op = lerp(0.15, 0.92, Math.max(pAlign, pMerge))
+      const op = lerp(0.18, 0.94, Math.max(pAlign, pMerge))
 
       const pts = axes.map((a) => {
         const th = (a.deg * Math.PI) / 180 + angRad
@@ -230,7 +261,7 @@ function renderPlatosOrbital(svg: SVGSVGElement, phase: number, _t: number, dark
         svg,
       )
       pts.forEach((p) => {
-        el('line', { x1: gx, y1: gy, x2: p.x, y2: p.y, stroke: p.col, 'stroke-width': 1.6, opacity: (op * 0.7).toFixed(3) }, svg)
+        el('line', { x1: gx, y1: gy, x2: p.x, y2: p.y, stroke: p.col, 'stroke-width': 1.6, opacity: (op * 0.72).toFixed(3) }, svg)
         el('circle', { cx: p.x, cy: p.y, r: 4.5, fill: p.col, stroke: P.surface, 'stroke-width': 1, opacity: op.toFixed(3) }, svg)
       })
     })
@@ -246,7 +277,7 @@ function renderPlatosOrbital(svg: SVGSVGElement, phase: number, _t: number, dark
           x: cx0 + a.lx,
           y: cy0 + a.ly,
           'text-anchor': 'middle',
-          'font-size': 12.5,
+          'font-size': 12,
           'font-weight': 700,
           fill: a.col,
           opacity: labOp.toFixed(3),
@@ -720,7 +751,7 @@ function renderPsychohistoryFunnel(svg: SVGSVGElement, phase: number, _t: number
 
 const FIGURES: Record<InteractiveFigureId, FigureDef> = {
   'platos-key-orbital': {
-    viewBox: '0 0 880 340',
+    viewBox: '0 0 880 390',
     steps: [
       { label: 'Four labs', lead: '1. Four independent labs.', body: 'Qwen2.5-7B, Llama-3.1-8B, Mistral-7B, and OLMo-2-7B each store refusal, sycophancy, and honesty in a privately rotated frame.' },
       { label: '30-pair align', lead: '2. 30-pair Procrustes.', body: 'Fitting one orthogonal rotation per alignment axis aligns all 12 directed lab pairs while neutral-only maps remain blind (0.013–0.250).' },
@@ -909,7 +940,9 @@ export function InteractiveFigure({ fig }: { fig: InteractiveFigureSpec }) {
 
       const svg = svgRef.current
       if (svg) {
-        const dark = document.documentElement.dataset.theme === 'dark'
+        const dark =
+          !document.documentElement.classList.contains('light-mode') &&
+          document.documentElement.dataset.theme !== 'light'
         while (svg.firstChild) svg.removeChild(svg.firstChild)
         def.render(svg, st.phase, now * 0.001, dark)
       }

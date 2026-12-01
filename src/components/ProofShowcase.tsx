@@ -52,7 +52,7 @@ const PROOFS: ProofEntry[] = [
       title: 'Three-Axis Universal Alignment Factorization U_neutral ⊥ U_refusal ⊥ U_sycophancy ⊥ U_honesty',
       src: '/viz-media/platos-key-subspaces-3d.mp4',
       caption:
-        'ManimGX 3D render from `platos-key.json`: across Qwen2.5-7B, Llama-3.1-8B, Mistral-7B-v0.3, and OLMo-2-7B, post-training alignment forms three mutually orthogonal universal subspaces (≤7.74% pairwise overlap) outside the 256-D neutral factual plane. 30 axis-specific anchors align all 3 axes (0.927–0.954), causally steer sycophancy across labs (83.8%–103.8% of native Llama-3.1-8B), block 97.8%–99.8% of cross-lab anti-refusal attacks via rank-30 QR projection, and compile 100 Llama edits into Qwen2.5-7B with 0.0 leak and preserved MMLU (+2pp) and GSM8K (+8pp).',
+        'Interactive orbital coordinate diagram from `platos-key.json`: across Qwen2.5-7B, Llama-3.1-8B, Mistral-7B-v0.3, and OLMo-2-7B, post-training alignment forms three mutually orthogonal universal subspaces (≤7.74% pairwise overlap) outside the 256-D neutral factual plane. 30 axis-specific anchors align all 3 axes (0.927–0.954), causally steer sycophancy across labs (83.8%–103.8% of native Llama-3.1-8B), block 97.8%–99.8% of cross-lab anti-refusal attacks via rank-30 QR projection, and compile 100 Llama edits into Qwen2.5-7B with 0.0 leak and preserved MMLU (+2pp) and GSM8K (+8pp).',
       scriptPath: 'viz/manimgx/platos_key_subspaces_3d.py',
     },
     prose:
@@ -75,7 +75,6 @@ const PROOFS: ProofEntry[] = [
     title: 'Exact QR null-space weight rewrites across sealed Math & Coding with 212×–534× lower replay drift',
     metric: '+36.5 / +38.3 pp · 534×',
     metricLabel: 'Sealed MATH-500 & Coding · max replay KL drop · 0/200 MMLU flips',
-    interactiveId: 'arc-nullspace',
     film: {
       title: 'Two-Domain Orthogonal Subspace Projection ΔW⊥ = ΔW(I − QQᵀ)',
       src: '/viz-media/subspace-null-projection.mp4',

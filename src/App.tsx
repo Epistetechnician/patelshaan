@@ -1877,7 +1877,7 @@ function App() {
           <div className="colophon__left">
             <span className="colophon__name">Shaan Patel</span>
             <a href="#/research" className="colophon__receipt">
-              17 research entries · 30 SHA-256 verified receipts · 30 ManimGX renders
+              22 research entries · 30 SHA-256 verified receipts · 30 ManimGX renders
             </a>
           </div>
 

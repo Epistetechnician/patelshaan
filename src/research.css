@@ -1278,6 +1278,11 @@ html.paper.light-mode .rp {
 }
 .site-post-page[data-paper="platos-key"] { --paper-accent: #6b8afd; --paper-accent-2: #d4a738; }
 .site-post-page[data-paper="sacred-geography-kailas"] { --paper-accent: #4c86c6; --paper-accent-2: #e07b39; }
+.site-post-page[data-paper="architecture-unsecured-credit"] { --paper-accent: #4aa382; --paper-accent-2: #d4a656; }
+.site-post-page[data-paper="sacred-economics-crypto"] { --paper-accent: #d8a24a; --paper-accent-2: #c96f53; }
+.site-post-page[data-paper="mrv-onchain"] { --paper-accent: #52a46b; --paper-accent-2: #8fb35a; }
+.site-post-page[data-paper="p2p-humanitarian"] { --paper-accent: #d96b5c; --paper-accent-2: #d69c4f; }
+.site-post-page[data-paper="gitcoin-grants"] { --paper-accent: #4e98b8; --paper-accent-2: #58b09c; }
 .site-post-page[data-paper="theseus-lab"] { --paper-accent: #38a397; --paper-accent-2: #d49642; }
 .site-post-page[data-paper="arc-membrane"] { --paper-accent: #4f8ef7; --paper-accent-2: #22b07d; }
 .site-post-page[data-paper="echelon-nullspace"] { --paper-accent: #8c6eff; --paper-accent-2: #29b8cf; }
@@ -1296,6 +1301,11 @@ html.paper.light-mode .rp {
 
 html.light-mode .site-post-page[data-paper="platos-key"] { --paper-accent: #3d5bd9; --paper-accent-2: #9c7412; }
 html.light-mode .site-post-page[data-paper="sacred-geography-kailas"] { --paper-accent: #2c5e99; --paper-accent-2: #b8561b; }
+html.light-mode .site-post-page[data-paper="architecture-unsecured-credit"] { --paper-accent: #246e54; --paper-accent-2: #9b7024; }
+html.light-mode .site-post-page[data-paper="sacred-economics-crypto"] { --paper-accent: #9a6918; --paper-accent-2: #9d452c; }
+html.light-mode .site-post-page[data-paper="mrv-onchain"] { --paper-accent: #287340; --paper-accent-2: #5d7c2c; }
+html.light-mode .site-post-page[data-paper="p2p-humanitarian"] { --paper-accent: #a83c2f; --paper-accent-2: #9c6821; }
+html.light-mode .site-post-page[data-paper="gitcoin-grants"] { --paper-accent: #246888; --paper-accent-2: #287b69; }
 html.light-mode .site-post-page[data-paper="theseus-lab"] { --paper-accent: #1f736a; --paper-accent-2: #9e6819; }
 html.light-mode .site-post-page[data-paper="echelon-nullspace"] { --paper-accent: #5f42cc; --paper-accent-2: #127f91; }
 html.light-mode .site-post-page[data-paper="holdout-ledger"] { --paper-accent: #2f6e44; --paper-accent-2: #9c6e18; }

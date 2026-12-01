@@ -467,9 +467,9 @@ export function ResearchIndex({ thread }: { thread?: string }) {
     const fieldItems: IndexEntry[] = fieldStrands.map((f) => ({
       slug: f.slug,
       title: f.name,
-      year: '2026',
-      category: 'humanities',
-      searchBlob: `${f.name} ${f.slug} ${f.tagline} ${f.headline}`.toLowerCase(),
+      year: f.year ?? '2026',
+      category: f.category ?? 'humanities',
+      searchBlob: `${f.name} ${f.slug} ${f.tagline} ${f.headline} ${f.year ?? '2026'}`.toLowerCase(),
     }))
     return [...repoItems, ...fieldItems]
   }, [])
@@ -498,6 +498,12 @@ export function ResearchIndex({ thread }: { thread?: string }) {
     {
       title: 'Computational Humanities',
       items: allEntries.filter((e) => e.category === 'humanities' && match(e)),
+    },
+    {
+      title: 'Economics, Civic & Public-Goods Systems',
+      items: allEntries
+        .filter((e) => e.category === 'economics' && match(e))
+        .sort((a, b) => Number(b.year) - Number(a.year)),
     },
   ]
 
@@ -575,16 +581,18 @@ function FieldPage({ field }: { field: FieldStrand }) {
   const essay = field.essay
   const base = essay.sections.length
   const totalCount = researchRepos.length + fieldStrands.length
+  const isKailas = field.slug === 'sacred-geography-kailas'
+  const showHero = field.hasHero !== false
   const { notes, registry } = useMemo(() => collectEssayNotes(essay), [essay])
   const tocItems = useMemo(
     () => [
       { id: 'introduction', title: 'Introduction' },
       ...essay.sections.map((x, i) => ({ id: `s${i + 1}`, title: x.title })),
-      { id: `s${base + 1}`, title: 'Architecture' },
-      { id: `s${base + 2}`, title: 'Older versions' },
+      ...(isKailas ? [{ id: `s${base + 1}`, title: 'Architecture' }] : []),
+      ...(field.shelf.length ? [{ id: `s${base + 2}`, title: 'Older versions' }] : []),
       { id: `s${base + 3}`, title: 'What this does not show' },
     ],
-    [essay, base],
+    [essay, base, isKailas, field.shelf.length],
   )
   const id = (i: number) => `s${i + 1}`
 
@@ -597,16 +605,22 @@ function FieldPage({ field }: { field: FieldStrand }) {
           <p className="post-description">{field.tagline}</p>
           <div className="post-byline">
             <span>Shaan Patel</span>
-            <span>Nov 2026</span>
-            <a href="/viz-data/kailas-two-clock.json" target="_blank" rel="noreferrer">
-              Verified dataset (JSON) ↗
-            </a>
+            <span>{field.year ?? 'Nov 2026'}</span>
+            {isKailas ? (
+              <a href="/viz-data/kailas-two-clock.json" target="_blank" rel="noreferrer">
+                Verified dataset (JSON) ↗
+              </a>
+            ) : (
+              <span>{field.status}</span>
+            )}
           </div>
         </header>
 
-        <div className="post-hero">
-          <PostAnimCanvas key={field.slug} id={field.slug} variant="hero" />
-        </div>
+        {showHero ? (
+          <div className="post-hero">
+            <PostAnimCanvas key={field.slug} id={field.slug} variant="hero" />
+          </div>
+        ) : null}
 
         <ReadingGrid toc={tocItems} slug={field.slug} notes={notes}>
           <div id="introduction" className="post-intro-block">
@@ -625,19 +639,23 @@ function FieldPage({ field }: { field: FieldStrand }) {
 
           <EssaySections essay={essay} sidenotes={registry} />
 
-          <section id={id(base)} className="post-section">
-            <h2>Architecture</h2>
-            <ArchDiagram slug={field.slug} />
-          </section>
+          {isKailas ? (
+            <section id={id(base)} className="post-section">
+              <h2>Architecture</h2>
+              <ArchDiagram slug={field.slug} />
+            </section>
+          ) : null}
 
-          <section id={id(base + 1)} className="post-section">
-            <h2>Older versions of the question</h2>
-            <p>
-              Pilgrimage has been studied by historians, anthropologists and the pilgrims themselves for a long time.
-              The books below are the ones the study stands on, or coded directly.
-            </p>
-            <WorkList ids={field.shelf} />
-          </section>
+          {field.shelf.length ? (
+            <section id={id(base + 1)} className="post-section">
+              <h2>Older versions of the question</h2>
+              <p>
+                Pilgrimage has been studied by historians, anthropologists and the pilgrims themselves for a long time.
+                The books below are the ones the study stands on, or coded directly.
+              </p>
+              <WorkList ids={field.shelf} />
+            </section>
+          ) : null}
 
           <section id={id(base + 2)} className="post-section">
             <h2>What this does not show</h2>

@@ -1154,7 +1154,7 @@ function SiteHeader({
           <button
             type="button"
             className="site-nav__wiki-btn"
-            onClick={() => onOpenWiki('evidence-bounded')}
+            onClick={() => onOpenWiki('graph')}
             title="Open [[Wiki]] Knowledge Graph"
           >
             [[Wiki]]
@@ -1593,7 +1593,7 @@ function App() {
                   >
                     Ribbonfarm QR-NS Finetune (HF) ↗
                   </a>
-                  <WikiChip id="evidence-bounded" label="Commonplace Graph" onOpen={openWiki} />
+                  <WikiChip id="inspirations" label="Commonplace Graph" onOpen={openWiki} />
                 </div>
 
                 <div className="about-colophon__item">

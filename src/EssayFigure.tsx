@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Demo } from './Demos'
 import { ManimFilm } from './components/ManimFilm'
+import { MechanismStepper } from './components/MechanismStepper'
 import { RichText } from './components/RichText'
 import type { Figure } from './essays'
 import { PostAnimCanvas } from './viz/ResearchAnims'
@@ -61,6 +62,23 @@ export function EssayFigure({ fig }: { fig: Figure }) {
       return <PostAnimCanvas id={fig.id} variant="inline" />
     case 'film':
       return <ManimFilm film={fig} />
+    case 'stepper':
+      return <MechanismStepper fig={fig} />
+    case 'drawer':
+      return (
+        <details className="ef ef-drawer">
+          <summary>
+            <span><RichText text={fig.title} /></span>
+            <span className="ef-drawer__hint">Expand</span>
+          </summary>
+          <div className="ef-drawer__body">
+            {fig.summary ? <p className="ef-drawer__intro"><RichText text={fig.summary} /></p> : null}
+            {fig.figures.map((inner, idx) => (
+              <EssayFigure key={idx} fig={inner} />
+            ))}
+          </div>
+        </details>
+      )
     case 'code':
       return (
         <SnippetFigure

@@ -586,7 +586,7 @@ function FieldPage({ field }: { field: FieldStrand }) {
   const id = (i: number) => `s${i + 1}`
 
   return (
-    <div className="rp site-modern site-post-page">
+    <div className="rp site-modern site-post-page" data-paper={field.slug}>
       <TopBar />
       <article className="markdown book-post">
         <header className="post-masthead">
@@ -727,7 +727,7 @@ function RepoPage({ repo }: { repo: ResearchRepo }) {
   }, [essay, lin, archIdx, lineIdx, buildIdx])
 
   return (
-    <div className="rp site-modern site-post-page">
+    <div className="rp site-modern site-post-page" data-paper={repo.slug}>
       <TopBar />
       <article className="markdown book-post">
         <header className="post-masthead">

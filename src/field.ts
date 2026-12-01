@@ -70,6 +70,8 @@ export const kailas: FieldStrand = {
   ],
   threads: ['sacred', 'failure', 'measure'],
   shelf: [
+    'kalidasa',
+    'milarepa',
     'eliadeSacred',
     'eliadeReturn',
     'turner',

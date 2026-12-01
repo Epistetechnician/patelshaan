@@ -1209,21 +1209,28 @@ html.paper.light-mode .rp {
   width: 100%;
   border-collapse: collapse;
   font-size: 0.85rem;
+  line-height: 1.45;
   font-variant-numeric: tabular-nums;
+  table-layout: auto;
 }
 .ef-table th {
   text-align: left;
   color: var(--color-link);
   font-weight: 500;
   font-style: italic;
-  padding: 0.4rem 0.65rem 0.4rem 0;
+  padding: 0.5rem 0.85rem 0.5rem 0;
   border-bottom: 1px solid var(--gray-200);
   white-space: nowrap;
 }
 .ef-table td {
-  padding: 0.44rem 0.65rem 0.44rem 0;
+  padding: 0.52rem 0.85rem 0.52rem 0;
   border-bottom: 1px solid var(--gray-200);
   vertical-align: top;
+  overflow-wrap: break-word;
+}
+.ef-table th:last-child,
+.ef-table td:last-child {
+  padding-right: 0;
 }
 .ef-table tbody tr:hover td {
   background: var(--gray-100);
@@ -1231,14 +1238,87 @@ html.paper.light-mode .rp {
 
 .ef-bars {
   display: grid;
-  gap: 0.6rem;
+  gap: 0.65rem;
 }
 .ef-row {
   display: grid;
-  grid-template-columns: minmax(7rem, 13rem) 1fr auto;
-  gap: 0.65rem;
+  grid-template-columns: minmax(7.5rem, 13.5rem) minmax(4rem, 1fr) auto;
+  gap: 0.75rem;
   align-items: center;
   font-size: 0.84rem;
+  line-height: 1.35;
+}
+.ef-row > span {
+  overflow-wrap: break-word;
+}
+.ef-row > b {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 560px) {
+  .ef-row {
+    grid-template-columns: 1fr auto;
+    gap: 0.35rem 0.65rem;
+  }
+  .ef-row .ef-track {
+    grid-column: 1 / -1;
+    order: 3;
+  }
+}
+
+/* ---------- Per-research domain color palettes (dark & light safe) ---------- */
+.site-post-page {
+  --paper-accent: #5b8aa6;
+  --paper-accent-2: #4e9a6f;
+}
+.site-post-page[data-paper="platos-key"] { --paper-accent: #6b8afd; --paper-accent-2: #d4a738; }
+.site-post-page[data-paper="sacred-geography-kailas"] { --paper-accent: #4c86c6; --paper-accent-2: #e07b39; }
+.site-post-page[data-paper="theseus-lab"] { --paper-accent: #38a397; --paper-accent-2: #d49642; }
+.site-post-page[data-paper="arc-membrane"] { --paper-accent: #4f8ef7; --paper-accent-2: #22b07d; }
+.site-post-page[data-paper="echelon-nullspace"] { --paper-accent: #8c6eff; --paper-accent-2: #29b8cf; }
+.site-post-page[data-paper="holdout-ledger"] { --paper-accent: #52996a; --paper-accent-2: #d9a03b; }
+.site-post-page[data-paper="mech-interp-unified"] { --paper-accent: #d47b47; --paper-accent-2: #5496cc; }
+.site-post-page[data-paper="temporal-grid-safety"] { --paper-accent: #d8654b; --paper-accent-2: #5b8aa6; }
+.site-post-page[data-paper="formasec"] { --paper-accent: #449e7c; --paper-accent-2: #7a8fa6; }
+.site-post-page[data-paper="security-alignment-os"] { --paper-accent: #1cb5b2; --paper-accent-2: #e0962b; }
+.site-post-page[data-paper="composed-zk-benchmark-os"] { --paper-accent: #9b6dff; --paper-accent-2: #3cc994; }
+.site-post-page[data-paper="caduceus"] { --paper-accent: #c98a3f; --paper-accent-2: #4e9a6f; }
+.site-post-page[data-paper="hsi-lab"] { --paper-accent: #5689bd; --paper-accent-2: #d66d52; }
+.site-post-page[data-paper="playbox"] { --paper-accent: #e0735f; --paper-accent-2: #34a89a; }
+.site-post-page[data-paper="hyperintel"] { --paper-accent: #d4a72c; --paper-accent-2: #6488ad; }
+.site-post-page[data-paper="abzu-substrate"] { --paper-accent: #4a82bd; --paper-accent-2: #c7764a; }
+.site-post-page[data-paper="aligned-holistic-continual-learning"] { --paper-accent: #63a375; --paper-accent-2: #7577f5; }
+
+html.light-mode .site-post-page[data-paper="platos-key"] { --paper-accent: #3d5bd9; --paper-accent-2: #9c7412; }
+html.light-mode .site-post-page[data-paper="sacred-geography-kailas"] { --paper-accent: #2c5e99; --paper-accent-2: #b8561b; }
+html.light-mode .site-post-page[data-paper="theseus-lab"] { --paper-accent: #1f736a; --paper-accent-2: #9e6819; }
+html.light-mode .site-post-page[data-paper="echelon-nullspace"] { --paper-accent: #5f42cc; --paper-accent-2: #127f91; }
+html.light-mode .site-post-page[data-paper="holdout-ledger"] { --paper-accent: #2f6e44; --paper-accent-2: #9c6e18; }
+html.light-mode .site-post-page[data-paper="composed-zk-benchmark-os"] { --paper-accent: #6d3fd9; --paper-accent-2: #1c855e; }
+html.light-mode .site-post-page[data-paper="hyperintel"] { --paper-accent: #96700c; --paper-accent-2: #3d5f82; }
+
+.site-post-page .post-masthead {
+  border-top: 3px solid var(--paper-accent);
+  padding-top: 1.25rem;
+}
+.site-post-page .post-metrics dt {
+  color: var(--paper-accent);
+}
+.site-post-page .tldr-card {
+  border-left: 3px solid var(--paper-accent);
+}
+.site-post-page .tldr-card__eyebrow {
+  color: var(--paper-accent);
+}
+.site-post-page .post-toc a.active {
+  color: var(--paper-accent);
+  border-left-color: var(--paper-accent);
+}
+.site-post-page .post-epigraph {
+  border-left: 3px solid var(--paper-accent-2);
+}
+.site-post-page .ef-fill.good {
+  background: var(--paper-accent);
 }
 .ef-track {
   height: 8px;

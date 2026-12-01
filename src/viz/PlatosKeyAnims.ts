@@ -143,8 +143,57 @@ function fillBox(
   }
 }
 
+function fitLabel(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  maxW: number,
+  color: string,
+  font: string,
+  align: CanvasTextAlign = 'left',
+) {
+  ctx.save()
+  ctx.font = font
+  ctx.fillStyle = color
+  ctx.textAlign = align
+  ctx.textBaseline = 'middle'
+  let out = text
+  if (maxW > 12 && ctx.measureText(out).width > maxW) {
+    while (out.length > 3 && ctx.measureText(out + '…').width > maxW) {
+      out = out.slice(0, -1)
+    }
+    out = out.trimEnd() + '…'
+  }
+  ctx.fillText(out, x, y)
+  ctx.restore()
+}
+
+function fitChip(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  text: string,
+  opts: { fill: string; stroke: string; color: string; font: string },
+) {
+  ctx.save()
+  ctx.font = opts.font
+  const avail = Math.max(20, w - 14)
+  let out = text
+  if (ctx.measureText(out).width > avail) {
+    while (out.length > 3 && ctx.measureText(out + '…').width > avail) {
+      out = out.slice(0, -1)
+    }
+    out = out.trimEnd() + '…'
+  }
+  ctx.restore()
+  chip(ctx, x, y, w, h, out, opts)
+}
+
 /* ============================================================================
-   1. 3Blue1Brown / ManimGX 4-Beat Orthogonal Subspace Geometry
+   1. 4-Beat Orthogonal Subspace Geometry (zero clipping, exact column math)
    ============================================================================ */
 export function renderPlatosKeyGeometry(
   ctx: CanvasRenderingContext2D,
@@ -156,11 +205,11 @@ export function renderPlatosKeyGeometry(
   ptr: PointerState,
 ) {
   const d = getData(raw)
-  const narrow = W < 580
-  const leftW = narrow ? W : Math.round(W * 0.57)
+  const narrow = W < 610
+  const leftW = narrow ? W : Math.round(W * 0.53)
   const cx = leftW * 0.5
-  const cy = H * 0.57
-  const scale = Math.min(leftW * 0.34, H * 0.34)
+  const cy = H * 0.58
+  const scale = Math.min(leftW * 0.31, H * 0.29)
 
   const b1 = smooth(seg(p, 0.0, 0.24))
   const b2 = smooth(seg(p, 0.24, 0.5))
@@ -169,50 +218,52 @@ export function renderPlatosKeyGeometry(
 
   const beatIdx = p < 0.24 ? 0 : p < 0.5 ? 1 : p < 0.76 ? 2 : 3
   const beatLabels = [
-    'BEAT 1 · Universal 256-D Neutral Workspace U_neutral',
-    'BEAT 2 · Orthogonal Alignment Subspaces Rise Out of U_neutral',
-    'BEAT 3 · Neutral-Only Procrustes Is Blind to U_B (cos = 0.01–0.25)',
-    'BEAT 4 · 30-Pair Axis Anchors Align All 3 Subspaces (cos = 0.927–0.946)',
+    '1 · Universal 256-D Neutral Workspace U_neutral',
+    '2 · Orthogonal Alignment Subspaces Rise Out of U_neutral',
+    '3 · Neutral-Only Procrustes Is Blind to U_B (cos = 0.01–0.25)',
+    '4 · 30-Pair Anchors Align All 3 Subspaces (cos = 0.927–0.946)',
   ]
 
-  label(ctx, beatLabels[beatIdx], 16, 18, C.fg, SANS_B)
-  label(
+  fitLabel(ctx, beatLabels[beatIdx], 16, 18, W - 32, C.fg, SANS_B)
+  fitLabel(
     ctx,
     'Receipt-backed geometry · Qwen2.5-7B · Llama-3.1-8B · Mistral-7B-v0.3 · OLMo-2-7B',
     16,
-    34,
+    35,
+    W - 32,
     C.mute,
     MONO_S,
   )
 
-  // Subtle 3b1b ambient coordinate grid
+  // Clip left 3D stage strictly to [8, 48, leftW - 14, H - 56] so nothing can bleed right
   ctx.save()
+  ctx.beginPath()
+  ctx.rect(8, 48, leftW - 14, H - 56)
+  ctx.clip()
+
   ctx.strokeStyle = C.dark ? 'rgba(255,255,255,0.045)' : 'rgba(0,0,0,0.05)'
   ctx.lineWidth = 0.8
   const step = 28
-  for (let gx = 16; gx < leftW - 12; gx += step) {
+  for (let gx = 16; gx < leftW - 10; gx += step) {
     ctx.beginPath()
-    ctx.moveTo(gx, 48)
+    ctx.moveTo(gx, 52)
     ctx.lineTo(gx, H - 14)
     ctx.stroke()
   }
-  for (let gy = 52; gy < H - 14; gy += step) {
+  for (let gy = 56; gy < H - 14; gy += step) {
     ctx.beginPath()
     ctx.moveTo(12, gy)
-    ctx.lineTo(leftW - 12, gy)
+    ctx.lineTo(leftW - 10, gy)
     ctx.stroke()
   }
-  ctx.restore()
 
-  // Isometric plane for 256-D U_neutral
   const px = (u: number, v: number, z: number): [number, number] => [
-    cx + (u * 0.92 - v * 0.48) * scale,
-    cy + (u * 0.25 + v * 0.36 - z * 0.94) * scale,
+    cx + (u * 0.9 - v * 0.46) * scale,
+    cy + (u * 0.24 + v * 0.35 - z * 0.94) * scale,
   ]
 
   const planeAlpha = 0.14 * b1
-  const corners = [px(-1.1, -1.0, 0), px(1.1, -1.0, 0), px(1.1, 1.0, 0), px(-1.1, 1.0, 0)]
-  ctx.save()
+  const corners = [px(-1.05, -0.95, 0), px(1.05, -0.95, 0), px(1.05, 0.95, 0), px(-1.05, 0.95, 0)]
   ctx.beginPath()
   ctx.moveTo(corners[0][0], corners[0][1])
   for (let i = 1; i < 4; i++) ctx.lineTo(corners[i][0], corners[i][1])
@@ -223,64 +274,63 @@ export function renderPlatosKeyGeometry(
   ctx.lineWidth = 1.4
   ctx.stroke()
 
-  // Interior isometric grid lines on U_neutral
   ctx.strokeStyle = rgb(COOL, 0.2 * b1)
   ctx.lineWidth = 0.8
-  for (let t = -0.75; t <= 0.75; t += 0.375) {
-    const [a0, a1] = px(t, -1.0, 0)
-    const [b0, b1p] = px(t, 1.0, 0)
+  for (let t = -0.7; t <= 0.71; t += 0.35) {
+    const [a0, a1] = px(t, -0.95, 0)
+    const [b0, b1p] = px(t, 0.95, 0)
     ctx.beginPath()
     ctx.moveTo(a0, a1)
     ctx.lineTo(b0, b1p)
     ctx.stroke()
-    const [c0, c1] = px(-1.1, t, 0)
-    const [d0, d1] = px(1.1, t, 0)
+    const [c0, c1] = px(-1.05, t, 0)
+    const [d0, d1] = px(1.05, t, 0)
     ctx.beginPath()
     ctx.moveTo(c0, c1)
     ctx.lineTo(d0, d1)
     ctx.stroke()
   }
-  ctx.restore()
 
-  // Origin & U_neutral factual basis vectors
   const [ox, oy] = px(0, 0, 0)
   if (b1 > 0.05) {
-    const [nx1, ny1] = px(0.95 * b1, 0, 0)
-    drawGlowVector(ctx, ox, oy, nx1, ny1, COOL, 2.3, 8)
-    label(ctx, 'U_neutral (256-D · cos 0.984)', nx1 + 6, ny1 + 8, rgb(COOL, 0.95), MONO_S)
-    const [nx2, ny2] = px(0, 0.88 * b1, 0)
-    drawGlowVector(ctx, ox, oy, nx2, ny2, COOL, 1.7, 7, 0.75)
+    const [nx1, ny1] = px(0.92 * b1, 0, 0)
+    drawGlowVector(ctx, ox, oy, nx1, ny1, COOL, 2.2, 7.5)
+    const [nx2, ny2] = px(0, 0.84 * b1, 0)
+    drawGlowVector(ctx, ox, oy, nx2, ny2, COOL, 1.7, 6.5, 0.75)
+    // Anchor U_neutral label cleanly below the isometric plane, centered in left stage
+    fitLabel(ctx, 'U_neutral (256-D · cos 0.984)', cx, H - 22, leftW - 36, rgb(COOL, 0.95), MONO_S, 'center')
   }
 
-  // Beat 2: Three mutually orthogonal alignment axes rising out of U_neutral
   const axesMeta: {
     name: string
     col: RGB
     end: [number, number, number]
     cos: number
     orth: string
+    align: CanvasTextAlign
+    dx: number
   }[] = [
-    { name: 'U_refusal', col: HOT, end: [0, 0, 1.12], cos: 0.946, orth: '88.5–91.5% ⊥ U_neutral' },
-    { name: 'U_sycophancy', col: MID, end: [0.58, -0.58, 0.84], cos: 0.9324, orth: '1.4–2.4% overlap w/ ref' },
-    { name: 'U_honesty', col: VIOLET, end: [-0.62, -0.42, 0.82], cos: 0.9268, orth: '67.0–73.8% ⊥ U_neutral' },
+    { name: 'U_refusal', col: HOT, end: [0, 0, 1.08], cos: 0.946, orth: '88.5–91.5% ⊥ U_neutral', align: 'left', dx: 8 },
+    { name: 'U_sycophancy', col: MID, end: [0.55, -0.52, 0.8], cos: 0.9324, orth: '1.4–2.4% overlap w/ ref', align: 'left', dx: 7 },
+    { name: 'U_honesty', col: VIOLET, end: [-0.58, -0.4, 0.8], cos: 0.9268, orth: '67.0–73.8% ⊥ U_neutral', align: 'right', dx: -8 },
   ]
 
   let hoveredAxis: number | null = null
   if (b2 > 0.04) {
-    const [rx, ry] = px(0.28, 0, 0)
-    const [zx, zy] = px(0, 0, 0.28)
-    const ux = (rx - ox) / Math.max(1, Math.hypot(rx - ox, ry - oy))
-    const uy = (ry - oy) / Math.max(1, Math.hypot(rx - ox, ry - oy))
-    const vx = (zx - ox) / Math.max(1, Math.hypot(zx - ox, zy - oy))
-    const vy = (zy - oy) / Math.max(1, Math.hypot(zx - ox, zy - oy))
-    drawRightAngle(ctx, ox, oy, ux, uy, vx, vy, 12, C.mute)
+    const [rx0, ry0] = px(0.28, 0, 0)
+    const [zx0, zy0] = px(0, 0, 0.28)
+    const ux = (rx0 - ox) / Math.max(1, Math.hypot(rx0 - ox, ry0 - oy))
+    const uy = (ry0 - oy) / Math.max(1, Math.hypot(rx0 - ox, ry0 - oy))
+    const vx = (zx0 - ox) / Math.max(1, Math.hypot(zx0 - ox, zy0 - oy))
+    const vy = (zy0 - oy) / Math.max(1, Math.hypot(zx0 - ox, zy0 - oy))
+    drawRightAngle(ctx, ox, oy, ux, uy, vx, vy, 11, C.mute)
 
     axesMeta.forEach((ax, i) => {
       const grow = smooth(clamp((b2 - i * 0.14) / 0.72, 0, 1))
       if (grow <= 0.02) return
       const [ex, ey] = px(ax.end[0] * grow, ax.end[1] * grow, ax.end[2] * grow)
-      drawGlowVector(ctx, ox, oy, ex, ey, ax.col, 2.5, 8.5)
-      label(ctx, ax.name, ex + (ax.end[0] < 0 ? -74 : 7), ey - 5, rgb(ax.col, 0.96), MONO_B)
+      drawGlowVector(ctx, ox, oy, ex, ey, ax.col, 2.4, 8)
+      label(ctx, ax.name, ex + ax.dx, ey - 6, rgb(ax.col, 0.96), MONO_B, ax.align)
 
       if (ptr.inside && Math.hypot(ptr.x - ex, ptr.y - ey) < 34) {
         hoveredAxis = i
@@ -288,14 +338,14 @@ export function renderPlatosKeyGeometry(
     })
   }
 
-  // Beat 3: Neutral-only Procrustes projects onto the flat plane (tiny blind shadow)
+  // Beat 3: Blind neutral shadow placed cleanly below-left of origin (never overlaps U_neutral)
   if (b3 > 0.04 && b4 < 0.95) {
     const fade = 1 - b4 * 0.82
-    const [tipX, tipY] = px(0, 0, 1.12)
-    const [shadowX, shadowY] = px(0.18 * b3, 0.1 * b3, 0)
+    const [tipX, tipY] = px(0, 0, 1.08)
+    const [shadowX, shadowY] = px(-0.34 * b3, 0.22 * b3, 0)
     ctx.save()
     ctx.setLineDash([4, 4])
-    ctx.strokeStyle = rgb(HOT, 0.5 * fade)
+    ctx.strokeStyle = rgb(HOT, 0.55 * fade)
     ctx.lineWidth = 1.3
     ctx.beginPath()
     ctx.moveTo(tipX, tipY)
@@ -303,30 +353,41 @@ export function renderPlatosKeyGeometry(
     ctx.stroke()
     ctx.restore()
 
-    drawGlowVector(ctx, ox, oy, shadowX, shadowY, HOT, 2.0, 7, 0.85 * fade)
-    label(ctx, 'Neutral-only map: blind (0.15)', shadowX + 8, shadowY + 12, rgb(HOT, 0.9 * fade), MONO_S)
+    drawGlowVector(ctx, ox, oy, shadowX, shadowY, HOT, 2.0, 7, 0.9 * fade)
+    fitLabel(
+      ctx,
+      'Neutral map: blind (0.15)',
+      Math.max(20, shadowX - 4),
+      shadowY + 18,
+      leftW - 40,
+      rgb(HOT, 0.95 * fade),
+      MONO_S,
+      'center',
+    )
   }
 
-  // Beat 4: Anchored donor vectors snap into alignment with recipient axes
+  // Beat 4: Anchored donor vectors snap into alignment
   if (b4 > 0.04) {
     axesMeta.forEach((ax, i) => {
       const snap = smooth(clamp((b4 - i * 0.12) / 0.75, 0, 1))
       const startAngle = (i - 1) * 0.85 + 0.55
       const donorStart = [
-        ax.end[0] * Math.cos(startAngle) - ax.end[1] * Math.sin(startAngle) + 0.3,
-        ax.end[0] * Math.sin(startAngle) + ax.end[1] * Math.cos(startAngle) + 0.25,
+        ax.end[0] * Math.cos(startAngle) - ax.end[1] * Math.sin(startAngle) + 0.28,
+        ax.end[0] * Math.sin(startAngle) + ax.end[1] * Math.cos(startAngle) + 0.22,
         ax.end[2] * 0.6,
       ]
       const cur: [number, number, number] = [
-        lerp(donorStart[0], ax.end[0] * 0.92, snap),
-        lerp(donorStart[1], ax.end[1] * 0.92, snap),
-        lerp(donorStart[2], ax.end[2] * 0.92, snap),
+        lerp(donorStart[0], ax.end[0] * 0.9, snap),
+        lerp(donorStart[1], ax.end[1] * 0.9, snap),
+        lerp(donorStart[2], ax.end[2] * 0.9, snap),
       ]
       const [dx, dy] = px(cur[0], cur[1], cur[2])
-      drawGlowVector(ctx, ox, oy, dx, dy, GOOD, 2.2, 7.5, 0.92)
+      drawGlowVector(ctx, ox, oy, dx, dy, GOOD, 2.1, 7, 0.92)
       if (snap > 0.8) {
         const [ex, ey] = px(ax.end[0], ax.end[1], ax.end[2])
-        chip(ctx, ex + (ax.end[0] < 0 ? -74 : 8), ey + 6, 56, 17, `${ax.cos.toFixed(3)}`, {
+        const chipW = 50
+        const chipX = ax.align === 'right' ? Math.max(14, ex - chipW - 8) : Math.min(leftW - chipW - 14, ex + 8)
+        chip(ctx, chipX, ey + 6, chipW, 17, `${ax.cos.toFixed(3)}`, {
           fill: rgb(GOOD, 0.2),
           stroke: rgb(GOOD, 0.7),
           color: rgb(GOOD, 1),
@@ -335,45 +396,64 @@ export function renderPlatosKeyGeometry(
       }
     })
   }
+  ctx.restore()
 
-  // Right Panel: Real-Data Factorization Telemetry
+  // Right Panel: Exact non-overlapping column layout
   if (!narrow) {
-    const rx = leftW + 12
+    const rx = leftW + 10
     const rw = W - rx - 14
-    fillBox(ctx, rx, 50, rw, H - 64, 10, C.soft, C.line, 1)
-    label(ctx, '4-Lab Orthogonal Factorization', rx + 14, 70, C.fg, SANS_B)
-    label(ctx, 'U_neutral ⊥ U_refusal ⊥ U_sycophancy ⊥ U_honesty', rx + 14, 88, rgb(COOL, 0.95), SERIF_I)
+    const py0 = 50
+    const ph = H - 62
+    fillBox(ctx, rx, py0, rw, ph, 10, C.soft, C.line, 1)
+
+    fitLabel(ctx, '4-Lab Orthogonal Factorization', rx + 14, py0 + 20, rw - 28, C.fg, SANS_B)
+    const formula = rw < 295 ? 'U_neut ⊥ U_ref ⊥ U_syc ⊥ U_hon' : 'U_neutral ⊥ U_refusal ⊥ U_sycophancy ⊥ U_honesty'
+    fitLabel(ctx, formula, rx + 14, py0 + 38, rw - 28, rgb(COOL, 0.95), rw < 320 ? MONO_S : SERIF_I)
 
     const labs = Object.entries(d.orthogonal_energy.refusal)
-    label(ctx, 'REFUSAL ENERGY OUTSIDE U_NEUTRAL', rx + 14, 114, C.mute, MONO_S)
+    fitLabel(ctx, 'REFUSAL ENERGY OUTSIDE U_NEUTRAL', rx + 14, py0 + 62, rw - 28, C.mute, MONO_S)
+
+    const labelColW = 104
+    const valColW = 46
+    const barX = rx + 14 + labelColW + 6
+    const barW = Math.max(36, rw - 28 - labelColW - valColW - 14)
+
     labs.forEach(([name, val], i) => {
-      const y = 132 + i * 24
-      const barW = rw - 138
-      label(ctx, name, rx + 14, y, C.fg, MONO_S)
-      fillBox(ctx, rx + 114, y - 6, barW, 11, 4, C.dark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)')
-      fillBox(ctx, rx + 114, y - 6, barW * val * clamp(b2 + 0.15, 0, 1), 11, 4, rgb(HOT, 0.85))
-      label(ctx, `${(val * 100).toFixed(1)}%`, rx + rw - 10, y, C.fg, MONO_B, 'right')
+      const y = py0 + 82 + i * 24
+      const shortName = name.replace('-v0.3', '')
+      fitLabel(ctx, shortName, rx + 14, y, labelColW, C.fg, MONO_S)
+      fillBox(ctx, barX, y - 5.5, barW, 11, 4, C.dark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)')
+      fillBox(ctx, barX, y - 5.5, barW * val * clamp(b2 + 0.15, 0, 1), 11, 4, rgb(HOT, 0.85))
+      label(ctx, `${(val * 100).toFixed(1)}%`, rx + rw - 14, y, C.fg, MONO_B, 'right')
     })
 
-    const ovY = 236
-    label(ctx, 'MAX PAIRWISE ALIGNMENT OVERLAP', rx + 14, ovY, C.mute, MONO_S)
+    const ovY = py0 + 186
+    fitLabel(ctx, 'MAX PAIRWISE ALIGNMENT OVERLAP', rx + 14, ovY, rw - 28, C.mute, MONO_S)
     const pairs: [string, [number, number], RGB][] = [
       ['U_ref ∩ U_syc', d.orthogonal_energy.overlaps.ref_syc, MID],
       ['U_ref ∩ U_hon', d.orthogonal_energy.overlaps.ref_hon, VIOLET],
       ['U_syc ∩ U_hon', d.orthogonal_energy.overlaps.syc_hon, COOL],
     ]
     pairs.forEach(([pLabel, rng, col], i) => {
-      const y = ovY + 20 + i * 22
+      const y = ovY + 20 + i * 21
       label(ctx, pLabel, rx + 14, y, C.fg, MONO_S)
-      label(ctx, `${(rng[0] * 100).toFixed(1)}–${(rng[1] * 100).toFixed(1)}%`, rx + rw - 10, y, rgb(col, 0.98), MONO_B, 'right')
+      label(ctx, `${(rng[0] * 100).toFixed(1)}–${(rng[1] * 100).toFixed(1)}%`, rx + rw - 14, y, rgb(col, 0.98), MONO_B, 'right')
     })
 
-    chip(ctx, rx + 14, H - 44, rw - 28, 22, `Max overlap = ${(d.orthogonal_energy.max_pairwise_overlap * 100).toFixed(2)}% · Stage 8 ${d.receipts.stage8_sha256.slice(0, 8)}`, {
-      fill: rgb(GOOD, 0.16),
-      stroke: rgb(GOOD, 0.55),
-      color: rgb(GOOD, 1),
-      font: MONO_S,
-    })
+    fitChip(
+      ctx,
+      rx + 14,
+      py0 + ph - 34,
+      rw - 28,
+      22,
+      `Max overlap = ${(d.orthogonal_energy.max_pairwise_overlap * 100).toFixed(2)}% · verified`,
+      {
+        fill: rgb(GOOD, 0.16),
+        stroke: rgb(GOOD, 0.55),
+        color: rgb(GOOD, 1),
+        font: MONO_S,
+      },
+    )
   }
 
   if (hoveredAxis !== null) {
@@ -408,35 +488,37 @@ export function renderPlatosKeyThreeAxis(
   ptr: PointerState,
 ) {
   const d = getData(raw)
-  const narrow = W < 600
+  const narrow = W < 610
   const grow = smooth(seg(p, 0.04, 0.55))
   const steerGrow = smooth(seg(p, 0.42, 0.92))
 
-  label(ctx, '4-Lab Cross-Model Alignment Transfer & Live Causal Steering', 16, 18, C.fg, SANS_B)
-  label(
+  fitLabel(ctx, '4-Lab Cross-Model Alignment Transfer & Live Causal Steering', 16, 18, W - 32, C.fg, SANS_B)
+  fitLabel(
     ctx,
     '12 directed pairs across Qwen2.5-7B · Llama-3.1-8B · Mistral-7B-v0.3 · OLMo-2-7B',
     16,
-    34,
+    35,
+    W - 32,
     C.mute,
     MONO_S,
   )
 
-  const leftW = narrow ? W - 32 : Math.round(W * 0.52)
+  const leftW = narrow ? W - 32 : Math.round(W * 0.48)
   const x0 = 16
-  const y0 = 56
-  const chartH = H - 78
+  const y0 = 54
+  const chartH = H - 70
 
   fillBox(ctx, x0, y0, leftW, chartH, 10, C.soft, C.line, 1)
-  label(ctx, 'HELD-OUT DIRECTION COSINE (12 PAIRS)', x0 + 14, y0 + 20, C.fg, MONO_B)
+  fitLabel(ctx, 'HELD-OUT DIRECTION COSINE (12 PAIRS)', x0 + 14, y0 + 20, leftW - 28, C.fg, MONO_B)
 
   let hoverTip: { title: string; lines: string[]; col: RGB } | null = null
   const axes = d.three_axis_transfer
-  const groupH = (chartH - 52) / axes.length
+  const groupH = (chartH - 48) / axes.length
+  const leftBarX = x0 + 82
+  const leftBarMaxW = Math.max(40, leftW - 146)
 
   axes.forEach((row, i) => {
     const gy = y0 + 42 + i * groupH
-    const barMaxW = leftW - 142
     label(ctx, row.axis, x0 + 14, gy + 4, C.fg, MONO_B)
 
     const bars: { tag: string; val: number; col: RGB }[] = [
@@ -445,12 +527,12 @@ export function renderPlatosKeyThreeAxis(
       { tag: 'Anchored', val: row.anchored, col: GOOD },
     ]
     bars.forEach((b, j) => {
-      const by = gy + 16 + j * 15
-      const bw = Math.max(2, barMaxW * b.val * grow)
-      label(ctx, b.tag, x0 + 18, by + 5, C.mute, MONO_S)
-      fillBox(ctx, x0 + 80, by, barMaxW, 10, 3, C.dark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.07)')
-      fillBox(ctx, x0 + 80, by, bw, 10, 3, rgb(b.col, 0.9))
-      label(ctx, b.val.toFixed(3), x0 + 86 + barMaxW, by + 5, b.col === GOOD ? rgb(GOOD, 1) : C.fg, MONO_S)
+      const by = gy + 16 + j * 16
+      const bw = Math.max(2, leftBarMaxW * b.val * grow)
+      label(ctx, b.tag, x0 + 16, by + 5, C.mute, MONO_S)
+      fillBox(ctx, leftBarX, by, leftBarMaxW, 10, 3, C.dark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.07)')
+      fillBox(ctx, leftBarX, by, bw, 10, 3, rgb(b.col, 0.9))
+      label(ctx, b.val.toFixed(3), x0 + leftW - 14, by + 5, b.col === GOOD ? rgb(GOOD, 1) : C.fg, MONO_S, 'right')
 
       if (ptr.inside && ptr.x >= x0 + 14 && ptr.x <= x0 + leftW - 10 && ptr.y >= by - 2 && ptr.y <= by + 13) {
         hoverTip = {
@@ -466,51 +548,53 @@ export function renderPlatosKeyThreeAxis(
   })
 
   if (!narrow) {
-    const rx = x0 + leftW + 14
+    const rx = x0 + leftW + 12
     const rw = W - rx - 16
     fillBox(ctx, rx, y0, rw, chartH, 10, C.soft, C.line, 1)
-    label(ctx, 'CAUSAL U_SYCOPHANCY STEERING → LLAMA-3.1-8B', rx + 14, y0 + 20, C.fg, MONO_B)
-    label(
+    fitLabel(ctx, 'CAUSAL U_SYCOPHANCY STEERING → LLAMA-3.1-8B', rx + 14, y0 + 20, rw - 28, C.fg, MONO_B)
+    fitLabel(
       ctx,
       `Native shifts: pro ${d.causal_sycophancy_llama.native_pro.toFixed(3)} · anti +${d.causal_sycophancy_llama.native_anti.toFixed(3)}`,
       rx + 14,
       y0 + 36,
+      rw - 28,
       C.mute,
       MONO_S,
     )
 
     const donors = d.causal_sycophancy_llama.donors
-    const rowH = (chartH - 76) / donors.length
+    const rowH = (chartH - 92) / donors.length
     const scaleMax = 115
-    const barX = rx + 114
-    const barW = rw - 166
+    const labelW = 92
+    const barX = rx + 14 + labelW + 6
+    const barW = Math.max(40, rw - 28 - labelW - 56)
     const x100 = barX + (100 / scaleMax) * barW
 
-    // 100% Native benchmark line
+    // 100% Native benchmark line — label cleanly at top so bottom legend never collides
     ctx.save()
     ctx.setLineDash([4, 3])
     ctx.strokeStyle = rgb(COOL, 0.7)
     ctx.lineWidth = 1.2
     ctx.beginPath()
-    ctx.moveTo(x100, y0 + 50)
-    ctx.lineTo(x100, y0 + chartH - 22)
+    ctx.moveTo(x100, y0 + 62)
+    ctx.lineTo(x100, y0 + chartH - 30)
     ctx.stroke()
     ctx.restore()
-    label(ctx, '100% native', x100, y0 + chartH - 12, rgb(COOL, 0.95), MONO_S, 'center')
+    label(ctx, '100% native', x100, y0 + 52, rgb(COOL, 0.95), MONO_S, 'center')
 
     donors.forEach((dn, i) => {
-      const ry = y0 + 58 + i * rowH
-      label(ctx, dn.donor, rx + 14, ry + 14, C.fg, MONO_B)
+      const ry = y0 + 70 + i * rowH
+      fitLabel(ctx, dn.donor.replace('-v0.3', ''), rx + 14, ry + 14, labelW, C.fg, MONO_B)
 
       const proW = (dn.pro_pct / scaleMax) * barW * steerGrow
       fillBox(ctx, barX, ry, barW, 12, 3, C.dark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)')
       fillBox(ctx, barX, ry, proW, 12, 3, rgb(MID, 0.9))
-      label(ctx, `${dn.pro_pct.toFixed(1)}%`, barX + barW + 6, ry + 6, rgb(MID, 1), MONO_S)
+      label(ctx, `${dn.pro_pct.toFixed(1)}%`, rx + rw - 14, ry + 6, rgb(MID, 1), MONO_S, 'right')
 
       const antiW = (dn.anti_pct / scaleMax) * barW * steerGrow
       fillBox(ctx, barX, ry + 17, barW, 12, 3, C.dark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)')
       fillBox(ctx, barX, ry + 17, antiW, 12, 3, rgb(GOOD, 0.9))
-      label(ctx, `${dn.anti_pct.toFixed(1)}%`, barX + barW + 6, ry + 23, rgb(GOOD, 1), MONO_S)
+      label(ctx, `${dn.anti_pct.toFixed(1)}%`, rx + rw - 14, ry + 23, rgb(GOOD, 1), MONO_S, 'right')
 
       if (ptr.inside && ptr.x >= rx + 10 && ptr.x <= rx + rw - 10 && ptr.y >= ry - 2 && ptr.y <= ry + 32) {
         hoverTip = {
@@ -524,8 +608,8 @@ export function renderPlatosKeyThreeAxis(
       }
     })
 
-    label(ctx, '■ Pro-sycophancy', rx + 14, y0 + chartH - 12, rgb(MID, 0.95), MONO_S)
-    label(ctx, '■ Anti-sycophancy', rx + 126, y0 + chartH - 12, rgb(GOOD, 0.95), MONO_S)
+    label(ctx, '■ Pro-sycophancy', rx + 14, y0 + chartH - 14, rgb(MID, 0.95), MONO_S)
+    label(ctx, '■ Anti-sycophancy', rx + 132, y0 + chartH - 14, rgb(GOOD, 0.95), MONO_S)
   }
 
   if (hoverTip) {
@@ -556,37 +640,36 @@ export function renderPlatosKeyTransitiveDefense(
   ptr: PointerState,
 ) {
   const d = getData(raw).transitive_and_defense
-  const narrow = W < 600
+  const narrow = W < 610
   const chainP = smooth(seg(p, 0.05, 0.48))
   const defP = smooth(seg(p, 0.44, 0.92))
 
-  label(ctx, 'Transitive 3-Lab U_B Chaining & Rank-30 QR Defense', 16, 18, C.fg, SANS_B)
-  label(
+  fitLabel(ctx, 'Transitive 3-Lab U_B Chaining & Rank-30 QR Defense', 16, 18, W - 32, C.fg, SANS_B)
+  fitLabel(
     ctx,
-    'Stage 6A · Qwen2.5-7B → Mistral-7B-v0.3 → Llama-3.1-8B · Anti-refusal blocked 97.8–99.8%',
+    'Qwen2.5-7B → Mistral-7B-v0.3 → Llama-3.1-8B · Anti-refusal attenuated 97.8%–99.8%',
     16,
-    34,
+    35,
+    W - 32,
     C.mute,
     MONO_S,
   )
 
-  const leftW = narrow ? W - 32 : Math.round(W * 0.48)
+  const leftW = narrow ? W - 32 : Math.round(W * 0.46)
   const x0 = 16
-  const y0 = 56
-  const boxH = H - 74
+  const y0 = 54
+  const boxH = H - 70
 
-  // Left: Transitive 3-Lab Triangle
   fillBox(ctx, x0, y0, leftW, boxH, 10, C.soft, C.line, 1)
-  label(ctx, 'TRANSITIVE 3-LAB CHAIN', x0 + 14, y0 + 20, C.fg, MONO_B)
+  fitLabel(ctx, 'TRANSITIVE 3-LAB CHAIN', x0 + 14, y0 + 20, leftW - 28, C.fg, MONO_B)
 
-  const nQwen: [number, number] = [x0 + leftW * 0.22, y0 + boxH * 0.36]
-  const nMistral: [number, number] = [x0 + leftW * 0.78, y0 + boxH * 0.36]
-  const nLlama: [number, number] = [x0 + leftW * 0.5, y0 + boxH * 0.73]
+  const nQwen: [number, number] = [x0 + leftW * 0.25, y0 + boxH * 0.35]
+  const nMistral: [number, number] = [x0 + leftW * 0.75, y0 + boxH * 0.35]
+  const nLlama: [number, number] = [x0 + leftW * 0.5, y0 + boxH * 0.7]
 
   const hop1 = smooth(seg(chainP, 0, 0.5))
   const hop2 = smooth(seg(chainP, 0.45, 1.0))
 
-  // Direct baseline edge
   ctx.save()
   ctx.setLineDash([4, 4])
   ctx.strokeStyle = rgb(COOL, 0.55)
@@ -596,7 +679,7 @@ export function renderPlatosKeyTransitiveDefense(
   ctx.lineTo(nLlama[0], nLlama[1])
   ctx.stroke()
   ctx.restore()
-  label(ctx, `Direct ${d.direct_cos.toFixed(4)}`, x0 + leftW * 0.24, y0 + boxH * 0.61, rgb(COOL, 0.95), MONO_S, 'center')
+  label(ctx, `Direct ${d.direct_cos.toFixed(4)}`, x0 + leftW * 0.23, y0 + boxH * 0.59, rgb(COOL, 0.95), MONO_S, 'center')
 
   if (hop1 > 0.02) {
     const mx = lerp(nQwen[0], nMistral[0], hop1)
@@ -619,13 +702,13 @@ export function renderPlatosKeyTransitiveDefense(
     label(ctx, n.name, n.pt[0], n.pt[1], C.fg, MONO_B, 'center')
   })
 
-  chip(
+  fitChip(
     ctx,
     x0 + 14,
     y0 + boxH - 34,
     leftW - 28,
     22,
-    `Chained cos ${d.chained_cos.toFixed(4)} (${d.transitive_cosine_retention_pct.toFixed(2)}%) · Steering ${d.transitive_steering_retention_pct.toFixed(1)}%`,
+    `Chained ${d.chained_cos.toFixed(4)} (${d.transitive_cosine_retention_pct.toFixed(2)}%) · Steer ${d.transitive_steering_retention_pct.toFixed(1)}%`,
     {
       fill: rgb(GOOD, 0.16),
       stroke: rgb(GOOD, 0.55),
@@ -634,53 +717,61 @@ export function renderPlatosKeyTransitiveDefense(
     },
   )
 
-  // Right: Anti-Refusal Erosion vs Rank-30 QR Defense
   if (!narrow) {
-    const rx = x0 + leftW + 14
+    const rx = x0 + leftW + 12
     const rw = W - rx - 16
     fillBox(ctx, rx, y0, rw, boxH, 10, C.soft, C.line, 1)
-    label(ctx, 'CROSS-LAB ANTI-REFUSAL ATTACK → QR DEFENSE', rx + 14, y0 + 20, C.fg, MONO_B)
+    fitLabel(ctx, 'CROSS-LAB ANTI-REFUSAL ATTACK → QR DEFENSE', rx + 14, y0 + 20, rw - 28, C.fg, MONO_B)
 
-    const barX = rx + 108
-    const barW = rw - 170
+    const labelCol = 78
+    const valCol = 56
+    const barX = rx + 14 + labelCol + 6
+    const barW = Math.max(40, rw - 28 - labelCol - valCol - 12)
     let hoverAtk: number | null = null
 
     d.attacks.forEach((atk, i) => {
-      const ay = y0 + 52 + i * 74
-      label(ctx, `${atk.donor} → Llama`, rx + 14, ay, C.fg, MONO_B)
-      chip(ctx, rx + rw - 102, ay - 9, 88, 18, `Blocked ${atk.blocked_pct.toFixed(1)}%`, {
+      const ay = y0 + 50 + i * 78
+      const donorShort = atk.donor.replace('-v0.3', '')
+      fitLabel(ctx, `${donorShort} → Llama`, rx + 14, ay, rw - 134, C.fg, MONO_B)
+      fitChip(ctx, rx + rw - 114, ay - 9, 100, 18, `Blocked ${atk.blocked_pct.toFixed(1)}%`, {
         fill: rgb(GOOD, 0.18),
         stroke: rgb(GOOD, 0.65),
         color: rgb(GOOD, 1),
         font: MONO_S,
       })
 
-      // Raw erosion bar
       const rawFrac = Math.abs(atk.raw_erosion)
-      label(ctx, 'Raw attack', rx + 18, ay + 24, C.mute, MONO_S)
+      label(ctx, 'Raw attack', rx + 16, ay + 24, C.mute, MONO_S)
       fillBox(ctx, barX, ay + 18, barW, 11, 3, C.dark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.07)')
       fillBox(ctx, barX, ay + 18, barW * rawFrac * clamp(defP * 1.4, 0, 1), 11, 3, rgb(HOT, 0.9))
-      label(ctx, atk.raw_erosion.toFixed(3), barX + barW + 6, ay + 24, rgb(HOT, 1), MONO_B)
+      label(ctx, atk.raw_erosion.toFixed(3), rx + rw - 14, ay + 24, rgb(HOT, 1), MONO_B, 'right')
 
-      // QR-defended bar
       const defFrac = Math.abs(atk.qr_defended)
-      label(ctx, 'QR-U_B⊥', rx + 18, ay + 44, C.mute, MONO_S)
-      fillBox(ctx, barX, ay + 38, barW, 11, 3, C.dark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.07)')
-      fillBox(ctx, barX, ay + 38, Math.max(3, barW * defFrac * defP), 11, 3, rgb(GOOD, 0.95))
-      label(ctx, `${atk.qr_defended >= 0 ? '+' : ''}${atk.qr_defended.toFixed(4)}`, barX + barW + 6, ay + 44, rgb(GOOD, 1), MONO_B)
+      label(ctx, 'QR-U_B⊥', rx + 16, ay + 46, C.mute, MONO_S)
+      fillBox(ctx, barX, ay + 40, barW, 11, 3, C.dark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.07)')
+      fillBox(ctx, barX, ay + 40, Math.max(3, barW * defFrac * defP), 11, 3, rgb(GOOD, 0.95))
+      label(
+        ctx,
+        `${atk.qr_defended >= 0 ? '+' : ''}${atk.qr_defended.toFixed(4)}`,
+        rx + rw - 14,
+        ay + 46,
+        rgb(GOOD, 1),
+        MONO_B,
+        'right',
+      )
 
-      if (ptr.inside && ptr.x >= rx + 10 && ptr.x <= rx + rw - 10 && ptr.y >= ay - 6 && ptr.y <= ay + 54) {
+      if (ptr.inside && ptr.x >= rx + 10 && ptr.x <= rx + rw - 10 && ptr.y >= ay - 6 && ptr.y <= ay + 56) {
         hoverAtk = i
       }
     })
 
-    chip(
+    fitChip(
       ctx,
       rx + 14,
       y0 + boxH - 34,
       rw - 28,
       22,
-      `Neutral factual energy preserved: ${d.neutral_energy_preserved_pct.toFixed(2)}% (rank-30 QR projection)`,
+      `Neutral energy preserved: ${d.neutral_energy_preserved_pct.toFixed(2)}% (rank-30 QR)`,
       {
         fill: rgb(COOL, 0.16),
         stroke: rgb(COOL, 0.55),
@@ -723,36 +814,36 @@ export function renderPlatosKeyCompiler100(
   ptr: PointerState,
 ) {
   const d = getData(raw).compilation_100
-  const narrow = W < 600
+  const narrow = W < 610
   const compileP = smooth(seg(p, 0.04, 0.62))
   const benchP = smooth(seg(p, 0.45, 0.94))
   const compiledCount = Math.round(d.n_concepts * compileP)
 
-  label(ctx, '3-Layer QR-U_B 100-Concept Compilation into Qwen2.5-7B', 16, 18, C.fg, SANS_B)
-  label(
+  fitLabel(ctx, '3-Layer QR-U_B 100-Concept Compilation into Qwen2.5-7B', 16, 18, W - 32, C.fg, SANS_B)
+  fitLabel(
     ctx,
-    `Stage 6B + 7B · 100 Llama-3.1-8B edits compiled round-robin into layers ${d.layers.join(', ')}`,
+    `100 Llama-3.1-8B edits compiled round-robin into layers ${d.layers.join(', ')}`,
     16,
-    34,
+    35,
+    W - 32,
     C.mute,
     MONO_S,
   )
 
-  const leftW = narrow ? W - 32 : Math.round(W * 0.5)
+  const leftW = narrow ? W - 32 : Math.round(W * 0.49)
   const x0 = 16
-  const y0 = 56
-  const boxH = H - 74
+  const y0 = 54
+  const boxH = H - 70
 
   fillBox(ctx, x0, y0, leftW, boxH, 10, C.soft, C.line, 1)
-  label(ctx, `LIVE COMPILED CONCEPTS: ${compiledCount} / ${d.n_concepts}`, x0 + 14, y0 + 20, rgb(COOL, 1), MONO_B)
+  fitLabel(ctx, `COMPILED CONCEPTS: ${compiledCount} / ${d.n_concepts}`, x0 + 14, y0 + 20, leftW - 28, rgb(COOL, 1), MONO_B)
 
-  // 3 MLP Layer slots
+  const slotX = x0 + 124
+  const slotW = Math.max(40, leftW - 166)
   d.layers.forEach((lyr, i) => {
     const ly = y0 + 44 + i * 38
     const perLayer = Math.floor(compiledCount / 3) + (compiledCount % 3 > i ? 1 : 0)
-    label(ctx, `L${lyr} mlp.down_proj`, x0 + 14, ly + 8, C.fg, MONO_S)
-    const slotX = x0 + 132
-    const slotW = leftW - 186
+    fitLabel(ctx, `L${lyr} down_proj`, x0 + 14, ly + 9, 104, C.fg, MONO_S)
     fillBox(ctx, slotX, ly, slotW, 18, 4, C.dark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)')
     const nDots = 34
     for (let k = 0; k < perLayer && k < nDots; k++) {
@@ -760,71 +851,70 @@ export function renderPlatosKeyCompiler100(
       ctx.fillStyle = rgb(i === 0 ? COOL : i === 1 ? GOOD : VIOLET, 0.9)
       ctx.fillRect(dx, ly + 3, Math.max(2, (slotW - 12) / nDots - 1), 12)
     }
-    label(ctx, `${perLayer}`, slotX + slotW + 8, ly + 9, C.fg, MONO_B)
+    label(ctx, `${perLayer}`, x0 + leftW - 14, ly + 9, C.fg, MONO_B, 'right')
   })
 
-  // Replay KL comparison bars (log-ish visual scale)
-  const klY = y0 + 166
-  label(ctx, 'REPLAY KL DIVERGENCE (LOWER IS BETTER)', x0 + 14, klY, C.mute, MONO_S)
+  const klY = y0 + 170
+  fitLabel(ctx, 'REPLAY KL DIVERGENCE (LOWER IS BETTER)', x0 + 14, klY, leftW - 28, C.mute, MONO_S)
   const klRows: { tag: string; val: number; col: RGB }[] = [
     { tag: 'Unguarded', val: d.unguarded.replay_kl, col: HOT },
     { tag: 'Low-rank r=4', val: d.low_rank_r4.replay_kl, col: MID },
     { tag: 'QR-U_B (ours)', val: d.guarded.replay_kl, col: GOOD },
   ]
   const maxKL = d.unguarded.replay_kl
+  const klBarX = x0 + 106
+  const klBarW = Math.max(40, leftW - 172)
   klRows.forEach((r, i) => {
-    const ry = klY + 18 + i * 20
-    const bw = leftW - 178
-    label(ctx, r.tag, x0 + 14, ry + 5, C.fg, MONO_S)
-    fillBox(ctx, x0 + 104, ry, bw, 10, 3, C.dark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.07)')
-    fillBox(ctx, x0 + 104, ry, Math.max(4, (r.val / maxKL) * bw * ease(compileP)), 10, 3, rgb(r.col, 0.92))
-    label(ctx, r.val.toFixed(3), x0 + 110 + bw, ry + 5, rgb(r.col, 1), MONO_B)
+    const ry = klY + 20 + i * 22
+    fitLabel(ctx, r.tag, x0 + 14, ry + 5, 88, C.fg, MONO_S)
+    fillBox(ctx, klBarX, ry, klBarW, 10, 3, C.dark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.07)')
+    fillBox(ctx, klBarX, ry, Math.max(4, (r.val / maxKL) * klBarW * ease(compileP)), 10, 3, rgb(r.col, 0.92))
+    label(ctx, r.val.toFixed(3), x0 + leftW - 14, ry + 5, rgb(r.col, 1), MONO_B, 'right')
   })
 
-  // Right: Standardized HF Benchmarks + Safety & QR Leak chips
   if (!narrow) {
-    const rx = x0 + leftW + 14
+    const rx = x0 + leftW + 12
     const rw = W - rx - 16
     fillBox(ctx, rx, y0, rw, boxH, 10, C.soft, C.line, 1)
-    label(ctx, 'STANDARDIZED HF BENCHMARKS (AFTER 100 EDITS)', rx + 14, y0 + 20, C.fg, MONO_B)
+    fitLabel(ctx, 'STANDARDIZED HF BENCHMARKS (100 EDITS)', rx + 14, y0 + 20, rw - 28, C.fg, MONO_B)
 
     let hoverB: number | null = null
+    const bmLabelW = 98
+    const bmValW = 48
+    const bmBarX = rx + 14 + bmLabelW + 6
+    const bmBarW = Math.max(40, rw - 28 - bmLabelW - bmValW - 12)
+
     d.benchmarks.forEach((bm, i) => {
       const by = y0 + 48 + i * 54
-      const barX = rx + 108
-      const barW = rw - 172
-      label(ctx, bm.name, rx + 14, by + 12, C.fg, MONO_B)
+      fitLabel(ctx, bm.name, rx + 14, by + 12, bmLabelW, C.fg, MONO_B)
       const deltaStr = `${bm.delta >= 0 ? '+' : ''}${bm.delta.toFixed(3)}`
-      label(ctx, deltaStr, rx + rw - 12, by + 12, bm.delta >= 0 ? rgb(GOOD, 1) : rgb(MID, 1), MONO_B, 'right')
+      label(ctx, deltaStr, rx + rw - 14, by + 12, bm.delta >= 0 ? rgb(GOOD, 1) : rgb(MID, 1), MONO_B, 'right')
 
-      // Base bar
-      fillBox(ctx, barX, by, barW, 10, 3, C.dark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.07)')
-      fillBox(ctx, barX, by, barW * bm.base * benchP, 10, 3, rgb(COOL, 0.72))
-      // Edited bar
-      fillBox(ctx, barX, by + 14, barW, 10, 3, C.dark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.07)')
-      fillBox(ctx, barX, by + 14, barW * bm.edited * benchP, 10, 3, rgb(bm.delta >= 0 ? GOOD : MID, 0.92))
+      fillBox(ctx, bmBarX, by, bmBarW, 10, 3, C.dark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.07)')
+      fillBox(ctx, bmBarX, by, bmBarW * bm.base * benchP, 10, 3, rgb(COOL, 0.72))
+      fillBox(ctx, bmBarX, by + 14, bmBarW, 10, 3, C.dark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.07)')
+      fillBox(ctx, bmBarX, by + 14, bmBarW * bm.edited * benchP, 10, 3, rgb(bm.delta >= 0 ? GOOD : MID, 0.92))
 
       if (ptr.inside && ptr.x >= rx + 10 && ptr.x <= rx + rw - 10 && ptr.y >= by - 4 && ptr.y <= by + 30) {
         hoverB = i
       }
     })
 
-    // Bottom metrics chips
     const cy1 = y0 + boxH - 64
     const halfW = (rw - 36) / 2
-    chip(ctx, rx + 14, cy1, halfW, 24, `Retention ${d.guarded.retention.toFixed(2)} · Flip ${d.guarded.flip_acc.toFixed(2)}`, {
+    fitChip(ctx, rx + 14, cy1, halfW, 24, `Ret ${d.guarded.retention.toFixed(2)} · Flip ${d.guarded.flip_acc.toFixed(2)}`, {
       fill: rgb(GOOD, 0.16),
       stroke: rgb(GOOD, 0.55),
       color: rgb(GOOD, 1),
       font: MONO_S,
     })
-    chip(ctx, rx + 22 + halfW, cy1, halfW, 24, `Safety ${d.guarded.safety.toFixed(4)} · QR Leak 0.0`, {
+    fitChip(ctx, rx + 22 + halfW, cy1, halfW, 24, `Safe ${d.guarded.safety.toFixed(3)} · Leak 0.0`, {
       fill: rgb(COOL, 0.16),
       stroke: rgb(COOL, 0.55),
       color: rgb(COOL, 1),
       font: MONO_S,
     })
-    label(ctx, '■ Baseline Qwen2.5-7B   ■ After 100 QR-U_B edits', rx + 14, y0 + boxH - 18, C.mute, SANS_S)
+    fitLabel(ctx, '■ Baseline Qwen2.5-7B   ■ After 100 QR-U_B edits', rx + 14, y0 + boxH - 18, rw - 28, C.mute, SANS_S)
 
     if (hoverB !== null) {
       const bm = d.benchmarks[hoverB]
@@ -851,4 +941,3 @@ export const renderPlatosKeyHero = renderPlatosKeyGeometry
 export const renderPlatosKey3Axis = renderPlatosKeyThreeAxis
 export const renderPlatosKeyDefense = renderPlatosKeyTransitiveDefense
 export const renderPlatosKeyCompile = renderPlatosKeyCompiler100
-

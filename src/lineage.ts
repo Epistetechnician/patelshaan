@@ -16,6 +16,85 @@ export type Lineage = {
 }
 
 export const lineage: Record<string, Lineage> = {
+  'platos-key': {
+    epigraph: {
+      text: 'The truth would be literally nothing but the shadows of the images.',
+      by: 'Plato, Republic VII (515c), c. 375 BCE',
+    },
+    people:
+      'Anyone who trains, audits, or defends a language model—and wants to know whether safety lives in a private dialect of one checkpoint or in a shared geometric room every independent lab walks into.',
+    sections: [
+      {
+        title: 'The Cave, the diagonal, and the orthogonal wall',
+        body: [
+          'In Book VII of the Republic (514a–520a), Plato’s prisoners mistake flat projections on a cave wall for the solid objects casting them. When we align two independently trained language models using only neutral facts, we commit the same dimensional error: post-training alignment (refusal, sycophancy, honesty) rises perpendicular to the 256-D factual plane, so a neutral-only rotation projects it to a flat shadow (cos 0.013–0.250).',
+          'Yet the moment we anchor thirty pairs along each behavioral axis, four independent 7B–8B labs snap onto the same three mutually orthogonal subspaces (cos 0.927–0.954, ≤7.74% pairwise overlap). Like the geometric necessity Socrates draws out in the Meno (81c–86b), the coordinate system is not private to one lab’s weights—it is a shared structure that different training runs independently rediscover.',
+        ],
+      },
+      {
+        title: 'From Pāṇini’s sūtras to Leibniz’s universal character',
+        body: [
+          'Two millennia before Procrustes alignment, Pāṇini’s Aṣṭādhyāyī (c. 4th c. BCE) showed that sprawling surface forms can be generated from compact, invariant underlying rules, and Leibniz’s Dissertatio de arte combinatoria (1666) dreamed of a characteristica universalis translating concepts cleanly across tongues. Plato’s Key tests where that dream holds—and where it breaks: neutral facts and post-trained alignment both converge across labs, but they occupy strictly orthogonal rooms, which is both why cross-lab attacks transfer zero-shot and why a rank-30 QR projection onto U_B⊥ can block 97.8%–99.8% of the attack without touching factual knowledge.',
+        ],
+      },
+    ],
+    threads: ['memory', 'trust', 'measure'],
+    shelf: ['platoRepublic', 'platoMeno', 'panini', 'leibniz', 'quine'],
+  },
+  'abzu-substrate': {
+    epigraph: {
+      text: 'The lord who determines the fates, who sits in the Abzu, has made the ordinances manifest.',
+      by: 'Enki and the World Order (ETCSL 1.1.3), c. 2000 BCE',
+    },
+    people:
+      'Operators running local-first autonomous agents who want memory, authority, and provenance to live in a sovereign substrate rather than a rented cloud log.',
+    sections: [
+      {
+        title: 'The subterranean aquifer and the me',
+        body: [
+          'In Sumerian cosmology, the Abzu at Eridu is the deep freshwater reservoir beneath the earth from which Enki distributes the me—the durable ordinances of craft, measurement, and speech. The metaphor is architectural, not decorative: surface agents come and go, but only a shared, content-addressed substrate below them can preserve continuity of identity and policy.',
+        ],
+      },
+    ],
+    threads: ['power', 'trust', 'memory'],
+    shelf: ['enkiWorldOrder', 'saltzer', 'miller'],
+  },
+  'echelon-nullspace': {
+    epigraph: {
+      text: 'Symmetry, as wide or as narrow as you may define its meaning, is one idea by which man through the ages has tried to comprehend and create order, beauty, and perfection.',
+      by: 'Hermann Weyl, Symmetry, 1952',
+    },
+    people:
+      'Engineers training or adapting neural networks who want every gradient step to stay strictly orthogonal to what the model must never forget.',
+    sections: [
+      {
+        title: 'Conservation laws for weight updates',
+        body: [
+          'Emmy Noether proved in 1918 that continuous symmetries produce exact conservation laws, and Hermann Weyl spent his career showing that orthogonal groups are the grammar of invariance. Bi-orthogonal Echelon optimization brings that same discipline to matrix updates: instead of hoping small learning rates avoid catastrophic drift, it projects updates onto the exact orthogonal complement of protected subspaces.',
+        ],
+      },
+    ],
+    threads: ['memory', 'measure'],
+    shelf: ['noether', 'weyl', 'feynman'],
+  },
+  'arc-membrane': {
+    epigraph: {
+      text: 'The constancy of the internal environment is the condition for a free and independent life.',
+      by: 'Claude Bernard, Introduction à l’étude de la médecine expérimentale, 1865',
+    },
+    people:
+      'Researchers building self-improving agents who need a selective boundary that lets genuine reasoning gains through while rejecting silent regression.',
+    sections: [
+      {
+        title: 'The selective membrane',
+        body: [
+          'Claude Bernard’s milieu intérieur and Maturana and Varela’s autopoiesis describe the same biological solution: a living cell does not seal itself off from the world, nor does it dissolve into it. It survives by maintaining a semi-permeable membrane. ARC Membrane applies that principle to self-rewriting models—admitting verified improvements through QR-nullspace projection while keeping the core safety and reasoning manifold intact.',
+        ],
+      },
+    ],
+    threads: ['trust', 'memory', 'power'],
+    shelf: ['bernard', 'maturanaVarela', 'feynman'],
+  },
   'holdout-ledger': {
     epigraph: {
       text: 'The first principle is that you must not fool yourself, and you are the easiest person to fool.',

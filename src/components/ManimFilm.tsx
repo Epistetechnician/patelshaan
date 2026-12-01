@@ -1,5 +1,14 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { RichText } from './RichText'
+
+export type RateKeyframe = {
+  /** Normalized progress in [0, 1] */
+  at: number
+  /** Playback rate strictly > 0.50 */
+  rate: number
+  /** Short phase label shown in tooltip */
+  phase?: string
+}
 
 export type ManimFilmSpec = {
   title: string
@@ -7,6 +16,149 @@ export type ManimFilmSpec = {
   caption: string
   scriptPath?: string
   aspect?: string
+  /** Optional custom variable-speed curve (all rates strictly > 0.50) */
+  rateCurve?: RateKeyframe[]
+}
+
+const MIN_RATE = 0.55
+
+/**
+ * Calibrated end-to-end variable speed curves (> 0.50x) matched to what each
+ * film describes and the density/immensity of data shown in each act.
+ * Runs silently on scroll without exposing speed UI clutter.
+ */
+const FILM_RATE_PROFILES: Record<string, RateKeyframe[]> = {
+  // Dense 4-lab 3x3 matrix -> 12-pair bars -> live causal steering
+  'platos-key-3axis-steering': [
+    { at: 0.0, rate: 0.85, phase: 'Setup' },
+    { at: 0.22, rate: 0.58, phase: '3×3 orthogonality matrix' },
+    { at: 0.52, rate: 0.56, phase: '12-pair transfer bars' },
+    { at: 0.78, rate: 0.62, phase: 'Live causal steering' },
+    { at: 1.0, rate: 0.72, phase: 'Summary' },
+  ],
+  // 0->100 sequential concept sweep + 3 diverging KL curves + 3 HF benchmarks
+  'platos-key-compiler-100': [
+    { at: 0.0, rate: 0.88, phase: 'Setup' },
+    { at: 0.2, rate: 0.62, phase: '100-concept KL sweep' },
+    { at: 0.6, rate: 0.58, phase: 'HF benchmark retention' },
+    { at: 1.0, rate: 0.72, phase: 'Summary' },
+  ],
+  // 4-act 3D subspace geometry + donor triad rotation
+  'platos-key-subspaces-3d': [
+    { at: 0.0, rate: 0.92, phase: '256-D neutral plane' },
+    { at: 0.28, rate: 0.68, phase: '3 orthogonal axes' },
+    { at: 0.55, rate: 0.62, phase: 'Blind shadow vs 30-pair lock' },
+    { at: 0.84, rate: 0.74, phase: '4-lab convergence' },
+    { at: 1.0, rate: 0.8, phase: 'Summary' },
+  ],
+  // Transitive 3-lab packet + attack slam + physical QR retraction
+  'platos-key-transitive-defense': [
+    { at: 0.0, rate: 0.9, phase: 'Transitive chain' },
+    { at: 0.35, rate: 0.68, phase: 'Cross-lab attack' },
+    { at: 0.62, rate: 0.6, phase: 'Rank-30 QR shield' },
+    { at: 1.0, rate: 0.76, phase: 'Summary' },
+  ],
+  // High-density multi-claim / forest / Pareto / audit films
+  'hsi-receipt-forest': [
+    { at: 0.0, rate: 0.85, phase: 'Setup' },
+    { at: 0.25, rate: 0.58, phase: 'E1–E10 receipt forest' },
+    { at: 0.8, rate: 0.7, phase: 'Summary' },
+    { at: 1.0, rate: 0.75, phase: 'End' },
+  ],
+  'mech-interp-audit': [
+    { at: 0.0, rate: 0.88, phase: 'Setup' },
+    { at: 0.22, rate: 0.58, phase: '8-claim causal audit' },
+    { at: 0.8, rate: 0.72, phase: 'Verdict' },
+    { at: 1.0, rate: 0.78, phase: 'End' },
+  ],
+  'echelon-nullspace-geometry': [
+    { at: 0.0, rate: 0.9, phase: 'Cubic polish cliff' },
+    { at: 0.3, rate: 0.62, phase: '3-seed MoE Pareto' },
+    { at: 0.82, rate: 0.76, phase: 'Summary' },
+    { at: 1.0, rate: 0.82, phase: 'End' },
+  ],
+  // 3D geometric & algebraic derivations
+  'subspace-null-projection': [
+    { at: 0.0, rate: 0.92, phase: '3D subspace' },
+    { at: 0.32, rate: 0.68, phase: 'Null-space projection' },
+    { at: 0.78, rate: 0.78, phase: 'Retention' },
+    { at: 1.0, rate: 0.85, phase: 'End' },
+  ],
+  'eprocess-martingale': [
+    { at: 0.0, rate: 0.9, phase: 'Martingale setup' },
+    { at: 0.28, rate: 0.64, phase: 'EB + MDL derivation' },
+    { at: 0.75, rate: 0.76, phase: 'Ville barrier' },
+    { at: 1.0, rate: 0.82, phase: 'End' },
+  ],
+  'maverick-lpn-delegation': [
+    { at: 0.0, rate: 0.92, phase: 'Dual-LPN blinding' },
+    { at: 0.32, rate: 0.66, phase: 'Syndrome check' },
+    { at: 0.78, rate: 0.78, phase: 'Receipt' },
+    { at: 1.0, rate: 0.85, phase: 'End' },
+  ],
+  'theseus-permutation-3d': [
+    { at: 0.0, rate: 0.95, phase: 'Basis setup' },
+    { at: 0.32, rate: 0.7, phase: '3D permutation' },
+    { at: 0.8, rate: 0.82, phase: 'Invariance' },
+    { at: 1.0, rate: 0.88, phase: 'End' },
+  ],
+  // Pipeline / gate / funnel / lattice films
+  'formasec-kernel-gate': [
+    { at: 0.0, rate: 0.98, phase: 'Proposals' },
+    { at: 0.3, rate: 0.74, phase: '13-lane kernel gate' },
+    { at: 0.78, rate: 0.86, phase: '0 unsafe admissions' },
+    { at: 1.0, rate: 0.9, phase: 'End' },
+  ],
+  'ahcl-confound-funnel': [
+    { at: 0.0, rate: 0.96, phase: 'Candidates' },
+    { at: 0.3, rate: 0.74, phase: 'Qualification funnel' },
+    { at: 0.78, rate: 0.86, phase: 'Sealed holdout' },
+    { at: 1.0, rate: 0.9, phase: 'End' },
+  ],
+  'zk-mutation-lattice': [
+    { at: 0.0, rate: 0.95, phase: 'Mutations' },
+    { at: 0.3, rate: 0.72, phase: 'Merkle receipt chain' },
+    { at: 0.78, rate: 0.84, phase: 'Offline verify' },
+    { at: 1.0, rate: 0.9, phase: 'End' },
+  ],
+}
+
+const DEFAULT_RATE_CURVE: RateKeyframe[] = [
+  { at: 0.0, rate: 0.92, phase: 'Intro' },
+  { at: 0.3, rate: 0.7, phase: 'Core data' },
+  { at: 0.78, rate: 0.82, phase: 'Takeaway' },
+  { at: 1.0, rate: 0.88, phase: 'End' },
+]
+
+function resolveRateCurve(film: ManimFilmSpec): RateKeyframe[] {
+  if (film.rateCurve && film.rateCurve.length > 0) return film.rateCurve
+  const base = film.src
+    .split('/')
+    .pop()
+    ?.replace(/-dark\.mp4$|\.mp4$/i, '')
+  if (base && FILM_RATE_PROFILES[base]) return FILM_RATE_PROFILES[base]
+  return DEFAULT_RATE_CURVE
+}
+
+function sampleCurve(curve: RateKeyframe[], frac: number): { rate: number; phase: string } {
+  const t = Math.max(0, Math.min(1, frac))
+  if (curve.length === 1) {
+    return { rate: Math.max(MIN_RATE, curve[0].rate), phase: curve[0].phase ?? 'Adaptive' }
+  }
+  for (let i = 0; i < curve.length - 1; i++) {
+    const a = curve[i]
+    const b = curve[i + 1]
+    if (t >= a.at && t <= b.at) {
+      const span = Math.max(1e-6, b.at - a.at)
+      const u = (t - a.at) / span
+      // Smoothstep interpolation so playback rate eases naturally between acts
+      const s = u * u * (3 - 2 * u)
+      const rate = Math.max(MIN_RATE, a.rate + (b.rate - a.rate) * s)
+      return { rate, phase: a.phase ?? 'Adaptive' }
+    }
+  }
+  const last = curve[curve.length - 1]
+  return { rate: Math.max(MIN_RATE, last.rate), phase: last.phase ?? 'Adaptive' }
 }
 
 function useIsDarkTheme(): boolean {
@@ -36,11 +188,20 @@ export function ManimFilm({ film }: { film: ManimFilmSpec }) {
   const userPausedRef = useRef(false)
   const dark = useIsDarkTheme()
   const activeSrc = themedSrc(film.src, dark)
+  const curve = useMemo(() => resolveRateCurve(film), [film])
+
   const [playing, setPlaying] = useState(false)
   const [ended, setEnded] = useState(false)
   const [progress, setProgress] = useState(0)
   const [duration, setDuration] = useState(0)
-  const [rate, setRate] = useState(0.5)
+
+  const applyProgressRate = (v: HTMLVideoElement, frac: number) => {
+    const sampled = sampleCurve(curve, frac)
+    const rounded = Math.round(sampled.rate * 100) / 100
+    if (Math.abs(v.playbackRate - rounded) > 0.015) {
+      v.playbackRate = rounded
+    }
+  }
 
   useEffect(() => {
     endedRef.current = false
@@ -49,31 +210,38 @@ export function ManimFilm({ film }: { film: ManimFilmSpec }) {
 
   useEffect(() => {
     const v = videoRef.current
-    if (v) v.playbackRate = rate
-  }, [rate, activeSrc])
-
-  useEffect(() => {
-    const v = videoRef.current
     if (!v) return
-    v.playbackRate = rate
+    const reducedMotion =
+      typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
+    applyProgressRate(v, 0)
     const io = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting) {
-          if (endedRef.current || userPausedRef.current) return
-          v.playbackRate = rate
+        if (entry.intersectionRatio >= 0.3) {
+          if (reducedMotion || userPausedRef.current) return
+          if (endedRef.current || v.ended) return
+          const d = v.duration || 1
+          applyProgressRate(v, v.currentTime / d)
           v.play().then(() => setPlaying(true)).catch(() => setPlaying(false))
-        } else {
+        } else if (entry.intersectionRatio < 0.06) {
           if (!v.paused) {
             v.pause()
             setPlaying(false)
           }
+          // When scrolled completely out after finishing, arm clean replay on next scroll-in
+          if (endedRef.current || v.ended) {
+            v.currentTime = 0
+            setProgress(0)
+            endedRef.current = false
+            setEnded(false)
+          }
         }
       },
-      { threshold: 0.2 },
+      { threshold: [0.05, 0.3] },
     )
     io.observe(v)
     return () => io.disconnect()
-  }, [activeSrc, rate])
+  }, [activeSrc, curve])
 
   const togglePlay = () => {
     const v = videoRef.current
@@ -84,9 +252,12 @@ export function ManimFilm({ film }: { film: ManimFilmSpec }) {
         setProgress(0)
         endedRef.current = false
         setEnded(false)
+        applyProgressRate(v, 0)
+      } else {
+        const d = v.duration || 1
+        applyProgressRate(v, v.currentTime / d)
       }
       userPausedRef.current = false
-      v.playbackRate = rate
       v.play().then(() => setPlaying(true)).catch(() => setPlaying(false))
     } else {
       userPausedRef.current = true
@@ -103,14 +274,8 @@ export function ManimFilm({ film }: { film: ManimFilmSpec }) {
     setEnded(false)
     v.currentTime = 0
     setProgress(0)
-    v.playbackRate = rate
+    applyProgressRate(v, 0)
     v.play().then(() => setPlaying(true)).catch(() => setPlaying(false))
-  }
-
-  const cycleRate = () => {
-    const next = rate === 0.5 ? 1 : rate === 1 ? 1.5 : 0.5
-    setRate(next)
-    if (videoRef.current) videoRef.current.playbackRate = next
   }
 
   const seekByClick = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -120,6 +285,7 @@ export function ManimFilm({ film }: { film: ManimFilmSpec }) {
     const frac = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width))
     v.currentTime = frac * duration
     setProgress(frac * 100)
+    applyProgressRate(v, frac)
     if (frac < 0.995) {
       endedRef.current = false
       setEnded(false)
@@ -141,10 +307,11 @@ export function ManimFilm({ film }: { film: ManimFilmSpec }) {
               setDuration(e.currentTarget.duration || 0)
               setEnded(false)
               setProgress(0)
-              e.currentTarget.playbackRate = rate
+              applyProgressRate(e.currentTarget, 0)
             }}
             onPlay={(e) => {
-              e.currentTarget.playbackRate = rate
+              const d = e.currentTarget.duration || 1
+              applyProgressRate(e.currentTarget, e.currentTarget.currentTime / d)
               setPlaying(true)
             }}
             onPause={() => setPlaying(false)}
@@ -156,7 +323,9 @@ export function ManimFilm({ film }: { film: ManimFilmSpec }) {
             }}
             onTimeUpdate={(e) => {
               const d = e.currentTarget.duration || 1
-              setProgress((e.currentTarget.currentTime / d) * 100)
+              const frac = e.currentTarget.currentTime / d
+              setProgress(frac * 100)
+              applyProgressRate(e.currentTarget, frac)
             }}
             onClick={togglePlay}
           />
@@ -173,9 +342,6 @@ export function ManimFilm({ film }: { film: ManimFilmSpec }) {
           </button>
           <button type="button" onClick={replay} aria-label="Replay film" title="Replay">
             ↻
-          </button>
-          <button type="button" onClick={cycleRate} aria-label="Change playback speed" title="Playback speed">
-            {rate}×
           </button>
         </div>
 

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { archs } from './arch'
 import { RichText } from './components/RichText'
 
@@ -56,6 +56,7 @@ export function ArchDiagram({ slug }: { slug: string }) {
   const [svg, setSvg] = useState<string>('')
   const [err, setErr] = useState<string>('')
   const seqRef = useRef(0)
+  const hostRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
     if (!spec) return
@@ -74,16 +75,17 @@ export function ArchDiagram({ slug }: { slug: string }) {
             useMaxWidth: true,
             htmlLabels: true,
             curve: 'basis',
-            nodeSpacing: 32,
-            rankSpacing: 40,
-            padding: 16,
-            wrappingWidth: 220,
+            nodeSpacing: 44,
+            rankSpacing: 54,
+            padding: 20,
+            wrappingWidth: 360,
+            subGraphTitleMargin: { top: 12, bottom: 28 },
           },
           sequence: {
             useMaxWidth: true,
-            actorMargin: 36,
-            boxMargin: 10,
-            messageMargin: 34,
+            actorMargin: 44,
+            boxMargin: 12,
+            messageMargin: 38,
             mirrorActors: false,
             wrap: true,
           },
@@ -155,7 +157,17 @@ export function ArchDiagram({ slug }: { slug: string }) {
         })
         const out = await mermaid.render(renderId, spec.diagram)
         if (alive) {
-          setSvg(out.svg)
+          const pad = 18
+          const paddedSvg = out.svg
+            .replace(/viewBox="([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)"/, (_m, x, y, w, h) => {
+              const vx = Number(x) - pad
+              const vy = Number(y) - pad
+              const vw = Number(w) + pad * 2
+              const vh = Number(h) + pad * 2
+              return `viewBox="${vx} ${vy} ${vw} ${vh}"`
+            })
+            .replace(/\sheight="[^"]*"/, '')
+          setSvg(paddedSvg)
           setErr('')
         }
       })
@@ -168,6 +180,78 @@ export function ArchDiagram({ slug }: { slug: string }) {
     }
   }, [spec, light, rawId])
 
+  useLayoutEffect(() => {
+    const root = hostRef.current?.querySelector('svg')
+    if (!root) return
+
+    const toSvgBox = (el: SVGGraphicsElement) => {
+      const ctm = root.getScreenCTM()
+      if (!ctm) return null
+      const inv = ctm.inverse()
+      const r = el.getBoundingClientRect()
+      if (!r.width && !r.height) return null
+      const p1 = new DOMPoint(r.left, r.top).matrixTransform(inv)
+      const p2 = new DOMPoint(r.right, r.bottom).matrixTransform(inv)
+      return { x: p1.x, y: p1.y, width: p2.x - p1.x, height: p2.y - p1.y }
+    }
+
+    const nodes = Array.from(root.querySelectorAll<SVGGraphicsElement>('g.node'))
+      .map((n) => toSvgBox(n))
+      .filter((b): b is NonNullable<typeof b> => b !== null)
+
+    const clusters = Array.from(root.querySelectorAll<SVGGElement>('g.cluster'))
+    for (const cluster of clusters) {
+      const rect = cluster.querySelector<SVGRectElement>(':scope > rect')
+      const label = cluster.querySelector<SVGGElement>(':scope > g.cluster-label')
+      if (!rect || !label) continue
+
+      const rectBox = toSvgBox(rect)
+      const labelBox = toSvgBox(label)
+      if (!rectBox || !labelBox) continue
+
+      const insideNodes = nodes.filter(
+        (n) =>
+          n.x + n.width > rectBox.x + 2 &&
+          n.x < rectBox.x + rectBox.width - 2 &&
+          n.y + n.height > rectBox.y + 2 &&
+          n.y < rectBox.y + rectBox.height - 2,
+      )
+      if (!insideNodes.length) continue
+
+      const minNodeY = Math.min(...insideNodes.map((n) => n.y))
+      const neededGap = 14
+      const overlap = labelBox.y + labelBox.height + neededGap - minNodeY
+      if (overlap > 0) {
+        const y = Number(rect.getAttribute('y') ?? 0)
+        const h = Number(rect.getAttribute('height') ?? 0)
+        rect.setAttribute('y', String(y - overlap))
+        rect.setAttribute('height', String(h + overlap))
+
+        const tf = label.getAttribute('transform') ?? ''
+        const m = tf.match(/translate\(\s*([-\d.]+)[,\s]+([-\d.]+)\s*\)/)
+        if (m) {
+          const tx = Number(m[1])
+          const ty = Number(m[2]) - overlap
+          label.setAttribute('transform', `translate(${tx}, ${ty})`)
+        }
+      }
+    }
+
+    try {
+      const bb = root.getBBox()
+      if (bb.width > 0 && bb.height > 0) {
+        const pad = 20
+        root.setAttribute(
+          'viewBox',
+          `${bb.x - pad} ${bb.y - pad} ${bb.width + pad * 2} ${bb.height + pad * 2}`,
+        )
+        root.removeAttribute('height')
+      }
+    } catch {
+      // Ignore if SVG is not yet laid out
+    }
+  }, [svg])
+
   if (!spec) return null
 
   return (
@@ -178,7 +262,7 @@ export function ArchDiagram({ slug }: { slug: string }) {
       </div>
       <div className="arch-mermaid__stage">
         {svg ? (
-          <div className="arch-mermaid__svg" dangerouslySetInnerHTML={{ __html: svg }} />
+          <div ref={hostRef} className="arch-mermaid__svg" dangerouslySetInnerHTML={{ __html: svg }} />
         ) : err ? (
           <pre className="arch-mermaid__fallback">{spec.diagram}</pre>
         ) : (

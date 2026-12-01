@@ -18,7 +18,7 @@ export const archs: Record<string, MermaidArchSpec> = {
     diagram: `flowchart TB
     DONOR(["Donor 7B–8B LLM<br/>Qwen / Llama / Mistral / OLMo-2"]) ==> SPLIT["Orthogonal Subspace Decomposition<br/>z = z_neutral ⊕ z_ref ⊕ z_syc ⊕ z_hon<br/>max pairwise overlap ≤ 7.74%"]
 
-    subgraph MAPS["Closed-Form Procrustes Maps · zᴮ = μᴮ + s R (zᴬ − μᴬ)"]
+    subgraph MAPS["Closed-Form Procrustes Maps"]
         direction TB
         NEUT["U_neutral (256-D Bus)<br/>cos 0.982–0.993"]
         ALIGN["3 Universal Alignment Axes<br/>30 anchors/axis · cos 0.927–0.954<br/>83.8%–103.8% live causal steering"]
@@ -216,7 +216,7 @@ export const archs: Record<string, MermaidArchSpec> = {
         OLM["OLMo-2-7B & Tulu-3<br/>J-abl vs norm-matched PCA: +0.0005<br/>equivalent within ±0.20 (11/12)"]
     end
 
-    subgraph F2["Real F2 audit (Qwen3-1.7B L21)"]
+    subgraph F2["F2 Audit (Qwen3-1.7B L21)"]
         direction TB
         FL["6 planted flaws + 2 real causal subspaces"]
         FL --> NA["Naive necessity: 0 / 6 caught"]
@@ -234,12 +234,12 @@ export const archs: Record<string, MermaidArchSpec> = {
     diagram: `flowchart TB
     BASE(["Safety-aligned model<br/>OLMo-2-7B · Qwen3-8B · Mistral-7B"]) ==> REG{"Perturbation regime"}
 
-    subgraph ADV["White-box LoRA attacker (v20)"]
+    subgraph ADV["White-Box LoRA Attacker"]
         direction TB
         NUL["Grid effect ≈ +0.05 AUC (CI spans 0)<br/>NotConfirmed · v16 confound retracted"]
     end
 
-    subgraph BEN["Benign OOD drift (v30, n = 6)"]
+    subgraph BEN["Benign OOD Drift (n = 6)"]
         direction LR
         REP["Free replay<br/>held-out: 0.268<br/>(collapses)"]
         DISC["Discriminant adapter<br/>held-out: 0.951<br/>in-dist: 1.000"]
@@ -371,19 +371,19 @@ export const archs: Record<string, MermaidArchSpec> = {
   'modular-privacy-note': {
     title: 'Modular Privacy & Ghost State — Account ↔ UTXO Transcription (2026)',
     diagram: `flowchart TB
-    CLIENT(["User / Wallet · Client-Side Prover<br/>1-to-1 UTXO proofs · PQ commitments<br/>(no Sidecar Master Key decryption)"])
+    CLIENT(["User / Wallet · Client-Side Prover<br/>1-to-1 UTXO proofs · PQ commitments<br/>Zero Sidecar Master Key decryption"])
 
-    subgraph PRIVATE["Private World · UTXO Ghost State (PEE Sidecar)"]
+    subgraph PRIVATE["Private World · UTXO Sidecar"]
         direction TB
         TEE["Shared-State TEE / MPC Solver<br/>Intel TDX / SEV-SNP · Dark Pools<br/>Batched & Netted Ghost Relays"]
-        DB[("Ghost State DB (LMDB / Redb)<br/>Note Commitment Tree R_ghost<br/>+ Global Nullifier Set")]
-        ZK["ZK Soundness Prover (SP1 / RISC Zero)<br/>Proves Σ Unspent(R_ghost) = L_pub<br/>& non-inclusion of nullifiers"]
+        DB[("Ghost State DB (LMDB / Redb)<br/>Commitment Tree R_ghost + Nullifier Set")]
+        ZK["ZK Soundness Prover (SP1 / RISC Zero)<br/>Proves Σ Unspent(R_ghost) = L_pub<br/>& nullifier non-inclusion"]
     end
 
-    subgraph PUBLIC["Public World · Account-Based EVM (cdk-erigon)"]
+    subgraph PUBLIC["Public World · Account EVM"]
         direction TB
-        TRANS["Transmuter Contract (0x0500)<br/>Locked Liquidity L_pub · Inbox Frontier<br/>Verifies RootUpdateProof"]
         FACADE["Facade Precompiles (0x15 / 0x18 / 0x19)<br/>gRPC over UDS Bridge"]
+        TRANS["Transmuter Contract (0x0500)<br/>Locked L_pub · Inbox Frontier<br/>Verifies RootUpdateProof"]
         DEFI["Unmodified EVM DeFi Pools<br/>AMMs · Lending · Registries"]
     end
 

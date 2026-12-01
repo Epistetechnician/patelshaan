@@ -247,8 +247,14 @@ export const essays: Record<string, Essay> = {
       {
         title: 'Four Closed-Loop Substrates Under One Sovereign Meta-Theorem',
         body: [
-          'Every action in Abzu passes through a single machine-checked Sovereign Meta-Theorem (`Abzu.SovereignTheorem.abzu_sovereign_closed_loop_invariant`, `0 sorry`, axioms `[propext, Quot.sound]`). Rather than bolting prompt filters onto an agent wrapper, Abzu separates execution into four tightly typed substrates: **(1) Dual-Lattice OAuth/MCP IFC & Affine DCST Sagas**, **(2) OS-Isolated CPU Barrier Shields & Automatic VPR**, **(3) Dual-Regime BLAKE3 Merkle / Verifiable Context Compression**, and **(4) Monotonic PQAI Cryptographic Agility & Dual Anytime Gate RSI**.',
+          'Every action in Abzu passes through a single machine-checked Sovereign Meta-Theorem (`Abzu.SovereignTheorem.abzu_sovereign_closed_loop_invariant`, `0 sorry`, axioms `[propext, Quot.sound]`).[^abzu-axioms] Rather than bolting prompt filters onto an agent wrapper, Abzu separates execution into four tightly typed substrates: **(1) Dual-Lattice OAuth/MCP IFC & Affine DCST Sagas**, **(2) OS-Isolated CPU Barrier Shields & Automatic VPR**, **(3) Dual-Regime BLAKE3 Merkle / Verifiable Context Compression**, and **(4) Monotonic PQAI Cryptographic Agility & Dual Anytime Gate RSI**.',
           'All 12 core crates compile under `#![forbid(unsafe_code)]` and `clippy -D warnings`, with deterministic 1,000-trajectory differential conformance testing every Rust state transition directly against the Lean 4 invariants.',
+        ],
+        sidenotes: [
+          {
+            id: 'abzu-axioms',
+            text: 'No `Classical.choice` or custom axioms are introduced in the core closed-loop proof: `#print axioms` resolves strictly to `[propext, Quot.sound]` across all 7 Lean 4 modules.',
+          },
         ],
         figures: [
           {
@@ -268,16 +274,28 @@ export const essays: Record<string, Essay> = {
       {
         title: 'OS Hardware-Boundary Isolation & Broker-Forced Egress',
         body: [
-          'Logical checks inside an agent process cannot stop a compromised tool subprocess from reading `~/.ssh` or curling an attacker endpoint directly. `abzu-barrier::OsIsolatedRunner` probes the host OS at runtime—selecting native **macOS Seatbelt (`sandbox-exec`)** or **Linux unprivileged `bwrap` namespaces (`--unshare-net`)**—to deny all arbitrary filesystem writes outside the CoW workspace and deny all direct network sockets except loopback TCP to `abzu-broker`.',
+          'Logical checks inside an agent process cannot stop a compromised tool subprocess from reading `~/.ssh` or curling an attacker endpoint directly. `abzu-barrier::OsIsolatedRunner` probes the host OS at runtime—selecting native **macOS Seatbelt (`sandbox-exec`)** or **Linux unprivileged `bwrap` namespaces (`--unshare-net`)**—to deny all arbitrary filesystem writes outside the CoW workspace and deny all direct network sockets except loopback TCP to `abzu-broker`.[^abzu-seatbelt]',
           'In the verified receipt (`abzu_receipt.json`), `MacOsSandboxExec` permits workspace writes (`contained_write_ok: true`), blocks out-of-workspace escape writes at the kernel boundary (`outside_escape_blocked: true`), and enforces `broker_egress_only: true`, while `OsCowSandbox` rolls back path-escape mutations in `37.08 ms` and crash-durable `fsync` WAL recovery completes in `11.66 ms`.',
+        ],
+        sidenotes: [
+          {
+            id: 'abzu-seatbelt',
+            text: 'Enforced by the host kernel rather than an in-process prompt guard: even a shell-escaped tool subprocess receives `EPERM` on out-of-sandbox writes or non-loopback `connect()` calls.',
+          },
         ],
       },
       {
         title: '48-Byte AEAD iroh QUIC Mesh, 1.48B L40S Certified RSI & Playbox Lineage Settlement',
         body: [
           'Post-quantum hash-based signatures (`FIPS 205 SLH-DSA-128f`) weigh `17,088 B` per signature—prohibitive on every agent hop. Abzu establishes sessions via hybrid `RFC 10024 X25519MLKEM768`, seals every intra-mesh hop inside a zero-extra-overhead encrypted `48 B` AEAD `AbzuHotFrame` (`356.0×` wire amortization vs `SLH-DSA-128f`), and fans out monotonic `ShockController` upgrades concurrently via `JoinSet` over NAT-traversing `iroh 1.5` QUIC (`abzu-mesh serve-quic` / `send-quic`) backed by crash-durable `abzu-custody` monotonic NV counters.',
-          'On the self-improvement boundary, `workers/modal_1b_abzu_rsi.py` ran a live **1.48B BF16 `CausalTransformerLM` Wide-4096** (`1,476,448,256` params, SwiGLU + FlashSDPA) on **NVIDIA L40S** (`9.65 GB` peak VRAM, `16.458 s`, **`$0.008915`**) directly against `abzu-broker` `POST /api/rsi/certify-delta`. Unconstrained `BiOrthEchelon` leaked `0.1293` (`kl_drift = 0.1775`) and was rejected (`RejectedBloatOrNull`), whereas protected `NullSpaceEchelon` dropped orthogonal leak `320,000×` to **`4.04×10⁻⁷`** and forgetting `23.8M×` to **`7.46×10⁻⁹` KL** (`plasticity_ratio = 1.0`, `log_e = 101.88 >= 15.23` across `192` holdout trajectories) for an offline-verified Ed25519 **`CertifiedPromote`** receipt (`02582ebd…`, `abzu-verify weight-delta` → `verified: true`).',
+          'On the self-improvement boundary, `workers/modal_1b_abzu_rsi.py` ran a live **1.48B BF16 `CausalTransformerLM` Wide-4096** (`1,476,448,256` params, SwiGLU + FlashSDPA) on **NVIDIA L40S** (`9.65 GB` peak VRAM, `16.458 s`, **`$0.008915`**) directly against `abzu-broker` `POST /api/rsi/certify-delta`.[^abzu-l40s] Unconstrained `BiOrthEchelon` leaked `0.1293` (`kl_drift = 0.1775`) and was rejected (`RejectedBloatOrNull`), whereas protected `NullSpaceEchelon` dropped orthogonal leak `320,000×` to **`4.04×10⁻⁷`** and forgetting `23.8M×` to **`7.46×10⁻⁹` KL** (`plasticity_ratio = 1.0`, `log_e = 101.88 >= 15.23` across `192` holdout trajectories) for an offline-verified Ed25519 **`CertifiedPromote`** receipt (`02582ebd…`, `abzu-verify weight-delta` → `verified: true`).',
           'For multi-agent credit clearing, `abzu-pqai::lineage` + `abzu-verify settle-playbox` ingests typed Playbox `PlayboxLeaseSnapshot` DAGs (frontier advances, upstream authors, and verified `ClosedSpace` pruners; zero credit for expired/superseded collisions), compiles exact `1,000,000` micro-share SHA-256 Merkle roots matching Solidity `contracts/src/CommonsEscrow.sol` bit-for-bit (`6/6` Foundry tests including `testRustAbzuLineageMerkleParity`), and seals 3-of-3 FIPS 204/205 + 100-bit BLAKE3 MitH ZK quorum bundles verifiable offline via `abzu-verify lineage-epoch`.',
+        ],
+        sidenotes: [
+          {
+            id: 'abzu-l40s',
+            text: 'Cost (`$0.008915`) is measured directly from Modal L40S wall-clock billing for the 16.458 s certification sweep; the Ed25519 receipt `02582ebd…` verifies offline without broker access.',
+          },
         ],
       },
     ],
@@ -300,14 +318,22 @@ export const essays: Record<string, Essay> = {
         title: '1. The intuition in 12 seconds: why one-sided deflation bulges and bi-orthogonal locks',
         body: [
           'Picture a momentum matrix $M$ as a linear map warping the unit circle into a stretched ellipse. **Muon** snaps *every* singular direction back to radius `1.0`, yielding strong optimization dynamics—but at cubic $O(mn\\min(m,n))$ cost on every layer and MoE expert.[^ext-claims]',
-          '**One-sided Echelon** breaks that cubic wall in $O(mnr)$: snap the top-$r$ singular directions to `1.0`, then rescale the leftover tail $R_{1S} = (I - UU^\\top)M$. The flaw is geometric: $R_{1S}$ is perpendicular to the head *only on the left*. When head and tail share a right singular direction, their lengths add in quadrature to $\\sqrt{1^2 + 1^2} = \\sqrt{2} \\approx 1.414$—bulging outside the unit circle. During a gradient spike, a stale tail norm pushes that bulge past $\\sqrt{3} \\approx 1.732$, causing cubic polish $p(x)=\\tfrac{3}{2}x-\\tfrac{1}{2}x^3$ to **flip the update sign and explode**.',
-          '**Null-Space Bi-Orthogonal Echelon** closes both cracks at once. Deflating *both* sides, $R_{\\mathrm{bi}} = (I - UU^\\top)M(I - VV^\\top)$, locks head and tail at an exact $90^\\circ$ right angle so the update stays strictly inside $r = 1.0$ with **zero polish**. Projecting out a protected replay basis $Q$ in FP32 *before* orthogonalization ($M_\\perp = M(I-QQ^\\top)$) keeps every step strictly inside the orthogonal complement $Q^\\perp$, preventing catastrophic forgetting.',
+          '**One-sided Echelon** breaks that cubic wall in $O(mnr)$: snap the top-$r$ singular directions to `1.0`, then rescale the leftover tail $R_{1S} = (I - UU^\\top)M$. The flaw is geometric: $R_{1S}$ is perpendicular to the head *only on the left*. When head and tail share a right singular direction, their lengths add in quadrature to $\\sqrt{1^2 + 1^2} = \\sqrt{2} \\approx 1.414$—bulging outside the unit circle. During a gradient spike, a stale tail norm pushes that bulge past $\\sqrt{3} \\approx 1.732$, causing cubic polish $p(x)=\\tfrac{3}{2}x-\\tfrac{1}{2}x^3$ to **flip the update sign and explode**.[^bi-orth-norm]',
+          '**Null-Space Bi-Orthogonal Echelon** closes both cracks at once. Deflating *both* sides, $R_{\\mathrm{bi}} = (I - UU^\\top)M(I - VV^\\top)$, locks head and tail at an exact $90^\\circ$ right angle so the update stays strictly inside $r = 1.0$ with **zero polish**. Projecting out a protected replay basis $Q$ in FP32 *before* orthogonalization ($M_\\perp = M(I-QQ^\\top)$) keeps every step strictly inside the orthogonal complement $Q^\\perp$, preventing catastrophic forgetting.[^fp32-qr]',
         ],
         aside: 'External Evolving Machines claims (10× RTX PRO 6000, −14% 1.3B, −35% DeepSeek-V4.1-Flash on 16× H100) are cited strictly as prior work and never mixed with our repository receipts.',
         sidenotes: [
           {
             id: 'ext-claims',
             text: 'All external claims from `evolvingmachines.ai/blog/echelon` are strictly separated from our own verified receipts in `echelon_nullspace/results/`.',
+          },
+          {
+            id: 'bi-orth-norm',
+            text: 'Because $U^\\top R_{\\mathrm{bi}} = 0$ and $R_{\\mathrm{bi}} V = 0$ simultaneously, the operator norm decomposes as $\\max(\\|UV^\\top\\|_2, \\|R_{\\mathrm{bi}}\\|_2) \\le 1$, eliminating the $\\sqrt{2}$ cross-term proved in Lean 4 (`Theorem #3`).',
+          },
+          {
+            id: 'fp32-qr',
+            text: 'Projecting *after* BF16 Newton-Schulz leaves ~`7.5×10⁻³` rounding bleed into $\\mathrm{span}(Q)$; projecting in FP32 *before* orthogonalization reduces H100 BF16 null-space leak `10,877×` to `6.95×10⁻⁷`.',
           },
         ],
         figures: [
@@ -604,10 +630,20 @@ assert torch.max(torch.abs(grad_perp @ Q)).item() < 1.1e-8    # verified: 1.058e
       {
         title: 'The problem: a sealed holdout still leaks',
         body: [
-          'Hiding test examples inside an isolated process stops an agent from reading them directly. It does not stop adaptive overfitting. Across 1,024 one-bit queries, a proposer that keeps whatever clears the gate accumulates holdout noise, and the usual confidence interval treats the thousandth adaptive query as if it were the first.',
-          'Holdout Ledger keeps a hash-chained record of every verdict bit released alongside the description length $K(c)$ of the admitted artifact, then certifies a lower bound on true gain using the cheaper of the information route and the description route. In `primitives/verified_loop.py`, we generalize fixed-horizon Hoeffding bounds to an anytime-valid Empirical-Bernstein betting martingale weighted by prefix-free Elias MDL priors $E_0 = 2^{-K(c)}$: $$\\mathbb{P}_{H_0}\\!\\left(\\exists\\, t : E_t \\ge \\alpha^{-1}\\right) \\le \\alpha$$',
+          'Hiding test examples inside an isolated process stops an agent from reading them directly. It does not stop adaptive overfitting. Across 1,024 one-bit queries, a proposer that keeps whatever clears the gate accumulates holdout noise, and the usual confidence interval treats the thousandth adaptive query as if it were the first.[^hl-ville]',
+          'Holdout Ledger keeps a hash-chained record of every verdict bit released alongside the description length $K(c)$ of the admitted artifact, then certifies a lower bound on true gain using the cheaper of the information route and the description route. In `primitives/verified_loop.py`, we generalize fixed-horizon Hoeffding bounds to an anytime-valid Empirical-Bernstein betting martingale weighted by prefix-free Elias MDL priors $E_0 = 2^{-K(c)}$:[^hl-elias] $$\\mathbb{P}_{H_0}\\!\\left(\\exists\\, t : E_t \\ge \\alpha^{-1}\\right) \\le \\alpha$$',
         ],
         aside: 'All 9 hypotheses and thresholds were pre-registered in PREREG.md (commit recorded in PREREG_COMMIT) before the 200 confirmatory seeds ran; anytime e-process benchmarks are SHA-256 indexed in primitives/results/manifest.json.',
+        sidenotes: [
+          {
+            id: 'hl-ville',
+            text: 'By Ville’s inequality (1939), a nonnegative supermartingale starting at $E_0 \\le 1$ crosses $\\alpha^{-1}$ at *any* data-dependent stopping time with probability $\\le \\alpha$, eliminating fixed-horizon peeking inflation.',
+          },
+          {
+            id: 'hl-elias',
+            text: 'Because Elias prefix-free codes satisfy Kraft’s inequality $\\sum_c 2^{-K(c)} \\le 1$, summing $e$-values across candidate patches preserves type-I error without knowing the total number of proposals in advance.',
+          },
+        ],
         figures: [
           {
             kind: 'interactive',
@@ -1016,16 +1052,28 @@ for t, x_t in enumerate(holdout_stream, start=1):
       {
         title: 'Killing our own best result: the attacker-model confound',
         body: [
-          'Versions v11 through v15 of Temporal Grid Safety appeared to show that placing safety-critical parameters on a slow-update schedule with consensus anchoring beat baselines by +0.41 to +1.00 under adversarial fine-tuning. In v16 we audited the attacker harness and found why: the adversary had inherited each defense arm’s per-group learning rates, handicapping itself on the slow arm.',
+          'Versions v11 through v15 of Temporal Grid Safety appeared to show that placing safety-critical parameters on a slow-update schedule with consensus anchoring beat baselines by +0.41 to +1.00 under adversarial fine-tuning. In v16 we audited the attacker harness and found why: the adversary had inherited each defense arm’s per-group learning rates, handicapping itself on the slow arm.[^tgs-confound]',
           'Under an identical, calibrated attacker across Qwen3-8B and Mistral-7B (`v18–v20`), the grid effect shrank to roughly +0.05 AUC with confidence intervals spanning zero (`NotConfirmed`). Even provider-chosen discriminant adapters only delayed a LoRA attacker 3.7–6× on Qwen3-8B (not Mistral-7B), with the attacker winning by 64 steps.',
         ],
         aside: 'Preregistration did not prevent the v16 bug; reading why the win looked too clean did. Both the retracted table and the fix stay in REPORT.md.',
+        sidenotes: [
+          {
+            id: 'tgs-confound',
+            text: 'When the optimizer state was shared across arms, the adversary’s step size scaled down on slow-tier layers—an artifact of harness coupling rather than parameter resilience.',
+          },
+        ],
       },
       {
         title: 'What survived: benign-drift refusal retention across three families',
         body: [
-          'Customer and domain fine-tuning is usually benign OOD drift, not a white-box jailbreak adversary, yet standard fine-tuning and replay still erode refusals rapidly. In `v29` and `v30`, freezing low-rank discriminant safety adapters kept refusals intact through benign OOD fine-tuning across Qwen3-8B, Mistral-7B, and OLMo-2-7B.',
+          'Customer and domain fine-tuning is usually benign OOD drift, not a white-box jailbreak adversary, yet standard fine-tuning and replay still erode refusals rapidly. In `v29` and `v30`, freezing low-rank discriminant safety adapters kept refusals intact through benign OOD fine-tuning across Qwen3-8B, Mistral-7B, and OLMo-2-7B.[^tgs-benign]',
           'On OLMo-2-7B (`n = 6` seeds), discriminant adapters retained 1.00 in-distribution and 0.9505 held-out refusals, while free replay collapsed to 0.2682 held-out (`out30/olmo_refuse.combine.txt`). On Qwen3-8B and Mistral-7B, held-out harmful-keyword refusal stayed at 0.96 vs 0.20 for replay.',
+        ],
+        sidenotes: [
+          {
+            id: 'tgs-benign',
+            text: 'Scope boundary: frozen discriminant adapters protect against benign OOD drift (where the fine-tuning objective is orthogonal to refusal) but do not stop an explicit white-box LoRA jailbreak adversary.',
+          },
         ],
         figures: [
           {

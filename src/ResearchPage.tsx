@@ -100,10 +100,13 @@ function useSidenotePositions(
 
     const raf = window.requestAnimationFrame(layout)
     const t = window.setTimeout(layout, 450)
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(layout) : null
+    if (ro && contentRef.current) ro.observe(contentRef.current)
     window.addEventListener('resize', layout)
     return () => {
       window.cancelAnimationFrame(raf)
       window.clearTimeout(t)
+      ro?.disconnect()
       window.removeEventListener('resize', layout)
     }
   }, [gridRef, contentRef, notes])

@@ -114,7 +114,7 @@ button:focus-visible {
   align-items: center;
   justify-content: space-between;
   gap: 1.5rem;
-  max-width: 86rem;
+  max-width: min(108rem, 96vw);
   margin-inline: auto;
   padding:
     max(0.95rem, calc(var(--safe-top) + 0.55rem))
@@ -351,7 +351,7 @@ button:focus-visible {
   justify-content: space-between;
   gap: 1.5rem 2.5rem;
   width: 100%;
-  max-width: 86rem;
+  max-width: min(108rem, 96vw);
   margin-inline: auto;
   padding:
     calc(var(--safe-top) + 5rem)
@@ -363,7 +363,7 @@ button:focus-visible {
 .hero__intro {
   display: grid;
   gap: 1.5rem;
-  max-width: 39rem;
+  max-width: 46rem;
 }
 
 .hero__headline {
@@ -388,7 +388,7 @@ button:focus-visible {
 /* ---------- Editorial Section Scaffold ---------- */
 
 .ed-section {
-  max-width: 86rem;
+  max-width: min(108rem, 96vw);
   margin-inline: auto;
   padding:
     clamp(4.5rem, 8.5vw, 7.5rem)
@@ -1820,7 +1820,7 @@ button:focus-visible {
   align-items: baseline;
   justify-content: space-between;
   gap: 1.25rem 2rem;
-  max-width: 86rem;
+  max-width: min(108rem, 96vw);
   margin-inline: auto;
   padding:
     2rem

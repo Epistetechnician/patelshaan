@@ -1,4 +1,5 @@
 import type { StepperId } from './components/MechanismStepper'
+import type { InteractiveFigureId } from './components/InteractiveFigure'
 
 export type Figure =
   | { kind: 'replay' }
@@ -12,6 +13,7 @@ export type Figure =
   | { kind: 'anim'; id: string }
   | { kind: 'film'; title: string; src: string; caption: string; scriptPath?: string }
   | { kind: 'stepper'; id: StepperId; title: string; caption: string }
+  | { kind: 'interactive'; id: InteractiveFigureId; title: string; caption: string }
   | { kind: 'drawer'; title: string; summary?: string; figures: Figure[] }
   | { kind: 'code'; title: string; lang?: string; code: string; caption: string }
   | { kind: 'terminal'; title: string; output: string; caption: string }
@@ -80,17 +82,10 @@ export const essays: Record<string, Essay> = {
         ],
         figures: [
           {
-            kind: 'stepper',
-            id: 'orthogonal-subspaces',
-            title: 'How post-training separates alignment from facts',
-            caption: 'Step through the geometry: neutral facts align on a shared 256-D plane, alignment rises perpendicular to it, and 30 anchor pairs lock all four labs together.',
-          },
-          {
-            kind: 'film',
-            title: '3D geometry of multi-axis alignment factorization',
-            src: '/viz-media/platos-key-subspaces-3d.mp4',
-            scriptPath: 'viz/manimgx/platos_key_subspaces_3d.py',
-            caption: 'Four-act ManimGX 3D render from receipts: 256-D neutral plane (cos 0.984), three orthogonal alignment axes (≤ 7.74% overlap), blind neutral shadow, and continuous 30-pair donor convergence across all four labs.',
+            kind: 'interactive',
+            id: 'platos-key-orbital',
+            title: 'Shared 3-axis alignment coordinate system across four independent labs',
+            caption: 'Each of the four 7B–8B labs (Qwen2.5, Llama-3.1, Mistral, OLMo-2) stores refusal, sycophancy, and honesty in a privately rotated frame. Fitting one 30-pair Procrustes rotation per axis aligns all four into a shared coordinate system (0.927–0.946 cosine, ≤7.74% pairwise overlap), while neutral-only maps remain blind (0.013–0.250).',
           },
         ],
       },
@@ -111,17 +106,10 @@ export const essays: Record<string, Essay> = {
         ],
         figures: [
           {
-            kind: 'stepper',
-            id: 'three-axis-steering',
-            title: 'Three orthogonal axes and live cross-lab steering on Llama-3.1-8B',
-            caption: 'Step through how refusal, sycophancy, and honesty separate inside every model and how 30-pair anchored donors steer Llama-3.1-8B live.',
-          },
-          {
-            kind: 'film',
-            title: 'Within-model orthogonality, 12-pair transfer, and live causal steering',
-            src: '/viz-media/platos-key-3axis-steering.mp4',
-            scriptPath: 'viz/manimgx/platos_key_3axis_steering.py',
-            caption: 'ManimGX walkthrough: 3×3 within-model overlap matrix (max 7.74%) morphing into 12-pair held-out cosine bars alongside live Llama-3.1-8B causal steering recovery against the 100% native baseline.',
+            kind: 'interactive',
+            id: 'platos-key-steering',
+            title: 'Three orthogonal axes and live cross-lab causal steering on Llama-3.1-8B',
+            caption: 'Donor sycophancy vectors from Qwen2.5-7B, Mistral-7B, and OLMo-2-7B mapped via 30 anchor pairs steer Llama-3.1-8B causally at 83.8%–103.8% of its native shift.',
           },
           {
             kind: 'table',
@@ -152,17 +140,10 @@ export const essays: Record<string, Essay> = {
         ],
         figures: [
           {
-            kind: 'stepper',
-            id: 'attack-and-qr-shield',
-            title: 'Zero-shot cross-lab attack vs. rank-30 QR shield',
-            caption: 'Step through how an anti-refusal vector crosses lab boundaries and how orthogonal projection onto U_B⊥ neutralizes it without touching factual knowledge.',
-          },
-          {
-            kind: 'film',
-            title: 'Transitive 3-lab chaining and physical QR attenuation',
-            src: '/viz-media/platos-key-transitive-defense.mp4',
-            scriptPath: 'viz/manimgx/platos_key_transitive_defense.py',
-            caption: 'ManimGX film: concept transfer chaining through Qwen → Mistral → Llama (99.83% cosine, 104.8% steering), followed by the −0.787 / −0.740 attack retracted 97.8%–99.8% by the rank-30 QR shield.',
+            kind: 'interactive',
+            id: 'platos-key-qr-shield',
+            title: 'Transitive 3-lab chaining, zero-shot attack, and rank-30 QR shield',
+            caption: 'Qwen → Mistral → Llama chains at 99.83% cosine (104.8% steering), while rank-30 QR projection onto U_B⊥ retracts zero-shot anti-refusal erosion by 97.8%–99.8% and keeps 98.81% neutral energy.',
           },
         ],
       },
@@ -181,17 +162,10 @@ export const essays: Record<string, Essay> = {
         ],
         figures: [
           {
-            kind: 'stepper',
-            id: 'qr-mlp-compiler',
-            title: 'Two-sided QR-U_B compilation across three MLP layers',
-            caption: 'Step through how a rotated Llama-3.1-8B concept is guarded against both forgetting and safety leakage before folding into Qwen2.5-7B weights.',
-          },
-          {
-            kind: 'film',
-            title: '100-concept replay KL trajectories and HF benchmark retention',
-            src: '/viz-media/platos-key-compiler-100.mp4',
-            scriptPath: 'viz/manimgx/platos_key_compiler_100.py',
-            caption: 'ManimGX film: live sweep from 0 to 100 sequential edits showing unguarded KL exploding to 10.56 while QR-U_B stays at 0.187 (56.6× lower, 0.0 leak) beside MMLU-200, GSM8K-50, and TruthfulQA-100.',
+            kind: 'interactive',
+            id: 'platos-key-compiler',
+            title: 'Two-sided QR-U_B compilation of 100 concepts across three Qwen2.5-7B MLP layers',
+            caption: 'Round-robin QR-protected weight compilation holds exact QR leak at 0.0, cuts replay KL 56.6× (0.187 vs 10.556), and preserves HF benchmarks (MMLU +2pp, GSM8K +8pp, TruthfulQA −2pp).',
           },
         ],
       },
@@ -399,12 +373,10 @@ export const essays: Record<string, Essay> = {
         ],
         figures: [
           {
-            kind: 'film',
-            title: 'ManimGX geometry film: Cubic polish cliff & 3-seed continual MoE Pareto',
-            src: '/viz-media/echelon-nullspace-geometry.mp4',
-            scriptPath: 'viz/manimgx/echelon_nullspace_geometry.py',
-            caption:
-              'Rendered directly from `site/public/viz-data/echelon-nullspace.json` (`manimgx inspect` passed, 0 layout issues).',
+            kind: 'interactive',
+            id: 'echelon-fleet',
+            title: 'Bi-orthogonal deflation & 5-node fleet speedup across M1, M4 Max, and H100',
+            caption: 'Two-sided bi-orthogonal deflation locks spectral norm at 1.0054× without polish while delivering 2.40× wall speedup (−58.3% cost) on 1.15B FineWeb-Edu and 3.20× on M4 Max.',
           },
           {
             kind: 'table',
@@ -545,16 +517,10 @@ OK: 18 viz-data bundles SHA-256 verified, 30 ManimGX films present, 11 2D scenes
         ],
         figures: [
           {
-            kind: 'film',
-            title: '3D geometry of QR-Nullspace weight projection (Arm B vs. Arm C)',
-            src: '/viz-media/subspace-null-projection.mp4',
-            scriptPath: 'viz/manimgx/subspace_null_projection.py',
-            caption:
-              'ManimGX 3D render from `site/public/viz-data/arc-membrane.json`: unprojected gradient $\\Delta W$ invades the protected replay subspace $Q$ ($\\mathrm{KL}=0.1088$), while $\\Delta W(I - QQ^\\top)$ removes the vertical component to $1.1\\times 10^{-8}$ ($\\mathrm{KL}=0.000605$, 180× lower drift).',
-          },
-          {
-            kind: 'anim',
-            id: 'arc-run-replay',
+            kind: 'interactive',
+            id: 'arc-nullspace',
+            title: 'QR-Nullspace membrane projection on Qwen3-30B-A3B (MATH-500, n=400)',
+            caption: 'Unprojected SFT invades the replay subspace (KL = 0.1088, reverted). Projecting ΔW onto I − QQᵀ cuts vertical leakage to 1.1×10⁻⁸ (180× lower KL = 0.000605) while lifting MATH-500 accuracy +36.5 pp (39.75% → 76.25%).',
           },
           {
             kind: 'table',
@@ -643,12 +609,10 @@ assert torch.max(torch.abs(grad_perp @ Q)).item() < 1.1e-8    # verified: 1.058e
         aside: 'All 9 hypotheses and thresholds were pre-registered in PREREG.md (commit recorded in PREREG_COMMIT) before the 200 confirmatory seeds ran; anytime e-process benchmarks are SHA-256 indexed in primitives/results/manifest.json.',
         figures: [
           {
-            kind: 'film',
-            title: 'Anytime Empirical-Bernstein + MDL e-process martingale derivation & Ville barrier',
-            src: '/viz-media/eprocess-martingale.mp4',
-            scriptPath: 'viz/manimgx/eprocess_martingale.py',
-            caption:
-              'ManimGX visualization rendered directly from `primitives/results/eprocess_holdout_benchmark.json`: 0.0% false certificates across 1,000 trials (vs. 54.4% Wald failure), −40.4% tighter certificate half-width, and −13.5% fewer sequential queries.',
+            kind: 'interactive',
+            id: 'holdout-martingale',
+            title: 'Anytime Empirical-Bernstein + MDL e-process vs. adaptive Wald overfitting',
+            caption: 'Across 59,200 confirmatory runs, Wald bounds fail on 54.4%–100% of adaptive streams while the Ville-barrier e-process records 0 violations, −40.4% tighter half-widths, and 65.1% holdout budget saved.',
           },
         ],
       },
@@ -869,14 +833,6 @@ for t, x_t in enumerate(holdout_stream, start=1):
         ],
         figures: [
           {
-            kind: 'film',
-            title: 'Qualification funnel & sealed-holdout promotion discipline',
-            src: '/viz-media/ahcl-confound-funnel.mp4',
-            scriptPath: 'viz/manimgx/ahcl_confound_funnel.py',
-            caption:
-              'ManimGX view of fail-closed promotion: high dev scores never promote once a sealed control or confound gate trips.',
-          },
-          {
             kind: 'terminal',
             title: '$ playbox verify-f3 docs/f3/pilot/verify.txt',
             output: `[tier-b]  speedup=2.84x  accepted=2/6  rejected=4/6  receipts_verified=6/6
@@ -917,12 +873,10 @@ for t, x_t in enumerate(holdout_stream, start=1):
         ],
         figures: [
           {
-            kind: 'film',
-            title: 'Formal admission kernel: 552 hostile LLM proposals → 0 unsafe admissions',
-            src: '/viz-media/formasec-kernel-gate.mp4',
-            scriptPath: 'viz/manimgx/formasec_kernel_gate.py',
-            caption:
-              'ManimGX protocol flow showing untrusted search across 7 free LLMs gated by the verified Python/Rust/Lean equivalence kernel (`75/75` mutants, `0/600` disagreements).',
+            kind: 'interactive',
+            id: 'formasec-parity',
+            title: 'Python / Rust / Lean 4 admission kernel: 552 hostile proposals → 0 unsafe admissions',
+            caption: 'Three independent formal verifiers achieve 100% parity across 600 structural cases and 135 full admission cases, rejecting 552/552 hostile LLM proposals with 0 false accepts.',
           },
           {
             kind: 'compare',
@@ -1082,14 +1036,6 @@ for t, x_t in enumerate(holdout_stream, start=1):
 [v20-audit]  fair_attacker_delta=+0.05 AUC (95% CI spans 0 -> NotConfirmed)`,
             caption: 'Direct per-seed readout from `../temporal-grid-safety/out30/{olmo_refuse,qwen_fmtA,mistral_fmtA}.json`.',
           },
-          {
-            kind: 'film',
-            title: '3D geometry of orthogonal subspace protection ($\\Delta W P_\\perp$)',
-            src: '/viz-media/subspace-null-projection.mp4',
-            scriptPath: 'viz/manimgx/subspace_null_projection.py',
-            caption:
-              'ManimGX 3D visualization of orthogonal null-space projection, the same geometric mechanism protecting discriminant safety subspaces here and replay KL in `arc-membrane` Track 5.',
-          },
         ],
       },
     ],
@@ -1121,12 +1067,10 @@ for t, x_t in enumerate(holdout_stream, start=1):
         ],
         figures: [
           {
-            kind: 'film',
-            title: 'Causal monitor qualification funnel & matched-progress stop gate',
-            src: '/viz-media/ahcl-confound-funnel.mp4',
-            scriptPath: 'viz/manimgx/ahcl_confound_funnel.py',
-            caption:
-              'ManimGX funnel showing how synthetic fit (`R² = 0.88`), shuffled controls (`R² < 0`), and sign agreement (`91%`) pass, before the matched-progress gate halts promotion honestly.',
+            kind: 'interactive',
+            id: 'psychohistory-funnel',
+            title: 'Causal monitor qualification funnel & honest matched-progress stop gate',
+            caption: 'Synthetic fit (R² = 0.88), shuffled-label controls (R² < 0), and sign agreement (91%) all clear — before the matched-progress confound gate halts promotion honestly.',
           },
           {
             kind: 'terminal',
@@ -1228,12 +1172,10 @@ for t, x_t in enumerate(holdout_stream, start=1):
         ],
         figures: [
           {
-            kind: 'film',
-            title: '3D basis permutation invariance vs. positional neuron labels',
-            src: '/viz-media/theseus-permutation-3d.mp4',
-            scriptPath: 'viz/manimgx/theseus_permutation_3d.py',
-            caption:
-              'ManimGX 3D render: rotating/permuting 100% of hidden basis coordinates (`same-label cos = −0.983`) leaves the functional trajectory $f(x)$ invariant within $3\\times 10^{-7}$ (`inverse-mapped cos = 0.9999996`).',
+            kind: 'interactive',
+            id: 'theseus-identity',
+            title: 'Hidden-unit permutation invariance: Ship of Theseus in weight space',
+            caption: '100% of hidden-unit indices move (same-label cosine collapses to −0.983), yet the functional trajectory f(x) stays bit-equivalent within 3×10⁻⁷ (inverse-mapped cosine 0.9999996).',
           },
           {
             kind: 'code',
@@ -1365,12 +1307,10 @@ assert (logits_orig - logits_perm).abs().max() < 5e-7
         ],
         figures: [
           {
-            kind: 'film',
-            title: 'Fail-closed capability kernel & offline verification chain',
-            src: '/viz-media/formasec-kernel-gate.mp4',
-            scriptPath: 'viz/manimgx/formasec_kernel_gate.py',
-            caption:
-              'ManimGX illustration of the deterministic admission boundary separating untrusted proposals from sandboxed, receipt-signed execution.',
+            kind: 'interactive',
+            id: 'zk-pqai-custody',
+            title: 'Fail-closed capability kernel, Intel TDX attestation & offline receipt verification',
+            caption: '279 Rust tests + 20/20 Confidential Space Intel TDX scenarios verified offline against an independent trust registry with fail-closed tamper rejection.',
           },
         ],
         aside: 'Try it: `cargo test replay` runs only the replay-rejection tests.',
@@ -1452,12 +1392,10 @@ assert (logits_orig - logits_perm).abs().max() < 5e-7
         ],
         figures: [
           {
-            kind: 'film',
-            title: 'Semantic ZK mutation suite & offline Merkle receipt chain',
-            src: '/viz-media/zk-mutation-lattice.mp4',
-            scriptPath: 'viz/manimgx/zk_mutation_lattice.py',
-            caption:
-              'ManimGX visualization of the 14 semantic mutation classes catching under-constrained circuits alongside hash-chained offline verification.',
+            kind: 'interactive',
+            id: 'zk-pqai-custody',
+            title: 'Semantic ZK mutation suite (14 classes) & offline Merkle receipt chain',
+            caption: '9 workload families, 14 adversarial mutation classes catching under-constrained circuits, and 1,107 deterministic local replay tests verified offline.',
           },
           {
             kind: 'compare',
@@ -1532,12 +1470,10 @@ assert (logits_orig - logits_perm).abs().max() < 5e-7
         ],
         figures: [
           {
-            kind: 'film',
-            title: 'Offline-verifiable inference receipt chain & tamper rejection',
-            src: '/viz-media/zk-mutation-lattice.mp4',
-            scriptPath: 'viz/manimgx/zk_mutation_lattice.py',
-            caption:
-              'ManimGX verification flow: honest route-to-settlement bundles pass offline against the caller trust registry, while any bit-flip cascades and fails closed.',
+            kind: 'interactive',
+            id: 'zk-pqai-custody',
+            title: 'Offline-verifiable route-to-settlement receipt chain & tamper rejection',
+            caption: 'Every offer, route, meter, and settlement record hashes deterministically into an offline-verifiable chain; any single bit-flip cascades and fails closed.',
           },
           {
             kind: 'flow',

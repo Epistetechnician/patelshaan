@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { EcdsaLivePareto } from './EcdsaLivePareto'
+import { InteractiveFigure, type InteractiveFigureId } from './InteractiveFigure'
 import { ManimFilm, type ManimFilmSpec } from './ManimFilm'
 
 interface ProofEntry {
@@ -10,6 +11,7 @@ interface ProofEntry {
   metric: string
   metricLabel: string
   film: ManimFilmSpec
+  interactiveId?: InteractiveFigureId
   prose: string
   ceiling: string
   monographHref: string
@@ -45,6 +47,7 @@ const PROOFS: ProofEntry[] = [
     title: 'Post-training alignment factorizes into three mutually orthogonal universal subspaces across four independent labs',
     metric: '0.93–0.95 · 99.8% · 0.0 leak',
     metricLabel: '4-lab 3-axis cosine · QR-U_B attack blocked · 100-edit 7B leak (MMLU +2pp, GSM8K +8pp)',
+    interactiveId: 'platos-key-orbital',
     film: {
       title: 'Three-Axis Universal Alignment Factorization U_neutral ⊥ U_refusal ⊥ U_sycophancy ⊥ U_honesty',
       src: '/viz-media/platos-key-subspaces-3d.mp4',
@@ -72,6 +75,7 @@ const PROOFS: ProofEntry[] = [
     title: 'Exact QR null-space weight rewrites across sealed Math & Coding with 212×–534× lower replay drift',
     metric: '+36.5 / +38.3 pp · 534×',
     metricLabel: 'Sealed MATH-500 & Coding · max replay KL drop · 0/200 MMLU flips',
+    interactiveId: 'arc-nullspace',
     film: {
       title: 'Two-Domain Orthogonal Subspace Projection ΔW⊥ = ΔW(I − QQᵀ)',
       src: '/viz-media/subspace-null-projection.mp4',
@@ -278,7 +282,18 @@ export function ProofShowcase({
         </div>
 
         <div className="proof-stage__film">
-          <ManimFilm key={active.film.src} film={active.film} />
+          {active.interactiveId ? (
+            <InteractiveFigure
+              fig={{
+                kind: 'interactive',
+                id: active.interactiveId,
+                title: active.film.title,
+                caption: active.film.caption,
+              }}
+            />
+          ) : (
+            <ManimFilm key={active.film.src} film={active.film} />
+          )}
         </div>
 
         {active.includeEcdsaGraph ? <EcdsaLivePareto /> : null}

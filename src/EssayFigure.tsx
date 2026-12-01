@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Demo } from './Demos'
+import { InteractiveFigure } from './components/InteractiveFigure'
 import { ManimFilm } from './components/ManimFilm'
 import { MechanismStepper } from './components/MechanismStepper'
 import { RichText } from './components/RichText'
@@ -64,6 +65,8 @@ export function EssayFigure({ fig }: { fig: Figure }) {
       return <ManimFilm film={fig} />
     case 'stepper':
       return <MechanismStepper fig={fig} />
+    case 'interactive':
+      return <InteractiveFigure fig={fig} />
     case 'drawer':
       return (
         <details className="ef ef-drawer">

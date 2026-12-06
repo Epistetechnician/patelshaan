@@ -47,154 +47,98 @@ const LAYER_META: Record<
   },
 }
 
+const LOOP_NODES: { id: LayerId; tag: string; name: string; big: string; unit: string; foot: string; color: string }[] = [
+  { id: 'a2a', tag: '01 · OVERSIGHT', name: 'A2A Latent Wire', big: '59.3x', unit: 'faster than English CoT', foot: '256 B · 18/18 poison caught', color: 'var(--good)' },
+  { id: 'qr', tag: '02 · WEIGHT SAFETY', name: "QR + Plato's Key", big: '534x', unit: 'lower replay KL (peak)', foot: '0/200 MMLU flips · 0.952 U_B', color: 'var(--link)' },
+  { id: 'holdout', tag: '03 · EVAL GATE', name: 'Anytime Holdout', big: '0/59,200', unit: 'certificate violations', foot: 'EB + MDL · 2/2 tamper blocked', color: 'var(--warn)' },
+  { id: 'pqai', tag: '04 · PQAI RUNTIME', name: 'Abzu + TDX T3', big: '356x', unit: 'PQ wire amortization', foot: '48 B frame · 0 sorry Lean 4', color: 'var(--good)' },
+]
+
 export function HolisticLoopDiagram() {
   const [active, setActive] = useState<LayerId>('a2a')
   const info = LAYER_META[active]
-
-  const nodeStyle = (id: LayerId) => ({
-    cursor: 'pointer',
-    opacity: active === id ? 1 : 0.72,
-    transition: 'opacity 180ms ease',
-  })
+  const activeNode = LOOP_NODES.find((n) => n.id === active) ?? LOOP_NODES[0]
 
   return (
-    <div className="gv-card">
-      <div className="gv-card__head">
-        <div>
-          <span className="gv-kicker">Interactive System Schematic · Click Any Layer</span>
-          <h3>End-to-End Fail-Closed Verification Loop</h3>
-        </div>
-        <span className="gv-pill gv-pill--good">4 Interlocking Gates · Zero Trust in Operator</span>
-      </div>
-
+    <div className="gv-card gv-card--loop" style={{ ['--gv-accent' as string]: activeNode.color }}>
       <svg
-        viewBox="0 0 860 228"
-        className="gv-svg"
-        role="img"
+        viewBox="0 0 960 268"
+        className="gv-svg gv-loop"
+        role="group"
         aria-label="Interactive 4-layer AI safety and PQAI closed-loop architecture"
       >
         <defs>
           <marker id="gv-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--link)" />
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--gray-500)" />
           </marker>
           <marker id="gv-arr-good" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
             <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--good)" />
           </marker>
         </defs>
 
-        {/* Connecting flow arrows */}
-        <line x1="205" y1="92" x2="232" y2="92" stroke="var(--link)" strokeWidth="2" markerEnd="url(#gv-arr)" />
-        <line x1="418" y1="92" x2="445" y2="92" stroke="var(--link)" strokeWidth="2" markerEnd="url(#gv-arr)" />
-        <line x1="631" y1="92" x2="658" y2="92" stroke="var(--link)" strokeWidth="2" markerEnd="url(#gv-arr)" />
+        {[218, 454, 690].map((x) => (
+          <line key={x} x1={x} y1="96" x2={x + 28} y2="96" className="gv-flow" markerEnd="url(#gv-arr)" />
+        ))}
 
-        {/* Feedback loop arrow */}
         <path
-          d="M 750 150 L 750 198 L 112 198 L 112 154"
+          d="M 822 170 V 228 Q 822 238 812 238 H 124 Q 114 238 114 228 V 176"
           fill="none"
-          stroke="var(--good)"
-          strokeWidth="1.6"
-          strokeDasharray="5 4"
+          className="gv-flow gv-flow--loop"
           markerEnd="url(#gv-arr-good)"
         />
-        <rect x="292" y="185" width="276" height="24" rx="4" fill="var(--body-background)" stroke="var(--good)" strokeWidth="1" />
-        <text x="430" y="201" textAnchor="middle" className="gv-svg-mono" fill="var(--good)" fontSize="10.5">
-          11.32 MiB Zero-Network Offline Receipt Loop
+        <rect x="322" y="225" width="316" height="26" rx="13" fill="var(--gray-100)" stroke="var(--good)" strokeOpacity="0.5" />
+        <text x="480" y="242" textAnchor="middle" className="gv-svg-mono" fill="var(--good)" fontSize="10.5" letterSpacing="0.04em">
+          11.32 MiB ZERO-NETWORK OFFLINE RECEIPT LOOP
         </text>
 
-        {/* Layer 1 */}
-        <g style={nodeStyle('a2a')} onClick={() => setActive('a2a')}>
-          <rect
-            x="20"
-            y="34"
-            width="184"
-            height="116"
-            rx="7"
-            fill="var(--gray-100)"
-            stroke={active === 'a2a' ? 'var(--good)' : 'var(--gray-200)'}
-            strokeWidth={active === 'a2a' ? '2.2' : '1.2'}
-          />
-          <text x="34" y="56" className="gv-svg-mono" fill="var(--good)" fontSize="10">01 · OVERSIGHT</text>
-          <text x="34" y="79" className="gv-svg-title" fontSize="14">A2A Latent Wire</text>
-          <text x="34" y="100" className="gv-svg-sub" fontSize="11.5">256 B · 27.6 ms (59.3x)</text>
-          <text x="34" y="118" className="gv-svg-sub" fontSize="11.5">98.67% regime acc</text>
-          <text x="34" y="136" className="gv-svg-mono" fill="var(--good)" fontSize="10.5">18/18 poison caught</text>
-        </g>
-
-        {/* Layer 2 */}
-        <g style={nodeStyle('qr')} onClick={() => setActive('qr')}>
-          <rect
-            x="234"
-            y="34"
-            width="184"
-            height="116"
-            rx="7"
-            fill="var(--gray-100)"
-            stroke={active === 'qr' ? 'var(--link)' : 'var(--gray-200)'}
-            strokeWidth={active === 'qr' ? '2.2' : '1.2'}
-          />
-          <text x="248" y="56" className="gv-svg-mono" fill="var(--link)" fontSize="10">02 · WEIGHT SAFETY</text>
-          <text x="248" y="79" className="gv-svg-title" fontSize="14">QR + Plato&apos;s Key</text>
-          <text x="248" y="100" className="gv-svg-sub" fontSize="11.5">52x-534x lower KL</text>
-          <text x="248" y="118" className="gv-svg-sub" fontSize="11.5">0/200 MMLU flips</text>
-          <text x="248" y="136" className="gv-svg-mono" fill="var(--link)" fontSize="10.5">0.952 U_B transfer</text>
-        </g>
-
-        {/* Layer 3 */}
-        <g style={nodeStyle('holdout')} onClick={() => setActive('holdout')}>
-          <rect
-            x="448"
-            y="34"
-            width="184"
-            height="116"
-            rx="7"
-            fill="var(--gray-100)"
-            stroke={active === 'holdout' ? 'var(--warn)' : 'var(--gray-200)'}
-            strokeWidth={active === 'holdout' ? '2.2' : '1.2'}
-          />
-          <text x="462" y="56" className="gv-svg-mono" fill="var(--warn)" fontSize="10">03 · EVAL GATE</text>
-          <text x="462" y="79" className="gv-svg-title" fontSize="14">Anytime Holdout</text>
-          <text x="462" y="100" className="gv-svg-sub" fontSize="11.5">EB + MDL e-process</text>
-          <text x="462" y="118" className="gv-svg-sub" fontSize="11.5">2/2 tamper blocked</text>
-          <text x="462" y="136" className="gv-svg-mono" fill="var(--warn)" fontSize="10.5">0/59,200 violations</text>
-        </g>
-
-        {/* Layer 4 */}
-        <g style={nodeStyle('pqai')} onClick={() => setActive('pqai')}>
-          <rect
-            x="662"
-            y="34"
-            width="178"
-            height="116"
-            rx="7"
-            fill="var(--gray-100)"
-            stroke={active === 'pqai' ? 'var(--good)' : 'var(--gray-200)'}
-            strokeWidth={active === 'pqai' ? '2.2' : '1.2'}
-          />
-          <text x="676" y="56" className="gv-svg-mono" fill="var(--good)" fontSize="10">04 · PQAI RUNTIME</text>
-          <text x="676" y="79" className="gv-svg-title" fontSize="14">Abzu + TDX T3</text>
-          <text x="676" y="100" className="gv-svg-sub" fontSize="11.5">48 B frame (356x)</text>
-          <text x="676" y="118" className="gv-svg-sub" fontSize="11.5">ML-DSA-65 + Lean 4</text>
-          <text x="676" y="136" className="gv-svg-mono" fill="var(--good)" fontSize="10.5">0/50 IFC · 0/552</text>
-        </g>
+        {LOOP_NODES.map((n, i) => {
+          const x = 12 + i * 236
+          const on = active === n.id
+          return (
+            <g
+              key={n.id}
+              className={`gv-node ${on ? 'is-on' : ''}`}
+              role="button"
+              tabIndex={0}
+              aria-pressed={on}
+              aria-label={`${n.name}: ${n.big} ${n.unit}`}
+              onClick={() => setActive(n.id)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault()
+                  setActive(n.id)
+                }
+              }}
+            >
+              <rect x={x} y="22" width="204" height="148" rx="10" className="gv-node__bg" stroke={on ? n.color : 'var(--gray-200)'} />
+              <rect x={x} y="22" width="204" height="3" rx="1.5" fill={n.color} opacity={on ? 1 : 0.35} />
+              <text x={x + 18} y="50" className="gv-svg-mono" fill={n.color} fontSize="10" letterSpacing="0.08em">{n.tag}</text>
+              <text x={x + 18} y="74" className="gv-svg-title" fontSize="15.5">{n.name}</text>
+              <text x={x + 18} y="118" className="gv-svg-big" fontSize="36">{n.big}</text>
+              <text x={x + 18} y="137" className="gv-svg-sub" fontSize="10.5">{n.unit}</text>
+              <text x={x + 18} y="156" className="gv-svg-mono" fill={n.color} fontSize="10">{n.foot}</text>
+            </g>
+          )
+        })}
       </svg>
 
-      <div className="gv-inspector">
+      <div className="gv-inspector" key={active}>
         <div className="gv-inspector__top">
-          <span className="gv-kicker">{info.code}</span>
+          <span className="gv-kicker" style={{ color: activeNode.color }}>{info.code} · Invariant</span>
           <strong>{info.title}</strong>
         </div>
         <p className="gv-inspector__inv">{info.invariant}</p>
         <div className="gv-inspector__grid">
           <div className="gv-inspector__box gv-inspector__box--good">
-            <span>Proven So Far</span>
+            <span>Proven so far</span>
             <p>{info.proven}</p>
           </div>
           <div className="gv-inspector__box gv-inspector__box--warn">
-            <span>Honest Scope Boundary</span>
+            <span>Honest scope boundary</span>
             <p>{info.boundary}</p>
           </div>
           <div className="gv-inspector__box gv-inspector__box--link">
-            <span>Unlocked by $20k Grant</span>
+            <span>Unlocked by the grant</span>
             <p>{info.unlock}</p>
           </div>
         </div>
@@ -281,6 +225,8 @@ export function A2ALatentParetoViz() {
               fill="none"
               stroke="var(--good)"
               strokeWidth="2.4"
+              pathLength={1}
+              className="gv-draw"
               markerEnd="url(#gv-pareto-arr)"
             />
 
@@ -319,13 +265,13 @@ export function A2ALatentParetoViz() {
           <svg viewBox="0 0 400 250" className="gv-svg" role="img" aria-label="Latency comparison 59.3x faster than English">
             {/* Bar 1: English CoT */}
             <text x="20" y="42" className="gv-svg-mono" fill="var(--color-link)" fontSize="10.5">English CoT Text Monitor (~1,637 ms / step)</text>
-            <rect x="20" y="52" width="350" height="28" rx="4" fill="var(--bad)" fillOpacity="0.22" stroke="var(--bad)" strokeWidth="1" />
-            <text x="360" y="70" textAnchor="end" className="gv-svg-mono" fill="var(--bad)" fontSize="10.5">1.0x baseline · lossy text</text>
+            <rect x="20" y="52" width="350" height="28" rx="4" fill="var(--bad)" fillOpacity="0.22" stroke="var(--bad)" strokeWidth="1" className="gv-grow" />
+            <text x="360" y="70" textAnchor="end" className="gv-svg-mono" fill="var(--bad)" fontSize="10.5">1.0x baseline · bars to scale</text>
 
             {/* Bar 2: 256-B Latent Wire */}
             <text x="20" y="114" className="gv-svg-mono" fill="var(--good)" fontSize="10.5">A2A 256-Byte Cross-Family Latent Wire (27.6 ms)</text>
-            <rect x="20" y="124" width="18" height="28" rx="4" fill="var(--good)" />
-            <text x="48" y="142" className="gv-svg-mono" fill="var(--good)" fontSize="11.5" fontWeight="600">
+            <rect x="20" y="124" width="5.9" height="28" rx="1.5" fill="var(--good)" className="gv-grow" />
+            <text x="36" y="142" className="gv-svg-mono" fill="var(--good)" fontSize="11.5" fontWeight="600">
               59.3x faster · 98.67% 3-class regime accuracy
             </text>
 
@@ -421,6 +367,8 @@ export function QRAndHoldoutViz() {
 
           {/* Raw null spike */}
           <polyline
+            pathLength={1}
+            className="gv-draw"
             fill="none"
             stroke="var(--bad)"
             strokeWidth="2"
@@ -436,6 +384,8 @@ export function QRAndHoldoutViz() {
           {peekingMode === 'anytime' && (
             <>
               <polyline
+                pathLength={1}
+                className="gv-draw"
                 fill="none"
                 stroke="var(--good)"
                 strokeWidth="2.4"
@@ -479,17 +429,17 @@ export function PQAIWireViz() {
         <text x="18" y="26" className="gv-svg-mono" fill="var(--color-link)" fontSize="10.5">
           Per-Message SLH-DSA-128f Signature Overhead: 17,088 Bytes / Frame
         </text>
-        <rect x="18" y="36" width="820" height="22" rx="4" fill="var(--bad)" fillOpacity="0.2" stroke="var(--bad)" />
+        <rect x="18" y="36" width="820" height="22" rx="4" fill="var(--bad)" fillOpacity="0.2" stroke="var(--bad)" className="gv-grow" />
         <text x="828" y="51" textAnchor="end" className="gv-svg-mono" fill="var(--bad)" fontSize="10">
-          17,088 B (1.0x naive PQ agent messaging)
+          17,088 B (1.0x naive PQ agent messaging) · bars to scale
         </text>
 
         {/* Abzu 48 B hot frame */}
         <text x="18" y="84" className="gv-svg-mono" fill="var(--good)" fontSize="10.5">
           Abzu 4-Tier Monotonic PQAI Mesh (X25519MLKEM768 + SLH-DSA-128f Root): 48 Bytes / Hot Frame
         </text>
-        <rect x="18" y="94" width="16" height="22" rx="3" fill="var(--good)" />
-        <text x="44" y="109" className="gv-svg-mono" fill="var(--good)" fontSize="11.5" fontWeight="600">
+        <rect x="18" y="94" width="2.3" height="22" rx="1" fill="var(--good)" className="gv-grow" />
+        <text x="30" y="109" className="gv-svg-mono" fill="var(--good)" fontSize="11.5" fontWeight="600">
           48 B · 356.0x wire amortization · 12 #![forbid(unsafe_code)] Rust crates
         </text>
 

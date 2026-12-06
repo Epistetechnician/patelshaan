@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import './research.css'
 import './grant.css'
 import { EcdsaLivePareto } from './components/EcdsaLivePareto'
@@ -138,7 +138,7 @@ const UNLOCK_MATRIX = [
   {
     track: 'TDX / PQAI / CI ($1,500)',
     pct: 7.5,
-    color: 'var(--line)',
+    color: 'var(--gray-500)',
     now: 'Single-node TDX T3 attestation bundle & local PQAI microbenchmarks',
     after: 'Multi-node GCP Intel TDX + X25519MLKEM768/SLH-DSA-128f latency benchmarks & automated clean Linux CI replay',
   },
@@ -187,6 +187,27 @@ const SUPPORTING_LINKS = [
   },
 ]
 
+const SECTIONS = [
+  ['architecture', 'Architecture'],
+  ['breakthroughs', 'Breakthroughs'],
+  ['pqai-live', 'PQAI Live'],
+  ['evidence', 'Evidence'],
+  ['unlocks', 'Execution Map'],
+] as const
+
+const HERO_KPIS = [
+  { to: 59.3, decimals: 1, prefix: '', suffix: 'x', label: 'faster cross-family safety monitoring', sub: '256 B latent wire · 27.6 ms · 98.67% regime accuracy' },
+  { to: 60.8, decimals: 1, prefix: '+', suffix: ' pp', label: 'held-out refusal, with better capability', sub: '39.2% to 100.0% · GSM8K NLL 0.3010 to 0.2866' },
+  { to: 534, decimals: 0, prefix: '', suffix: 'x', label: 'lower replay KL drift at peak', sub: 'Exact QR null-space on Qwen3-30B-A3B · 0/200 MMLU flips' },
+  { to: 356, decimals: 0, prefix: '', suffix: 'x', label: 'post-quantum wire amortization', sub: '48 B hot frames · 7 Lean 4 modules, 0 sorry' },
+]
+
+const BADGE_CLASS: Record<EvidenceRow['category'], string> = {
+  nulls: 'gp-badge--warn',
+  private: 'gp-badge--good',
+  public: 'gp-badge--link',
+}
+
 function readSavedLightMode(): boolean {
   try {
     return localStorage.getItem('rp-theme-v2') === 'light'
@@ -195,14 +216,110 @@ function readSavedLightMode(): boolean {
   }
 }
 
+function CountUp({ to, decimals, prefix, suffix }: { to: number; decimals: number; prefix: string; suffix: string }) {
+  const ref = useRef<HTMLSpanElement>(null)
+  const final = `${prefix}${to.toFixed(decimals)}`
+
+  useEffect(() => {
+    const el = ref.current
+    if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    let raf = 0
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return
+        io.disconnect()
+        const start = performance.now()
+        const tick = (now: number) => {
+          const k = Math.min(1, (now - start) / 1400)
+          const eased = 1 - Math.pow(1 - k, 4)
+          el.textContent = `${prefix}${(to * eased).toFixed(decimals)}`
+          if (k < 1) raf = requestAnimationFrame(tick)
+        }
+        raf = requestAnimationFrame(tick)
+      },
+      { threshold: 0.6 },
+    )
+    io.observe(el)
+    return () => {
+      io.disconnect()
+      cancelAnimationFrame(raf)
+    }
+  }, [to, decimals, prefix])
+
+  return (
+    <>
+      <span ref={ref}>{final}</span>
+      <small>{suffix}</small>
+    </>
+  )
+}
+
+function SectionHead({ n, title, deck }: { n: string; title: string; deck: string }) {
+  return (
+    <div className="gp-section__head gp-reveal">
+      <span className="gp-section__num">{n}</span>
+      <div>
+        <h2>{title}</h2>
+        <p className="gp-section__deck">{deck}</p>
+      </div>
+    </div>
+  )
+}
+
 export default function GrantPage() {
   const [filter, setFilter] = useState<EvidenceCategory>('all')
   const [lightMode, setLightMode] = useState<boolean>(readSavedLightMode)
+  const [current, setCurrent] = useState<string>('')
+  const shellRef = useRef<HTMLDivElement>(null)
+  const progressRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    document.title = 'Holistic AI Safety & PQAI Visual Dossier | Shaan Patel'
+    document.title = 'Proof Before Trust: Holistic AI Safety & PQAI Dossier | Shaan Patel'
     return () => {
       document.title = 'Shaan Patel'
+    }
+  }, [])
+
+  useEffect(() => {
+    const shell = shellRef.current
+    if (!shell) return
+    shell.dataset.armed = '1'
+
+    const reveal = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-in')
+            reveal.unobserve(entry.target)
+          }
+        }
+      },
+      { threshold: 0.12, rootMargin: '0px 0px -6% 0px' },
+    )
+    shell.querySelectorAll('.gp-reveal, .gv-card').forEach((el) => reveal.observe(el))
+
+    const spy = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) setCurrent(entry.target.id)
+        }
+      },
+      { rootMargin: '-35% 0px -60% 0px' },
+    )
+    shell.querySelectorAll('section[id]').forEach((el) => spy.observe(el))
+
+    const onScroll = () => {
+      const max = document.documentElement.scrollHeight - window.innerHeight
+      const k = max > 0 ? Math.min(1, window.scrollY / max) : 0
+      if (progressRef.current) progressRef.current.style.transform = `scaleX(${k})`
+    }
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+
+    return () => {
+      reveal.disconnect()
+      spy.disconnect()
+      window.removeEventListener('scroll', onScroll)
     }
   }, [])
 
@@ -221,6 +338,12 @@ export default function GrantPage() {
     }
   }
 
+  const counts: Record<EvidenceCategory, number> = {
+    all: EVIDENCE_ROWS.length,
+    public: EVIDENCE_ROWS.filter((r) => r.category === 'public').length,
+    private: EVIDENCE_ROWS.filter((r) => r.category === 'private').length,
+    nulls: EVIDENCE_ROWS.filter((r) => r.category === 'nulls').length,
+  }
   const visibleRows =
     filter === 'all' ? EVIDENCE_ROWS : EVIDENCE_ROWS.filter((row) => row.category === filter)
 
@@ -231,208 +354,251 @@ export default function GrantPage() {
 
   return (
     <div className="rp">
-      <div className="gp-shell">
+      <div className="gp-shell" ref={shellRef}>
         <nav className="gp-nav" aria-label="Technical dossier navigation">
           <div className="gp-nav__left">
             <a href="#/">shaan4d.xyz</a>
             <span>/</span>
             <a href="#/research">research</a>
             <span>/</span>
-            <span>grants/holistic-AI-safety</span>
+            <span className="gp-nav__here">holistic-AI-safety</span>
           </div>
           <div className="gp-nav__links">
-            <a href="#/grants/holistic-AI-safety" onClick={jump('architecture')}>Architecture</a>
-            <a href="#/grants/holistic-AI-safety" onClick={jump('breakthroughs')}>Breakthroughs</a>
-            <a href="#/grants/holistic-AI-safety" onClick={jump('pqai-live')}>PQAI Live</a>
-            <a href="#/grants/holistic-AI-safety" onClick={jump('evidence')}>Evidence</a>
-            <a href="#/grants/holistic-AI-safety" onClick={jump('unlocks')}>Execution Map</a>
+            {SECTIONS.map(([id, label]) => (
+              <a
+                key={id}
+                href="#/grants/holistic-AI-safety"
+                className={current === id ? 'is-current' : undefined}
+                onClick={jump(id)}
+              >
+                {label}
+              </a>
+            ))}
             <button type="button" className="gp-theme-btn" onClick={toggleTheme}>
               {lightMode ? 'Dark' : 'Light'}
             </button>
           </div>
+          <div className="gp-nav__progress" ref={progressRef} aria-hidden="true" />
         </nav>
 
         <header className="gp-hero">
-          <div className="gp-eyebrow">Live Technical Dossier · Interactive Proof Companion · Verifiable AI Safety &amp; PQAI</div>
-          <h1>Proof Before Trust: Visual Evidence Across Monitoring, Weight Safety, Holdouts &amp; PQAI</h1>
+          <div className="gp-hero__grid" aria-hidden="true" />
+          <div className="gp-eyebrow">
+            <span className="gp-eyebrow__dot" />
+            Live technical dossier · Verifiable AI safety &amp; PQAI
+          </div>
+          <h1>
+            Proof before trust.
+            <em>Four interlocking gates, every claim with a receipt.</em>
+          </h1>
           <p className="gp-lead">
-            Instead of repeating a grant narrative, this companion dossier lets you inspect the actual architecture, Pareto shifts, live Shor cryptanalysis frontier, signed receipts, and published negative results built across our private and public repos on under $400 of metered GPU spend.
+            Monitoring, weight safety, sealed evaluation, and post-quantum containment, built as one fail-closed loop across private and public repos on under $400 of metered GPU spend. Inspect the architecture, the Pareto shifts, the live Shor frontier, the signed receipts, and the nulls we published against ourselves.
           </p>
+          <div className="gp-hero__cta">
+            <a className="gp-btn gp-btn--solid" href="#/grants/holistic-AI-safety" onClick={jump('architecture')}>
+              Inspect the loop
+            </a>
+            <a className="gp-btn" href="#/grants/holistic-AI-safety" onClick={jump('evidence')}>
+              Open the evidence ledger
+            </a>
+          </div>
 
           <div className="gp-kpis">
-            <div className="gp-kpi">
-              <div className="gp-kpi__val">59.3x / 98.67%</div>
-              <div className="gp-kpi__label">256-B cross-family latent safety wire vs. English CoT (27.6 ms)</div>
-            </div>
-            <div className="gp-kpi">
-              <div className="gp-kpi__val">+60.8 pp Refusal</div>
-              <div className="gp-kpi__label">39.2% -&gt; 100% held-out refusal + lower GSM8K NLL + 18/18 stealth poison caught</div>
-            </div>
-            <div className="gp-kpi">
-              <div className="gp-kpi__val">52x to 534x KL</div>
-              <div className="gp-kpi__label">Exact QR null-space drift reduction on Qwen3-30B-A3B (0/200 MMLU flips)</div>
-            </div>
-            <div className="gp-kpi">
-              <div className="gp-kpi__val">356x PQAI / &lt;$400</div>
-              <div className="gp-kpi__label">48-B post-quantum hot frames (0 sorry Lean 4) shipped on &lt;$400 total GPU spend</div>
-            </div>
+            {HERO_KPIS.map((kpi) => (
+              <div className="gp-kpi" key={kpi.label}>
+                <div className="gp-kpi__val">
+                  <CountUp to={kpi.to} decimals={kpi.decimals} prefix={kpi.prefix} suffix={kpi.suffix} />
+                </div>
+                <div className="gp-kpi__label">{kpi.label}</div>
+                <div className="gp-kpi__sub">{kpi.sub}</div>
+              </div>
+            ))}
+          </div>
+
+          <div className="gp-meta-row">
+            <span><strong>{EVIDENCE_ROWS.length}</strong> audited artifacts</span>
+            <span><strong>{counts.nulls}</strong> published nulls</span>
+            <span><strong>0/552</strong> hostile admissions</span>
+            <span><strong>5/5</strong> TDX T3 gates</span>
+            <span><strong>&lt;$400</strong> total GPU spend</span>
           </div>
         </header>
 
         <section id="architecture" className="gp-section">
-          <div className="gp-section__head">
-            <h2>1. Closed-Loop System Architecture</h2>
-            <span className="gp-section__kicker">Click any layer to inspect invariants &amp; honest limits</span>
+          <SectionHead
+            n="01"
+            title="One closed loop, four gates"
+            deck="Each layer fails closed and hands a receipt to the next. Select a gate to see its invariant, what is proven, and where the proof stops."
+          />
+          <div className="gp-reveal">
+            <HolisticLoopDiagram />
           </div>
-          <HolisticLoopDiagram />
         </section>
 
         <section id="breakthroughs" className="gp-section">
-          <div className="gp-section__head">
-            <h2>2. Proven Breakthroughs &amp; Pareto Frontiers</h2>
-            <span className="gp-section__kicker">Interactive data visualizations from metered runs</span>
+          <SectionHead
+            n="02"
+            title="Breakthroughs and Pareto frontiers"
+            deck="Measured on metered runs. Safety went up while capability also improved, drift collapsed, and the gate held against its own null."
+          />
+          <div className="gp-stack">
+            <A2ALatentParetoViz />
+            <QRAndHoldoutViz />
           </div>
-          <A2ALatentParetoViz />
-          <div style={{ height: 18 }} />
-          <QRAndHoldoutViz />
         </section>
 
         <section id="pqai-live" className="gp-section">
-          <div className="gp-section__head">
-            <h2>3. Why Post-Quantum AI (PQAI) Now: Live Offensive &amp; Defensive Evidence</h2>
-            <span className="gp-section__kicker">Live ECDSA.Fail Pareto feed + Abzu 48-B PQAI mesh</span>
+          <SectionHead
+            n="03"
+            title="Why post-quantum AI, now"
+            deck="Offense and defense on one page: the live ECDSA.Fail frontier shows how fast AI-assisted search compresses elliptic-curve margins, and Abzu is the containment answer."
+          />
+          <div className="gp-duel gp-reveal">
+            <div className="gp-duel__side gp-duel__side--bad">
+              <span>Offense · arXiv:2609.09582</span>
+              <strong>86.1%</strong>
+              <p>reduction in reversible secp256k1 point-addition Q*T, over 50% below the Google disclosure.</p>
+            </div>
+            <div className="gp-duel__vs" aria-hidden="true">vs</div>
+            <div className="gp-duel__side gp-duel__side--good">
+              <span>Defense · Abzu / playbox</span>
+              <strong>48 B</strong>
+              <p>post-quantum hot frames over X25519MLKEM768 + SLH-DSA-128f, 356x lighter than naive per-message signing.</p>
+            </div>
           </div>
-          <p>
-            Our offensive autoresearch on <code>ECDSA.Fail</code> (arXiv:2609.09582) shows how fast AI-assisted search compresses classical elliptic-curve security margins. Below is the live Pareto frontier from the public evaluator paired with our defensive <code>Abzu</code> / <code>playbox</code> PQAI containment stack.
-          </p>
-          <div className="gv-live-wrap">
-            <EcdsaLivePareto />
+          <div className="gp-stack">
+            <div className="gv-live-wrap gp-reveal">
+              <EcdsaLivePareto />
+            </div>
+            <PQAIWireViz />
           </div>
-          <div style={{ height: 18 }} />
-          <PQAIWireViz />
         </section>
 
         <section id="evidence" className="gp-section">
-          <div className="gp-section__head">
-            <h2>4. Private, Public &amp; Negative Results Ledger</h2>
-            <span className="gp-section__kicker">Filterable inventory including published nulls</span>
-          </div>
+          <SectionHead
+            n="04"
+            title="The evidence ledger"
+            deck="Private, public, and negative results in one inventory. Every row carries its own audit trail, including the ones that did not go our way."
+          />
 
-          <div className="gp-filters" role="tablist" aria-label="Filter evidence">
+          <div className="gp-filters gp-reveal" role="tablist" aria-label="Filter evidence">
             {(
               [
-                ['all', `All (${EVIDENCE_ROWS.length})`],
-                ['public', 'Public Repos & Papers'],
-                ['private', 'Private Staging Breakthroughs'],
-                ['nulls', 'Published Nulls & Confounds'],
+                ['all', 'All'],
+                ['public', 'Public repos & papers'],
+                ['private', 'Private staging'],
+                ['nulls', 'Nulls & confounds'],
               ] as const
             ).map(([key, label]) => (
               <button
                 key={key}
                 type="button"
+                role="tab"
+                aria-selected={filter === key}
                 className={`gp-filter-btn ${filter === key ? 'is-active' : ''}`}
                 onClick={() => setFilter(key)}
               >
                 {label}
+                <span>{counts[key]}</span>
               </button>
             ))}
           </div>
 
-          <div className="gp-table-wrap">
-            <table className="gp-table">
-              <thead>
-                <tr>
-                  <th>Artifact</th>
-                  <th>Visibility</th>
-                  <th>Measured Outcome</th>
-                  <th>Audit / Receipt</th>
-                </tr>
-              </thead>
-              <tbody>
-                {visibleRows.map((row) => (
-                  <tr key={row.id}>
-                    <td>
-                      {row.href ? (
-                        <a href={row.href} target="_blank" rel="noreferrer">
-                          {row.name}
-                        </a>
-                      ) : (
-                        <strong>{row.name}</strong>
-                      )}
-                    </td>
-                    <td>
-                      <span
-                        className={`gp-badge ${
-                          row.category === 'nulls'
-                            ? 'gp-badge--warn'
-                            : row.category === 'private'
-                              ? 'gp-badge--good'
-                              : 'gp-badge--link'
-                        }`}
-                      >
-                        {row.visibility}
-                      </span>
-                    </td>
-                    <td>{row.result}</td>
-                    <td>{row.verification}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <ol className="gp-ledger">
+            {visibleRows.map((row) => (
+              <li key={row.id} className={`gp-ledger__row gp-ledger__row--${row.category}`}>
+                <div className="gp-ledger__id">
+                  <span className="gp-ledger__n">
+                    {String(EVIDENCE_ROWS.indexOf(row) + 1).padStart(2, '0')}
+                  </span>
+                  <span className={`gp-badge ${BADGE_CLASS[row.category]}`}>{row.visibility}</span>
+                </div>
+                <div className="gp-ledger__body">
+                  <h3>
+                    {row.href ? (
+                      <a href={row.href} target="_blank" rel="noreferrer">
+                        {row.name}
+                        <span aria-hidden="true"> ↗</span>
+                      </a>
+                    ) : (
+                      row.name
+                    )}
+                  </h3>
+                  <p>{row.result}</p>
+                  <div className="gp-ledger__receipt">
+                    <span aria-hidden="true">✓</span>
+                    {row.verification}
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ol>
         </section>
 
         <section id="unlocks" className="gp-section">
-          <div className="gp-section__head">
-            <h2>5. Execution Delta: Current Prototype vs. 10-Week Grant Unlock ($20,000)</h2>
-            <span className="gp-section__kicker">Concrete before-and-after state transition</span>
+          <SectionHead
+            n="05"
+            title="What $20,000 and 10 weeks unlock"
+            deck="A concrete state transition for every dollar: what exists today, and what it becomes."
+          />
+
+          <div className="gp-budget gp-reveal">
+            <div className="gp-budget-bar" aria-label="Budget allocation breakdown">
+              {UNLOCK_MATRIX.map((item) => (
+                <div
+                  key={item.track}
+                  className="gp-budget-seg"
+                  style={{ width: `${item.pct}%`, background: item.color }}
+                  title={`${item.track} (${item.pct}%)`}
+                />
+              ))}
+            </div>
+            <div className="gp-budget-legend">
+              {UNLOCK_MATRIX.map((item) => (
+                <div key={item.track} style={{ width: `${item.pct}%` }}>
+                  <strong>{item.pct}%</strong>
+                </div>
+              ))}
+            </div>
           </div>
 
-          <div className="gp-budget-bar" aria-label="Budget allocation breakdown">
-            {UNLOCK_MATRIX.map((item) => (
-              <div
-                key={item.track}
-                className="gp-budget-seg"
-                style={{ width: `${item.pct}%`, background: item.color }}
-                title={`${item.track} (${item.pct}%)`}
-              />
+          <div className="gp-unlocks">
+            <div className="gp-unlocks__head" aria-hidden="true">
+              <span>Allocation</span>
+              <span>Proven today (&lt;$400 GPU)</span>
+              <span />
+              <span>Unlocked in 10 weeks</span>
+            </div>
+            {UNLOCK_MATRIX.map((row) => (
+              <div className="gp-unlock gp-reveal" key={row.track} style={{ ['--seg' as string]: row.color }}>
+                <div className="gp-unlock__track">{row.track}</div>
+                <p className="gp-unlock__now">{row.now}</p>
+                <span className="gp-unlock__arrow" aria-hidden="true">→</span>
+                <p className="gp-unlock__after">{row.after}</p>
+              </div>
             ))}
           </div>
 
-          <div className="gp-table-wrap">
-            <table className="gp-table">
-              <thead>
-                <tr>
-                  <th>Allocation</th>
-                  <th>Proven Today (&lt;$400 GPU)</th>
-                  <th>Unlocked in 10 Weeks ($20k)</th>
-                </tr>
-              </thead>
-              <tbody>
-                {UNLOCK_MATRIX.map((row) => (
-                  <tr key={row.track}>
-                    <td><strong>{row.track}</strong></td>
-                    <td>{row.now}</td>
-                    <td>{row.after}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
+          <h3 className="gp-subhead gp-reveal">Go deeper</h3>
           <div className="gp-links-grid">
-            {SUPPORTING_LINKS.map((link) => (
-              <a
-                key={link.url}
-                className="gp-link-card"
-                href={link.url}
-                target={link.url.startsWith('https://shaan4d.xyz/#') ? undefined : '_blank'}
-                rel={link.url.startsWith('https://shaan4d.xyz/#') ? undefined : 'noreferrer'}
-              >
-                <div className="gp-link-card__title">{link.title}</div>
-                <div className="gp-link-card__desc">{link.desc}</div>
-              </a>
-            ))}
+            {SUPPORTING_LINKS.map((link) => {
+              const internal = link.url.startsWith('https://shaan4d.xyz/#')
+              return (
+                <a
+                  key={link.url}
+                  className="gp-link-card gp-reveal"
+                  href={link.url}
+                  target={internal ? undefined : '_blank'}
+                  rel={internal ? undefined : 'noreferrer'}
+                >
+                  <div className="gp-link-card__title">
+                    {link.title}
+                    <span aria-hidden="true">↗</span>
+                  </div>
+                  <div className="gp-link-card__desc">{link.desc}</div>
+                </a>
+              )
+            })}
           </div>
         </section>
 

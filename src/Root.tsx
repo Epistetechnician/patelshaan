@@ -3,6 +3,8 @@ import App from './App.tsx'
 
 const loadResearch = () => import('./ResearchPage.tsx')
 const ResearchModule = lazy(loadResearch)
+const loadGrant = () => import('./GrantPage.tsx')
+const GrantModule = lazy(loadGrant)
 
 function readSavedLightMode(): boolean {
   try {
@@ -19,7 +21,7 @@ export default function Root() {
     const onChange = () => {
       const next = window.location.hash
       setHash(next)
-      if (next.startsWith('#/research') && !next.includes('?t=')) {
+      if ((next.startsWith('#/research') || next.toLowerCase().startsWith('#/grants/')) && !next.includes('?t=')) {
         window.scrollTo(0, 0)
       }
     }
@@ -35,7 +37,8 @@ export default function Root() {
   }, [])
 
   const match = hash.match(/^#\/research\/?([\w-]*)(?:\?t=([\w-]+))?/)
-  const isPaperRoute = Boolean(match)
+  const isGrantRoute = /^#\/grants\/holistic-ai-safety\/?$/i.test(hash)
+  const isPaperRoute = Boolean(match) || isGrantRoute
 
   useEffect(() => {
     document.documentElement.classList.toggle('paper', isPaperRoute)
@@ -46,6 +49,14 @@ export default function Root() {
       themeMeta.setAttribute('content', isLight ? '#ffffff' : '#141414')
     }
   }, [isPaperRoute])
+
+  if (isGrantRoute) {
+    return (
+      <Suspense fallback={<div className="rp" aria-busy="true" />}>
+        <GrantModule />
+      </Suspense>
+    )
+  }
 
   if (match) {
     return (

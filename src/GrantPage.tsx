@@ -457,13 +457,13 @@ export default function GrantPage() {
             <div className="gp-duel__side gp-duel__side--bad">
               <span>Offense · arXiv:2609.09582</span>
               <strong>86.1%</strong>
-              <p>reduction in reversible secp256k1 point-addition Q*T, over 50% below the Google disclosure.</p>
+              <p>reduction in reversible secp256k1 point-addition Q*T, more than 50% below the Google disclosure.</p>
             </div>
             <div className="gp-duel__vs" aria-hidden="true">vs</div>
             <div className="gp-duel__side gp-duel__side--good">
               <span>Defense · Abzu / playbox</span>
               <strong>48 B</strong>
-              <p>post-quantum hot frames over X25519MLKEM768 + SLH-DSA-128f, 356x lighter than naive per-message signing.</p>
+              <p>post-quantum hot frames over X25519MLKEM768 + SLH-DSA-128f, 356× lighter than signing every message.</p>
             </div>
           </div>
           <div className="gp-stack">

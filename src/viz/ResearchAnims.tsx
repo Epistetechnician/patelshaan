@@ -3045,92 +3045,136 @@ function renderEchelonRlvrPareto(
 ) {
   const data = raw as EchelonJson | null
   const rlvr = data?.halo_rlvr_pareto
-  const prog = ease(seg(p, 0.04, 0.78))
+  const prog = ease(seg(p, 0.04, 0.76))
   const pulse = 0.5 + 0.5 * Math.sin(p * Math.PI * 6)
 
+  const padX = 18
   label(
     ctx,
-    'EXECUTION-VERIFIED RLVR PARETO (A100-80GB, β_KL = 0)  ·  4B VS. 32B FRONTIER (H200)',
-    16,
+    'PLATE I · A100-80GB RLVR PARETO (β_KL = 0 VS. KL SWEEP, EWC, O-LORA)',
+    padX,
     18,
     C.mute,
     MONO_S,
   )
   if (!rlvr) {
-    label(ctx, 'Loading halo_rlvr_pareto receipt...', 16, H / 2, C.mute, MONO_B)
+    label(ctx, 'Loading halo_rlvr_pareto receipt...', padX, H / 2, C.mute, MONO_B)
     return
   }
 
-  const splitX = Math.round(W * 0.54)
-  // Subtle vertical divider between plates
-  ctx.strokeStyle = C.line
-  ctx.lineWidth = 1
-  ctx.beginPath()
-  ctx.moveTo(splitX, 34)
-  ctx.lineTo(splitX, H - 32)
-  ctx.stroke()
+  // ── BAND 1 (TOP): Full-Width A100-80GB Pareto Scatter ─────────────────
+  const plotL = 52
+  const plotR = W - 22
+  const plotT = 46
+  const plotB = 236
+  const plotW = plotR - plotL
+  const plotH = plotB - plotT
 
-  // ── LEFT PLATE: A100-80GB Pareto Scatter ──────────────────────────────
-  const padL = 44
-  const padR = 18
-  const padT = 56
-  const padB = 56
-  const plotW = splitX - padL - padR
-  const plotH = H - padT - padB
+  // Compact top-right inline legend for Band 1
+  const legItems = [
+    { txt: 'NullSpaceEchelon (β_KL=0)', c: rgb(COOL) },
+    { txt: 'AdamW + KL(β)', c: rgb(MID) },
+    { txt: 'KL(0.5) collapse', c: rgb(HOT) },
+    { txt: 'EWC / O-LoRA', c: C.mute },
+  ]
+  ctx.save()
+  ctx.font = MONO_S
+  let lx = plotR
+  for (let i = legItems.length - 1; i >= 0; i--) {
+    const it = legItems[i]
+    const tw = ctx.measureText(it.txt).width
+    lx -= tw
+    ctx.fillStyle = C.mute
+    ctx.textAlign = 'left'
+    ctx.fillText(it.txt, lx, 34)
+    ctx.fillStyle = it.c
+    ctx.beginPath()
+    ctx.arc(lx - 7, 30.5, 3.2, 0, Math.PI * 2)
+    ctx.fill()
+    lx -= 20
+  }
+  ctx.restore()
 
-  label(ctx, 'A100-80GB: Fast Triton Kernels vs. Step Latency', padL, 42, C.fg, SANS_B)
-
-  const minMs = 1100
-  const maxMs = 5200
+  const minMs = 1150
+  const maxMs = 5150
   const maxFast = 22
-  const mapX = (ms: number) => padL + ((ms - minMs) / (maxMs - minMs)) * plotW
-  const mapY = (fast: number) => padT + plotH - (fast / maxFast) * plotH
+  const mapX = (ms: number) => plotL + ((ms - minMs) / (maxMs - minMs)) * plotW
+  const mapY = (fast: number) => plotB - (fast / maxFast) * plotH
 
-  // Shaded Pareto-optimal corner (faster & higher than all KL arms)
+  // Shaded Pareto-optimal corner (faster & more fast kernels)
   const ours = rlvr.pareto_a100.find((a) => a.id === 'nullspace_echelon_3seed')
   if (ours) {
     const ox = mapX(ours.median_step_ms)
     const oy = mapY(ours.total_fast)
-    ctx.fillStyle = rgb(COOL, C.dark ? 0.09 : 0.07)
-    ctx.fillRect(padL, padT, ox - padL + 10, oy - padT + 10)
-    // Dashed dominance guide lines from NullSpaceEchelon
+    ctx.fillStyle = rgb(COOL, C.dark ? 0.1 : 0.06)
+    ctx.fillRect(plotL, plotT, ox - plotL + 12, oy - plotT + 10)
     ctx.save()
     ctx.setLineDash([3, 3])
-    ctx.strokeStyle = rgb(COOL, 0.45)
+    ctx.strokeStyle = rgb(COOL, 0.42)
     ctx.lineWidth = 1
     ctx.beginPath()
-    ctx.moveTo(padL, oy)
-    ctx.lineTo(padL + plotW, oy)
-    ctx.moveTo(ox, padT)
-    ctx.lineTo(ox, padT + plotH)
+    ctx.moveTo(plotL, oy)
+    ctx.lineTo(plotR, oy)
+    ctx.moveTo(ox, plotT)
+    ctx.lineTo(ox, plotB)
     ctx.stroke()
     ctx.restore()
   }
 
-  // Grid & axes
+  // Horizontal grid lines + Y ticks
   ctx.strokeStyle = C.line
   ctx.lineWidth = 1
   for (const v of [5, 10, 15, 20]) {
     const yy = mapY(v)
     ctx.beginPath()
-    ctx.moveTo(padL, yy)
-    ctx.lineTo(padL + plotW, yy)
+    ctx.moveTo(plotL, yy)
+    ctx.lineTo(plotR, yy)
     ctx.stroke()
-    label(ctx, `${v}`, padL - 22, yy + 3, C.mute, MONO_S)
+    ctx.save()
+    ctx.font = MONO_S
+    ctx.textAlign = 'right'
+    ctx.fillStyle = C.mute
+    ctx.fillText(`${v}`, plotL - 8, yy + 3.5)
+    ctx.restore()
   }
-  ctx.strokeRect(padL, padT, plotW, plotH)
-  for (const ms of [1500, 2500, 3500, 4500]) {
+  ctx.strokeRect(plotL, plotT, plotW, plotH)
+
+  // Rotated Y-axis label
+  ctx.save()
+  ctx.translate(15, plotT + plotH / 2)
+  ctx.rotate(-Math.PI / 2)
+  ctx.font = MONO_S
+  ctx.textAlign = 'center'
+  ctx.fillStyle = C.mute
+  ctx.fillText('FAST KERNELS (/32)', 0, 0)
+  ctx.restore()
+
+  // X ticks
+  for (const ms of [1500, 2000, 2500, 3000, 3500, 4000, 4500, 5000]) {
     const xx = mapX(ms)
     ctx.strokeStyle = C.line
     ctx.beginPath()
-    ctx.moveTo(xx, padT + plotH)
-    ctx.lineTo(xx, padT + plotH + 4)
+    ctx.moveTo(xx, plotB)
+    ctx.lineTo(xx, plotB + 4)
     ctx.stroke()
-    label(ctx, `${(ms / 1000).toFixed(1)}s`, xx - 11, padT + plotH + 16, C.mute, MONO_S)
+    ctx.save()
+    ctx.font = MONO_S
+    ctx.textAlign = 'center'
+    ctx.fillStyle = C.mute
+    ctx.fillText(`${(ms / 1000).toFixed(1)}s`, xx, plotB + 16)
+    ctx.restore()
   }
-  label(ctx, '← faster step (no π_ref)  ·  Median Step Latency (s)', padL, padT + plotH + 32, C.mute, MONO_S)
+  ctx.save()
+  ctx.font = MONO_S
+  ctx.textAlign = 'left'
+  ctx.fillStyle = rgb(COOL)
+  ctx.fillText('← faster step (no reference model π_ref)', plotL, plotB + 31)
+  ctx.textAlign = 'right'
+  ctx.fillStyle = C.mute
+  ctx.fillText('Median Training Step Latency (seconds)', plotR, plotB + 31)
+  ctx.restore()
 
-  // Connect KL sweep trajectory in order of beta_kl
+  // Dashed KL sweep curve (ordered by beta_kl)
   const klOrder = ['adamw_kl_0.005', 'adamw_kl_0.01', 'adamw_kl_0.05', 'adamw_kl_0.1', 'adamw_kl_0.5']
   const klPts = klOrder
     .map((id) => rlvr.pareto_a100.find((a) => a.id === id))
@@ -3151,14 +3195,14 @@ function renderEchelonRlvrPareto(
     ctx.restore()
   }
 
-  // Hand-tuned collision-free label placements [dx, dy, align, text]
+  // Collision-free label placements across full 660px width: [dx, dy, align, text]
   const labelSpec: Record<string, [number, number, CanvasTextAlign, string]> = {
-    nullspace_echelon_3seed: [12, 4, 'left', 'NullSpaceEchelon · 18.7/32 (1.50s)'],
-    'adamw_kl_0.05': [-8, -11, 'right', 'KL(0.05) · 16'],
-    'adamw_kl_0.1': [-10, 4, 'right', 'KL(0.1) · 15'],
-    'adamw_kl_0.01': [0, -11, 'center', 'KL(0.01) · 13'],
-    'adamw_kl_0.5': [-10, 14, 'right', 'KL(0.5) · 11 fast (28* eager)'],
-    'adamw_kl_0.005': [-8, -10, 'right', 'KL(0.005) · 10'],
+    nullspace_echelon_3seed: [13, 4, 'left', 'NullSpaceEchelon · 18.7/32 · 1.50s (2.0–3.3× faster)'],
+    'adamw_kl_0.05': [0, -11, 'center', 'KL(0.05) · 16'],
+    'adamw_kl_0.1': [-11, 3, 'right', 'KL(0.1) · 15'],
+    'adamw_kl_0.01': [-11, 4, 'right', 'KL(0.01) · 13'],
+    'adamw_kl_0.5': [12, 18, 'right', 'KL(0.5) · 11 fast (28* eager fallback)'],
+    'adamw_kl_0.005': [0, 18, 'center', 'KL(0.005) · 10'],
     ewc: [10, 4, 'left', 'EWC · 11'],
     o_lora: [10, 4, 'left', 'O-LoRA · 8'],
   }
@@ -3172,13 +3216,13 @@ function renderEchelonRlvrPareto(
     const cy = mapY(a.total_fast * prog)
     const isOurs = a.id === 'nullspace_echelon_3seed'
     const isCollapse = a.id === 'adamw_kl_0.5'
-    const col: RGB = isOurs ? COOL : isCollapse ? HOT : a.uses_ref_model ? MID : [130, 134, 142]
-    const r = isOurs ? 7 : 4.8
+    const col: RGB = isOurs ? COOL : isCollapse ? HOT : a.uses_ref_model ? MID : [126, 132, 142]
+    const r = isOurs ? 7 : 5
 
     if (isOurs) {
-      ctx.fillStyle = rgb(COOL, 0.16 + 0.12 * pulse)
+      ctx.fillStyle = rgb(COOL, 0.15 + 0.11 * pulse)
       ctx.beginPath()
-      ctx.arc(cx, cy, 12 + 2.5 * pulse, 0, Math.PI * 2)
+      ctx.arc(cx, cy, 12.5 + 2.5 * pulse, 0, Math.PI * 2)
       ctx.fill()
     }
     ctx.fillStyle = rgb(col)
@@ -3186,7 +3230,7 @@ function renderEchelonRlvrPareto(
     ctx.arc(cx, cy, r, 0, Math.PI * 2)
     ctx.fill()
     ctx.strokeStyle = C.bg
-    ctx.lineWidth = 1.5
+    ctx.lineWidth = 1.6
     ctx.stroke()
 
     const spec = labelSpec[a.id]
@@ -3200,7 +3244,7 @@ function renderEchelonRlvrPareto(
       ctx.restore()
     }
 
-    if (ptr.inside && Math.hypot(ptr.x - cx, ptr.y - cy) < 16) {
+    if (ptr.inside && Math.hypot(ptr.x - cx, ptr.y - cy) < 15) {
       tipCol = col
       tipLines = [
         { text: `${a.label} (${a.seeds} seed${a.seeds > 1 ? 's' : ''})`, bold: true, color: C.fg },
@@ -3211,26 +3255,70 @@ function renderEchelonRlvrPareto(
     }
   }
 
-  // ── RIGHT PLATE: H200 4B vs. 32B KernelBench L1/L2 (/12) ──────────────
-  const rx = splitX + 20
-  const rw = W - rx - 16
-  label(ctx, 'H200 KernelBench L1/L2 (/12)  ·  4B vs. 32B', rx, 42, C.fg, SANS_B)
+  // ── HORIZONTAL PLATE DIVIDER ──────────────────────────────────────────
+  const divY = 282
+  ctx.strokeStyle = C.line
+  ctx.lineWidth = 1
+  ctx.beginPath()
+  ctx.moveTo(padX, divY)
+  ctx.lineTo(W - padX, divY)
+  ctx.stroke()
+
+  // ── BAND 2 (BOTTOM): Full-Width H200 4B vs. 32B Frontier Table-Chart ──
+  const b2Top = divY + 18
+  label(
+    ctx,
+    'PLATE II · MODAL H200 FRONTIER LEADERBOARD (4B INKLING-2-MINI VS. 32B OSS & CLAUDE CLI)',
+    padX,
+    b2Top,
+    C.mute,
+    MONO_S,
+  )
+
+  const colModelX = padX
+  const colBarX = Math.round(W * 0.34)
+  const colSpX = Math.round(W * 0.85)
+  const colL23X = W - padX
+  const colBarW = Math.max(110, colSpX - colBarX - 96)
+  const hdrY = b2Top + 20
+
+  ctx.save()
+  ctx.font = MONO_S
+  ctx.fillStyle = C.mute
+  ctx.textAlign = 'left'
+  ctx.fillText('MODEL', colModelX, hdrY)
+  ctx.fillText('KERNELBENCH L1/L2 (/12)', colBarX, hdrY)
+  ctx.textAlign = 'right'
+  ctx.fillText('SPEEDUP', colSpX, hdrY)
+  ctx.fillText('L2/L3 FUSED', colL23X, hdrY)
+  ctx.restore()
+
+  ctx.strokeStyle = C.line
+  ctx.beginPath()
+  ctx.moveTo(padX, hdrY + 6)
+  ctx.lineTo(W - padX, hdrY + 6)
+  ctx.stroke()
 
   const models = rlvr.h200_frontier_4b_vs_32b
-  const rowH = Math.floor((plotH + 14) / models.length)
+  const rowStart = hdrY + 14
+  const rowH = 31
 
   models.forEach((m, i) => {
-    const y = padT - 2 + i * rowH
+    const y = rowStart + i * rowH
+    const midY = y + rowH / 2
     const isOurs = m.id === 'rlvr_v3' || m.id === 'rlvr_v4b'
     const isClaude = m.id === 'claude_cli'
-    const col: RGB = isOurs ? COOL : isClaude ? MID : [130, 134, 142]
-    const barW = Math.max(3, (m.kb12 / 12) * rw * prog)
+    const col: RGB = isOurs ? COOL : isClaude ? MID : [132, 138, 148]
 
-    // Hover highlight
-    const rowHit = ptr.inside && ptr.x >= rx - 6 && ptr.x <= W - 10 && ptr.y >= y && ptr.y <= y + rowH - 4
+    // Subtle row highlight for our 4B models or hover
+    const rowHit = ptr.inside && ptr.y >= y && ptr.y <= y + rowH && ptr.x >= padX && ptr.x <= W - padX
+    if (rowHit || isOurs) {
+      ctx.fillStyle = rgb(col, rowHit ? (C.dark ? 0.14 : 0.1) : C.dark ? 0.06 : 0.045)
+      ctx.beginPath()
+      ctx.roundRect(padX - 4, y + 1, W - padX * 2 + 8, rowH - 3, 4)
+      ctx.fill()
+    }
     if (rowHit) {
-      ctx.fillStyle = rgb(col, C.dark ? 0.1 : 0.07)
-      ctx.fillRect(rx - 6, y - 2, rw + 12, rowH - 4)
       tipCol = col
       tipLines = [
         { text: m.label, bold: true, color: C.fg },
@@ -3240,46 +3328,39 @@ function renderEchelonRlvrPareto(
       ]
     }
 
-    // Row 1: Model name (left) + full unclipped score & speedup (right)
-    label(ctx, m.label, rx, y + 12, isOurs ? rgb(COOL) : C.fg, isOurs ? MONO_B : MONO_S)
-    const rightTxt =
-      m.kb12 > 0
-        ? `${m.kb12}/12 · ${m.kb12_sp.toFixed(2)}×${m.kb_l2l3 != null && m.kb_l2l3 > 0 ? ` · L2/3:${m.kb_l2l3}/8` : ''}`
-        : `0/12 · L2/3:0/8`
-    ctx.save()
-    ctx.font = MONO_S
-    ctx.textAlign = 'right'
-    ctx.fillStyle = isOurs ? rgb(COOL) : isClaude ? rgb(MID) : C.mute
-    ctx.fillText(rightTxt, rx + rw, y + 12)
-    ctx.restore()
+    // Col 1: Model name
+    label(ctx, m.label, colModelX, midY + 3.5, isOurs ? rgb(COOL) : C.fg, isOurs ? MONO_B : MONO_S)
 
-    // Row 2: Clean rounded bar well below text (no descender overlap!)
-    const barY = y + 20
-    const barH = 9
+    // Col 2: Rounded bar + score right next to bar
+    const barH = 10
+    const barY = midY - barH / 2
     ctx.fillStyle = C.line
     ctx.beginPath()
-    ctx.roundRect(rx, barY, rw, barH, 4)
+    ctx.roundRect(colBarX, barY, colBarW, barH, 4)
     ctx.fill()
 
-    ctx.fillStyle = rgb(col)
-    ctx.beginPath()
-    ctx.roundRect(rx, barY, barW, barH, 4)
-    ctx.fill()
+    const fillW = m.kb12 > 0 ? Math.max(6, (m.kb12 / 12) * colBarW * prog) : 0
+    if (fillW > 0) {
+      ctx.fillStyle = rgb(col)
+      ctx.beginPath()
+      ctx.roundRect(colBarX, barY, fillW, barH, 4)
+      ctx.fill()
+    }
+    label(ctx, `${m.kb12}/12`, colBarX + colBarW + 8, midY + 3.5, isOurs ? rgb(COOL) : C.fg, isOurs ? MONO_B : MONO_S)
+
+    // Col 3: Mean Speedup
+    ctx.save()
+    ctx.font = isOurs ? MONO_B : MONO_S
+    ctx.textAlign = 'right'
+    ctx.fillStyle = isOurs ? rgb(COOL) : isClaude ? rgb(MID) : C.mute
+    ctx.fillText(m.kb12 > 0 ? `${m.kb12_sp.toFixed(2)}×` : '—', colSpX, midY + 3.5)
+
+    // Col 4: Fused L2/L3 (/8)
+    const l23Txt = m.kb_l2l3 != null ? `${m.kb_l2l3}/8` : '—'
+    ctx.fillStyle = m.kb_l2l3 != null && m.kb_l2l3 > 0 ? rgb(GOOD) : C.mute
+    ctx.fillText(l23Txt, colL23X, midY + 3.5)
+    ctx.restore()
   })
-
-  // Bottom legend
-  legend(
-    ctx,
-    [
-      { label: 'NullSpaceEchelon (β_KL=0, no π_ref)', c: rgb(COOL) },
-      { label: 'AdamW + KL(β) / Claude CLI', c: rgb(MID) },
-      { label: 'KL(0.5) eager-PyTorch collapse', c: rgb(HOT) },
-      { label: 'EWC / O-LoRA / 32B OSS', c: C.mute },
-    ],
-    W / 2,
-    H - 12,
-    C,
-  )
 
   if (tipLines) {
     drawTooltip(ctx, W, H, ptr.x, ptr.y, tipLines, C, tipCol)
@@ -5184,7 +5265,7 @@ const RESEARCH_ANIMS: Record<string, AnimDef> = {
   'echelon-rlvr-pareto': {
     dataFile: 'echelon-nullspace.json',
     cycleMs: 9000,
-    height: () => 380,
+    height: () => 524,
     ariaLabel:
       'A100-80GB RLVR Pareto scatter of fast Triton kernels versus median step latency across beta_KL 0.005 to 0.5, EWC, O-LoRA, and NullSpaceEchelon, alongside H200 4B versus 32B KernelBench frontier bars.',
     caption:

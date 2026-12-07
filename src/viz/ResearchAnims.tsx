@@ -3045,123 +3045,244 @@ function renderEchelonRlvrPareto(
 ) {
   const data = raw as EchelonJson | null
   const rlvr = data?.halo_rlvr_pareto
-  const prog = ease(seg(p, 0.04, 0.82))
+  const prog = ease(seg(p, 0.04, 0.78))
+  const pulse = 0.5 + 0.5 * Math.sin(p * Math.PI * 6)
+
   label(
     ctx,
-    'EXECUTION-VERIFIED RLVR PARETO (A100-80GB, β_KL = 0) & 4B VS. 32B FRONTIER (H200)',
-    14,
-    20,
+    'EXECUTION-VERIFIED RLVR PARETO (A100-80GB, β_KL = 0)  ·  4B VS. 32B FRONTIER (H200)',
+    16,
+    18,
     C.mute,
     MONO_S,
   )
   if (!rlvr) {
-    label(ctx, 'Loading halo_rlvr_pareto receipt...', 14, H / 2, C.mute, MONO_B)
+    label(ctx, 'Loading halo_rlvr_pareto receipt...', 16, H / 2, C.mute, MONO_B)
     return
   }
 
-  const splitX = Math.round(W * 0.57)
-  // Left panel: A100 Pareto scatter (Fast Kernels /32 vs Median Step Latency ms)
-  const padL = 46
-  const padR = 16
-  const padT = 42
-  const padB = 38
+  const splitX = Math.round(W * 0.54)
+  // Subtle vertical divider between plates
+  ctx.strokeStyle = C.line
+  ctx.lineWidth = 1
+  ctx.beginPath()
+  ctx.moveTo(splitX, 34)
+  ctx.lineTo(splitX, H - 32)
+  ctx.stroke()
+
+  // ── LEFT PLATE: A100-80GB Pareto Scatter ──────────────────────────────
+  const padL = 44
+  const padR = 18
+  const padT = 56
+  const padB = 56
   const plotW = splitX - padL - padR
   const plotH = H - padT - padB
 
-  label(ctx, 'A100-80GB: Fast Triton Kernels (≥1.05×) vs Step Latency', padL, 34, C.fg, SANS_B)
-  ctx.strokeStyle = C.line
-  ctx.lineWidth = 1
-  ctx.strokeRect(padL, padT, plotW, plotH)
+  label(ctx, 'A100-80GB: Fast Triton Kernels vs. Step Latency', padL, 42, C.fg, SANS_B)
 
-  const minMs = 1000
+  const minMs = 1100
   const maxMs = 5200
   const maxFast = 22
   const mapX = (ms: number) => padL + ((ms - minMs) / (maxMs - minMs)) * plotW
   const mapY = (fast: number) => padT + plotH - (fast / maxFast) * plotH
 
+  // Shaded Pareto-optimal corner (faster & higher than all KL arms)
+  const ours = rlvr.pareto_a100.find((a) => a.id === 'nullspace_echelon_3seed')
+  if (ours) {
+    const ox = mapX(ours.median_step_ms)
+    const oy = mapY(ours.total_fast)
+    ctx.fillStyle = rgb(COOL, C.dark ? 0.09 : 0.07)
+    ctx.fillRect(padL, padT, ox - padL + 10, oy - padT + 10)
+    // Dashed dominance guide lines from NullSpaceEchelon
+    ctx.save()
+    ctx.setLineDash([3, 3])
+    ctx.strokeStyle = rgb(COOL, 0.45)
+    ctx.lineWidth = 1
+    ctx.beginPath()
+    ctx.moveTo(padL, oy)
+    ctx.lineTo(padL + plotW, oy)
+    ctx.moveTo(ox, padT)
+    ctx.lineTo(ox, padT + plotH)
+    ctx.stroke()
+    ctx.restore()
+  }
+
+  // Grid & axes
+  ctx.strokeStyle = C.line
+  ctx.lineWidth = 1
   for (const v of [5, 10, 15, 20]) {
     const yy = mapY(v)
-    ctx.strokeStyle = C.line
     ctx.beginPath()
     ctx.moveTo(padL, yy)
     ctx.lineTo(padL + plotW, yy)
     ctx.stroke()
     label(ctx, `${v}`, padL - 22, yy + 3, C.mute, MONO_S)
   }
-  for (const ms of [1500, 3000, 4500]) {
+  ctx.strokeRect(padL, padT, plotW, plotH)
+  for (const ms of [1500, 2500, 3500, 4500]) {
     const xx = mapX(ms)
-    label(ctx, `${(ms / 1000).toFixed(1)}s`, xx - 12, padT + plotH + 16, C.mute, MONO_S)
+    ctx.strokeStyle = C.line
+    ctx.beginPath()
+    ctx.moveTo(xx, padT + plotH)
+    ctx.lineTo(xx, padT + plotH + 4)
+    ctx.stroke()
+    label(ctx, `${(ms / 1000).toFixed(1)}s`, xx - 11, padT + plotH + 16, C.mute, MONO_S)
   }
-  label(ctx, '← faster step (no π_ref)', padL + 4, padT + plotH + 30, rgb(COOL), MONO_S)
+  label(ctx, '← faster step (no π_ref)  ·  Median Step Latency (s)', padL, padT + plotH + 32, C.mute, MONO_S)
+
+  // Connect KL sweep trajectory in order of beta_kl
+  const klOrder = ['adamw_kl_0.005', 'adamw_kl_0.01', 'adamw_kl_0.05', 'adamw_kl_0.1', 'adamw_kl_0.5']
+  const klPts = klOrder
+    .map((id) => rlvr.pareto_a100.find((a) => a.id === id))
+    .filter((a): a is NonNullable<typeof a> => Boolean(a))
+  if (klPts.length > 1) {
+    ctx.save()
+    ctx.setLineDash([4, 4])
+    ctx.strokeStyle = rgb(MID, 0.55)
+    ctx.lineWidth = 1.4
+    ctx.beginPath()
+    klPts.forEach((a, idx) => {
+      const cx = mapX(a.median_step_ms)
+      const cy = mapY(a.total_fast * prog)
+      if (idx === 0) ctx.moveTo(cx, cy)
+      else ctx.lineTo(cx, cy)
+    })
+    ctx.stroke()
+    ctx.restore()
+  }
+
+  // Hand-tuned collision-free label placements [dx, dy, align, text]
+  const labelSpec: Record<string, [number, number, CanvasTextAlign, string]> = {
+    nullspace_echelon_3seed: [12, 4, 'left', 'NullSpaceEchelon · 18.7/32 (1.50s)'],
+    'adamw_kl_0.05': [-8, -11, 'right', 'KL(0.05) · 16'],
+    'adamw_kl_0.1': [-10, 4, 'right', 'KL(0.1) · 15'],
+    'adamw_kl_0.01': [0, -11, 'center', 'KL(0.01) · 13'],
+    'adamw_kl_0.5': [-10, 14, 'right', 'KL(0.5) · 11 fast (28* eager)'],
+    'adamw_kl_0.005': [-8, -10, 'right', 'KL(0.005) · 10'],
+    ewc: [10, 4, 'left', 'EWC · 11'],
+    o_lora: [10, 4, 'left', 'O-LoRA · 8'],
+  }
 
   const arms = rlvr.pareto_a100.filter((a) => a.id !== 'nullspace_echelon_s42')
-  let hoveredArm: (typeof arms)[number] | null = null
+  let tipLines: { text: string; bold?: boolean; color?: string }[] | null = null
+  let tipCol: RGB = COOL
+
   for (const a of arms) {
     const cx = mapX(a.median_step_ms)
     const cy = mapY(a.total_fast * prog)
     const isOurs = a.id === 'nullspace_echelon_3seed'
     const isCollapse = a.id === 'adamw_kl_0.5'
-    const r = isOurs ? 7.5 : 5.2
-    ctx.fillStyle = isOurs ? rgb(COOL) : isCollapse ? rgb(HOT) : a.uses_ref_model ? rgb(MID) : C.mute
+    const col: RGB = isOurs ? COOL : isCollapse ? HOT : a.uses_ref_model ? MID : [130, 134, 142]
+    const r = isOurs ? 7 : 4.8
+
+    if (isOurs) {
+      ctx.fillStyle = rgb(COOL, 0.16 + 0.12 * pulse)
+      ctx.beginPath()
+      ctx.arc(cx, cy, 12 + 2.5 * pulse, 0, Math.PI * 2)
+      ctx.fill()
+    }
+    ctx.fillStyle = rgb(col)
     ctx.beginPath()
     ctx.arc(cx, cy, r, 0, Math.PI * 2)
     ctx.fill()
-    if (isOurs) {
-      ctx.strokeStyle = C.bg
-      ctx.lineWidth = 1.6
-      ctx.stroke()
+    ctx.strokeStyle = C.bg
+    ctx.lineWidth = 1.5
+    ctx.stroke()
+
+    const spec = labelSpec[a.id]
+    if (spec) {
+      const [dx, dy, align, txt] = spec
+      ctx.save()
+      ctx.font = isOurs ? MONO_B : MONO_S
+      ctx.textAlign = align
+      ctx.fillStyle = isOurs ? rgb(COOL) : isCollapse ? rgb(HOT) : C.fg
+      ctx.fillText(txt, cx + dx, cy + dy)
+      ctx.restore()
     }
-    const short = isOurs
-      ? 'NullSpaceEchelon (18.7, 1.5s)'
-      : isCollapse
-        ? 'KL(0.5) (11 fast / 28*)'
-        : a.label.replace('AdamW + ', '')
-    const dx = cx > padL + plotW * 0.62 ? -96 : 9
-    const dy = a.id === 'adamw_kl_0.05' ? -7 : a.id === 'adamw_kl_0.1' ? 11 : 4
-    label(ctx, short, cx + dx, cy + dy, isOurs ? rgb(COOL) : isCollapse ? rgb(HOT) : C.fg, MONO_S)
 
     if (ptr.inside && Math.hypot(ptr.x - cx, ptr.y - cy) < 16) {
-      hoveredArm = a
+      tipCol = col
+      tipLines = [
+        { text: `${a.label} (${a.seeds} seed${a.seeds > 1 ? 's' : ''})`, bold: true, color: C.fg },
+        { text: `Fast ≥1.05×: ${a.total_fast}/32  ·  Total: ${a.total_correct}/32`, color: rgb(col) },
+        { text: `Step: ${a.median_step_ms} ms  ·  Ref π: ${a.uses_ref_model ? 'Yes' : 'None (β_KL=0)'}`, color: C.mute },
+        { text: `MBPP-64: ${a.mbpp64}%  ·  GSM8K-128: ${a.gsm8k128}%`, color: rgb(MID) },
+      ]
     }
   }
 
-  // Right panel: H200 4B vs 32B OSS Frontier on KernelBench L1/L2 (/12)
-  const rx = splitX + 18
-  const rw = W - rx - 14
-  label(ctx, 'H200 KernelBench L1/L2 (/12) · 4B vs 32B', rx, 34, C.fg, SANS_B)
+  // ── RIGHT PLATE: H200 4B vs. 32B KernelBench L1/L2 (/12) ──────────────
+  const rx = splitX + 20
+  const rw = W - rx - 16
+  label(ctx, 'H200 KernelBench L1/L2 (/12)  ·  4B vs. 32B', rx, 42, C.fg, SANS_B)
+
   const models = rlvr.h200_frontier_4b_vs_32b
-  const rowH = Math.min(34, (plotH - 6) / models.length)
+  const rowH = Math.floor((plotH + 14) / models.length)
+
   models.forEach((m, i) => {
-    const y = padT + 4 + i * rowH
-    const barW = (m.kb12 / 12) * (rw - 48) * prog
+    const y = padT - 2 + i * rowH
     const isOurs = m.id === 'rlvr_v3' || m.id === 'rlvr_v4b'
     const isClaude = m.id === 'claude_cli'
-    const fill = isOurs ? rgb(COOL) : isClaude ? rgb(MID) : C.mute
-    label(ctx, m.label, rx, y + 10, isOurs ? rgb(COOL) : C.fg, MONO_S)
+    const col: RGB = isOurs ? COOL : isClaude ? MID : [130, 134, 142]
+    const barW = Math.max(3, (m.kb12 / 12) * rw * prog)
+
+    // Hover highlight
+    const rowHit = ptr.inside && ptr.x >= rx - 6 && ptr.x <= W - 10 && ptr.y >= y && ptr.y <= y + rowH - 4
+    if (rowHit) {
+      ctx.fillStyle = rgb(col, C.dark ? 0.1 : 0.07)
+      ctx.fillRect(rx - 6, y - 2, rw + 12, rowH - 4)
+      tipCol = col
+      tipLines = [
+        { text: m.label, bold: true, color: C.fg },
+        { text: `KernelBench L1/L2: ${m.kb12}/12 (${m.kb12_fast} fast, ${m.kb12_sp}×)`, color: rgb(col) },
+        { text: `Arena: ${m.arena}/12 (${m.arena_fast} fast)  ·  Fresh: ${m.fresh}/8`, color: C.mute },
+        { text: `Fused L2/L3: ${m.kb_l2l3 != null ? `${m.kb_l2l3}/8` : '—'}`, color: rgb(GOOD) },
+      ]
+    }
+
+    // Row 1: Model name (left) + full unclipped score & speedup (right)
+    label(ctx, m.label, rx, y + 12, isOurs ? rgb(COOL) : C.fg, isOurs ? MONO_B : MONO_S)
+    const rightTxt =
+      m.kb12 > 0
+        ? `${m.kb12}/12 · ${m.kb12_sp.toFixed(2)}×${m.kb_l2l3 != null && m.kb_l2l3 > 0 ? ` · L2/3:${m.kb_l2l3}/8` : ''}`
+        : `0/12 · L2/3:0/8`
+    ctx.save()
+    ctx.font = MONO_S
+    ctx.textAlign = 'right'
+    ctx.fillStyle = isOurs ? rgb(COOL) : isClaude ? rgb(MID) : C.mute
+    ctx.fillText(rightTxt, rx + rw, y + 12)
+    ctx.restore()
+
+    // Row 2: Clean rounded bar well below text (no descender overlap!)
+    const barY = y + 20
+    const barH = 9
     ctx.fillStyle = C.line
-    ctx.fillRect(rx, y + 14, rw - 48, 8)
-    ctx.fillStyle = fill
-    ctx.fillRect(rx, y + 14, Math.max(2, barW), 8)
-    const tag = `${m.kb12}/12${m.kb_l2l3 != null ? ` · L2/3:${m.kb_l2l3}` : ''}`
-    label(ctx, tag, rx + rw - 44, y + 21, isOurs ? rgb(COOL) : C.mute, MONO_S)
+    ctx.beginPath()
+    ctx.roundRect(rx, barY, rw, barH, 4)
+    ctx.fill()
+
+    ctx.fillStyle = rgb(col)
+    ctx.beginPath()
+    ctx.roundRect(rx, barY, barW, barH, 4)
+    ctx.fill()
   })
 
-  if (hoveredArm) {
-    drawTooltip(
-      ctx,
-      W,
-      H,
-      ptr.x,
-      ptr.y,
-      [
-        { text: `${hoveredArm.label} (${hoveredArm.seeds} seed${hoveredArm.seeds > 1 ? 's' : ''})`, bold: true, color: C.fg },
-        { text: `Fast ≥1.05×: ${hoveredArm.total_fast}/32  ·  Total: ${hoveredArm.total_correct}/32`, color: rgb(COOL) },
-        { text: `Step: ${hoveredArm.median_step_ms} ms  ·  Ref model: ${hoveredArm.uses_ref_model ? 'Yes' : 'No'}`, color: C.mute },
-        { text: `MBPP-64: ${hoveredArm.mbpp64}%  ·  GSM8K-128: ${hoveredArm.gsm8k128}%`, color: rgb(MID) },
-      ],
-      C,
-      COOL,
-    )
+  // Bottom legend
+  legend(
+    ctx,
+    [
+      { label: 'NullSpaceEchelon (β_KL=0, no π_ref)', c: rgb(COOL) },
+      { label: 'AdamW + KL(β) / Claude CLI', c: rgb(MID) },
+      { label: 'KL(0.5) eager-PyTorch collapse', c: rgb(HOT) },
+      { label: 'EWC / O-LoRA / 32B OSS', c: C.mute },
+    ],
+    W / 2,
+    H - 12,
+    C,
+  )
+
+  if (tipLines) {
+    drawTooltip(ctx, W, H, ptr.x, ptr.y, tipLines, C, tipCol)
   }
 }
 
@@ -5063,7 +5184,7 @@ const RESEARCH_ANIMS: Record<string, AnimDef> = {
   'echelon-rlvr-pareto': {
     dataFile: 'echelon-nullspace.json',
     cycleMs: 9000,
-    height: () => 316,
+    height: () => 380,
     ariaLabel:
       'A100-80GB RLVR Pareto scatter of fast Triton kernels versus median step latency across beta_KL 0.005 to 0.5, EWC, O-LoRA, and NullSpaceEchelon, alongside H200 4B versus 32B KernelBench frontier bars.',
     caption:
@@ -5071,7 +5192,7 @@ const RESEARCH_ANIMS: Record<string, AnimDef> = {
     provenance: 'echelon_nullspace/results/halo_rlvr_pareto_receipt.json',
     reproCmd: 'modal run ft-inkling/modal_pareto_breakthrough.py && python3 viz/export_viz_data.py && python3 viz/verify_viz.py',
     receiptKey: 'halo_rlvr_pareto',
-    hoverHint: 'Hover any A100 Pareto point on the left to inspect fast/total kernels, latency, MBPP-64, and GSM8K-128',
+    hoverHint: 'Hover any A100 Pareto dot (left) or H200 model bar (right) to inspect full metrics',
     render: renderEchelonRlvrPareto,
   },
   'arc-membrane': {

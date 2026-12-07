@@ -3000,6 +3000,169 @@ type EchelonJson = {
     cross_hardware_parity_passed: boolean
     nodes: Record<string, FleetNodePayload>
   }
+  halo_rlvr_pareto?: {
+    gpu_pareto: string
+    gpu_frontier: string
+    pareto_a100: {
+      id: string
+      label: string
+      beta_kl: number
+      uses_ref_model: boolean
+      seeds: number
+      peak_vram_gb: number
+      median_step_ms: number
+      arena_fast: number
+      fresh_fast: number
+      kb12_fast: number
+      total_correct: number
+      total_fast: number
+      mbpp64: number
+      gsm8k128: number
+    }[]
+    h200_frontier_4b_vs_32b: {
+      id: string
+      label: string
+      params_b: number
+      arena: number
+      arena_fast: number
+      fresh: number
+      kb12: number
+      kb12_fast: number
+      kb12_sp: number
+      kb_l2l3: number | null
+    }[]
+  }
+}
+
+function renderEchelonRlvrPareto(
+  ctx: CanvasRenderingContext2D,
+  W: number,
+  H: number,
+  p: number,
+  C: ThemeColors,
+  raw: unknown,
+  ptr: PointerState,
+) {
+  const data = raw as EchelonJson | null
+  const rlvr = data?.halo_rlvr_pareto
+  const prog = ease(seg(p, 0.04, 0.82))
+  label(
+    ctx,
+    'EXECUTION-VERIFIED RLVR PARETO (A100-80GB, β_KL = 0) & 4B VS. 32B FRONTIER (H200)',
+    14,
+    20,
+    C.mute,
+    MONO_S,
+  )
+  if (!rlvr) {
+    label(ctx, 'Loading halo_rlvr_pareto receipt...', 14, H / 2, C.mute, MONO_B)
+    return
+  }
+
+  const splitX = Math.round(W * 0.57)
+  // Left panel: A100 Pareto scatter (Fast Kernels /32 vs Median Step Latency ms)
+  const padL = 46
+  const padR = 16
+  const padT = 42
+  const padB = 38
+  const plotW = splitX - padL - padR
+  const plotH = H - padT - padB
+
+  label(ctx, 'A100-80GB: Fast Triton Kernels (≥1.05×) vs Step Latency', padL, 34, C.fg, SANS_B)
+  ctx.strokeStyle = C.line
+  ctx.lineWidth = 1
+  ctx.strokeRect(padL, padT, plotW, plotH)
+
+  const minMs = 1000
+  const maxMs = 5200
+  const maxFast = 22
+  const mapX = (ms: number) => padL + ((ms - minMs) / (maxMs - minMs)) * plotW
+  const mapY = (fast: number) => padT + plotH - (fast / maxFast) * plotH
+
+  for (const v of [5, 10, 15, 20]) {
+    const yy = mapY(v)
+    ctx.strokeStyle = C.line
+    ctx.beginPath()
+    ctx.moveTo(padL, yy)
+    ctx.lineTo(padL + plotW, yy)
+    ctx.stroke()
+    label(ctx, `${v}`, padL - 22, yy + 3, C.mute, MONO_S)
+  }
+  for (const ms of [1500, 3000, 4500]) {
+    const xx = mapX(ms)
+    label(ctx, `${(ms / 1000).toFixed(1)}s`, xx - 12, padT + plotH + 16, C.mute, MONO_S)
+  }
+  label(ctx, '← faster step (no π_ref)', padL + 4, padT + plotH + 30, rgb(COOL), MONO_S)
+
+  const arms = rlvr.pareto_a100.filter((a) => a.id !== 'nullspace_echelon_s42')
+  let hoveredArm: (typeof arms)[number] | null = null
+  for (const a of arms) {
+    const cx = mapX(a.median_step_ms)
+    const cy = mapY(a.total_fast * prog)
+    const isOurs = a.id === 'nullspace_echelon_3seed'
+    const isCollapse = a.id === 'adamw_kl_0.5'
+    const r = isOurs ? 7.5 : 5.2
+    ctx.fillStyle = isOurs ? rgb(COOL) : isCollapse ? rgb(HOT) : a.uses_ref_model ? rgb(MID) : C.mute
+    ctx.beginPath()
+    ctx.arc(cx, cy, r, 0, Math.PI * 2)
+    ctx.fill()
+    if (isOurs) {
+      ctx.strokeStyle = C.bg
+      ctx.lineWidth = 1.6
+      ctx.stroke()
+    }
+    const short = isOurs
+      ? 'NullSpaceEchelon (18.7, 1.5s)'
+      : isCollapse
+        ? 'KL(0.5) (11 fast / 28*)'
+        : a.label.replace('AdamW + ', '')
+    const dx = cx > padL + plotW * 0.62 ? -96 : 9
+    const dy = a.id === 'adamw_kl_0.05' ? -7 : a.id === 'adamw_kl_0.1' ? 11 : 4
+    label(ctx, short, cx + dx, cy + dy, isOurs ? rgb(COOL) : isCollapse ? rgb(HOT) : C.fg, MONO_S)
+
+    if (ptr.inside && Math.hypot(ptr.x - cx, ptr.y - cy) < 16) {
+      hoveredArm = a
+    }
+  }
+
+  // Right panel: H200 4B vs 32B OSS Frontier on KernelBench L1/L2 (/12)
+  const rx = splitX + 18
+  const rw = W - rx - 14
+  label(ctx, 'H200 KernelBench L1/L2 (/12) · 4B vs 32B', rx, 34, C.fg, SANS_B)
+  const models = rlvr.h200_frontier_4b_vs_32b
+  const rowH = Math.min(34, (plotH - 6) / models.length)
+  models.forEach((m, i) => {
+    const y = padT + 4 + i * rowH
+    const barW = (m.kb12 / 12) * (rw - 48) * prog
+    const isOurs = m.id === 'rlvr_v3' || m.id === 'rlvr_v4b'
+    const isClaude = m.id === 'claude_cli'
+    const fill = isOurs ? rgb(COOL) : isClaude ? rgb(MID) : C.mute
+    label(ctx, m.label, rx, y + 10, isOurs ? rgb(COOL) : C.fg, MONO_S)
+    ctx.fillStyle = C.line
+    ctx.fillRect(rx, y + 14, rw - 48, 8)
+    ctx.fillStyle = fill
+    ctx.fillRect(rx, y + 14, Math.max(2, barW), 8)
+    const tag = `${m.kb12}/12${m.kb_l2l3 != null ? ` · L2/3:${m.kb_l2l3}` : ''}`
+    label(ctx, tag, rx + rw - 44, y + 21, isOurs ? rgb(COOL) : C.mute, MONO_S)
+  })
+
+  if (hoveredArm) {
+    drawTooltip(
+      ctx,
+      W,
+      H,
+      ptr.x,
+      ptr.y,
+      [
+        { text: `${hoveredArm.label} (${hoveredArm.seeds} seed${hoveredArm.seeds > 1 ? 's' : ''})`, bold: true, color: C.fg },
+        { text: `Fast ≥1.05×: ${hoveredArm.total_fast}/32  ·  Total: ${hoveredArm.total_correct}/32`, color: rgb(COOL) },
+        { text: `Step: ${hoveredArm.median_step_ms} ms  ·  Ref model: ${hoveredArm.uses_ref_model ? 'Yes' : 'No'}`, color: C.mute },
+        { text: `MBPP-64: ${hoveredArm.mbpp64}%  ·  GSM8K-128: ${hoveredArm.gsm8k128}%`, color: rgb(MID) },
+      ],
+      C,
+      COOL,
+    )
+  }
 }
 
 function renderEchelonRace(
@@ -4896,6 +5059,20 @@ const RESEARCH_ANIMS: Record<string, AnimDef> = {
     receiptKey: 'spectral_invariants',
     hoverHint: 'Hover any rank column (r = 4..128) to compare Bi-Orthogonal vs 1-Sided alignment',
     render: renderEchelonAlignment,
+  },
+  'echelon-rlvr-pareto': {
+    dataFile: 'echelon-nullspace.json',
+    cycleMs: 9000,
+    height: () => 316,
+    ariaLabel:
+      'A100-80GB RLVR Pareto scatter of fast Triton kernels versus median step latency across beta_KL 0.005 to 0.5, EWC, O-LoRA, and NullSpaceEchelon, alongside H200 4B versus 32B KernelBench frontier bars.',
+    caption:
+      'Left (Modal A100-80GB): `NullSpaceEchelon (β_KL = 0, no π_ref)` sits in the top-left Pareto corner (**`18.7/32` fast Triton kernels ≥1.05×** in **`1,501 ms/step`**), beating every `β_KL ∈ {0.005..0.5}`, `EWC` (`11/32`), and `O-LoRA` (`8/32`) at **2.0×–3.3× lower step latency**. Right (Modal H200): 4B `Inkling-2-Mini + NullSpaceEchelon` beats 8× larger `Qwen2.5-Coder-32B` and `Qwen3-32B` on external KernelBench L1/L2 (`10–11/12` vs `9/12` and `1/12`) and L2/L3 fused graphs (`3/8` vs `0/8`).',
+    provenance: 'echelon_nullspace/results/halo_rlvr_pareto_receipt.json',
+    reproCmd: 'modal run ft-inkling/modal_pareto_breakthrough.py && python3 viz/export_viz_data.py && python3 viz/verify_viz.py',
+    receiptKey: 'halo_rlvr_pareto',
+    hoverHint: 'Hover any A100 Pareto point on the left to inspect fast/total kernels, latency, MBPP-64, and GSM8K-128',
+    render: renderEchelonRlvrPareto,
   },
   'arc-membrane': {
     dataFile: 'arc-membrane.json',

@@ -533,8 +533,8 @@
       ]
     },
     "echelon-nullspace.json": {
-      "sha256": "f636bff2cdf5ffbe660d05023203ddeed8717d7d9929b347496f04af41a4ea0e",
-      "bytes": 128767,
+      "sha256": "94154361b65fa73ff45eed1d5ad57bd5ec682062137048d60a85eb0336b56e79",
+      "bytes": 142645,
       "sources": [
         {
           "path": "echelon_nullspace/results/echelon_nullspace_receipt.json",
@@ -547,25 +547,14 @@
           "sha256": "54e6eb73082f38467f2cb5517c0608522b0446a4b308f11cd7c84059d8e19048"
         },
         {
+          "path": "echelon_nullspace/results/halo_rlvr_pareto_receipt.json",
+          "scope": "repo",
+          "sha256": "a399766e7952e0038fc76690db4e1813bb006cdec78b8086d5b9c943c3c2a36b"
+        },
+        {
           "path": "primitives/lean_superinfo/Superinformation/EchelonNullspace.lean",
           "scope": "repo",
           "sha256": "af404848dd0ac0b56ae8c0739e1a251013594be86de6b2109f2cbb86ddc200bf"
-        }
-      ]
-    },
-    "abzu-substrate.json": {
-      "sha256": "2dfa7f434627657f89c6b6c095c1427ee1c42bf2d852d74ba1d3294ca6016294",
-      "bytes": 3419,
-      "sources": [
-        {
-          "path": "abzu/abzu_receipt.json",
-          "scope": "repo",
-          "sha256": "c672dce5bc9b487e029995205362a20f820eb59c4887ec564e7d44dbce921802"
-        },
-        {
-          "path": "abzu/abzu_1b_l40s_receipt.json",
-          "scope": "repo",
-          "sha256": "4b39796afa594d807781709ddb1ba157d81beeebdb0a82b59d33f1481550134c"
         }
       ]
     }

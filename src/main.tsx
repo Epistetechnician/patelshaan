@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import 'katex/dist/katex.min.css'
 import './index.css'
 import './research.css'
+import './studies.css'
 import Root from './Root.tsx'
 
 createRoot(document.getElementById('root')!).render(

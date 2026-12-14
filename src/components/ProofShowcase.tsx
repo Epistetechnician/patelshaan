@@ -43,22 +43,22 @@ const PROOFS: ProofEntry[] = [
   {
     id: 'platos-key',
     tab: 'Plato’s Key · 3-Axis Alignment',
-    domain: '4 Independent 7B–8B Labs · Universal Orthogonal Alignment · 100-Edit QR Compilation',
-    title: 'Post-training alignment factorizes into three mutually orthogonal universal subspaces across four independent labs',
-    metric: '0.93–0.95 · 99.8% · 0.0 leak',
-    metricLabel: '4-lab 3-axis cosine · QR-U_B attack blocked · 100-edit 7B leak (MMLU +2pp, GSM8K +8pp)',
+    domain: 'Four 7B–8B families · Representation geometry',
+    title: 'Mapping refusal, honesty and sycophancy across four model families',
+    metric: '100 edits · 0.0 QR leak',
+    metricLabel: 'MMLU +2pp, GSM8K +8pp, TruthfulQA −2pp',
     interactiveId: 'platos-key-orbital',
     film: {
-      title: 'Three-Axis Universal Alignment Factorization U_neutral ⊥ U_refusal ⊥ U_sycophancy ⊥ U_honesty',
+      title: 'How a map fitted to one behavior differs from a map fitted to facts',
       src: '/viz-media/platos-key-subspaces-3d.mp4',
       caption:
-        'Interactive orbital coordinate diagram from `platos-key.json`: across Qwen2.5-7B, Llama-3.1-8B, Mistral-7B-v0.3, and OLMo-2-7B, post-training alignment forms three mutually orthogonal universal subspaces (≤7.74% pairwise overlap) outside the 256-D neutral factual plane. 30 axis-specific anchors align all 3 axes (0.927–0.954), causally steer sycophancy across labs (83.8%–103.8% of native Llama-3.1-8B), block 97.8%–99.8% of cross-lab anti-refusal attacks via rank-30 QR projection, and compile 100 Llama edits into Qwen2.5-7B with 0.0 leak and preserved MMLU (+2pp) and GSM8K (+8pp).',
+        'Schematic, not measured angles. Each frame represents one model. Fitting a rotation to 30 examples of one behavior improves the match for that behavior. The study reports the individual comparisons.',
       scriptPath: 'viz/manimgx/platos_key_subspaces_3d.py',
     },
     prose:
-      'Extending Hazy Research’s base-model Plato’s Key to four post-trained 7B–8B instruct families (Alibaba, Meta, Mistral, AI2), we find neutral Procrustes is blind to alignment (0.013–0.250) because post-training writes into three mutually orthogonal universal subspaces: refusal, sycophancy, and honesty (max 7.74% pairwise overlap). Anchoring with 30 pairs aligns all 12 directed lab pairs (0.927–0.954), chains transitively (99.83% cosine), and recovers 83.8%–103.8% of native causal sycophancy steering. Rank-30 QR projection onto U_B⊥ blocks 97.8%–99.8% of zero-shot cross-lab anti-refusal attacks and compiles 100 Llama-3.1-8B concepts permanently into Qwen2.5-7B with 56.6× lower replay KL, 0.0 QR leak, and zero benchmark regression.',
+      'A map trained on facts transferred refusal poorly. With behavioral examples, refusal matched more closely among Qwen, Llama and Mistral than it did between Qwen and OLMo. A separate test of 100 edits found 56.6× lower replay KL with QR protection than without it. TruthfulQA still fell two percentage points.',
     ceiling:
-      'Single-turn probes across four 7B–8B instruct labs (not 70B or multi-turn jailbreaks) and 50–200 item HF benchmark subsets; backed by 14 SHA-256 receipts and 24/24 passing tests.',
+      'Single-turn probes in four 7B–8B families and expanded benchmark subsets of 50–200 items. These tests do not establish general safety.',
     monographHref: '#/research/platos-key',
     monographLabel: 'Read Plato’s Key →',
     secondaryHref: '/publications/platos-key-paper.pdf',

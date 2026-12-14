@@ -180,6 +180,15 @@ function AnsiRichText({
 }
 
 export function EtherTerminal() {
+  const terminalRef = useRef<HTMLDivElement>(null)
+  const [shouldConnect, setShouldConnect] = useState(() => {
+    if (!window.IntersectionObserver || new URLSearchParams(window.location.search).has('run')) return true
+    try {
+      return Boolean(window.sessionStorage.getItem(PENDING_CMD_STORAGE_KEY))
+    } catch {
+      return false
+    }
+  })
   const [wsUrl, setWsUrl] = useState<string>(getInitialWsUrl)
   const [endpointDraft, setEndpointDraft] = useState<string>(getInitialWsUrl)
   const [showEndpointBar, setShowEndpointBar] = useState(false)
@@ -558,6 +567,16 @@ export function EtherTerminal() {
   }, [connectToEndpoint])
 
   useEffect(() => {
+    if (shouldConnect || !terminalRef.current) return
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry?.isIntersecting) setShouldConnect(true)
+    }, { rootMargin: '600px 0px' })
+    observer.observe(terminalRef.current)
+    return () => observer.disconnect()
+  }, [shouldConnect])
+
+  useEffect(() => {
+    if (!shouldConnect) return
     const initial = getInitialWsUrl()
     const timerId = window.setTimeout(() => {
       connectToEndpoint(initial, true, initial === DEFAULT_PROD_WS)
@@ -567,10 +586,11 @@ export function EtherTerminal() {
       manualDisconnectRef.current = true
       disconnectSocket()
     }
-  }, [connectToEndpoint, disconnectSocket])
+  }, [shouldConnect, connectToEndpoint, disconnectSocket])
 
-  // Poll /health on mount & every 60s so Pi 5 temp, FTS chunk count, and manifest badge stay live
+  // Keep telemetry live once the terminal comes into view.
   useEffect(() => {
+    if (!shouldConnect) return
     let cancelled = false
     const pollHealth = async () => {
       try {
@@ -590,7 +610,7 @@ export function EtherTerminal() {
       cancelled = true
       window.clearInterval(iv)
     }
-  }, [])
+  }, [shouldConnect])
 
   // Auto-execute queued deep-link command (e.g. from ResearchPage "Verify live on Pi 5" or ?run=...)
   const pendingCmdRef = useRef<string | null>(null)
@@ -1032,6 +1052,7 @@ export function EtherTerminal() {
 
   return (
     <div
+      ref={terminalRef}
       className={`ether-terminal${expanded ? ' is-expanded' : ''}`}
       aria-label="Live sandboxed VM personal model terminal and multidimensional ASCII worlds"
     >

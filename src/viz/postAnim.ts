@@ -455,13 +455,27 @@ export function drawTooltip(
   const padX = 10
   const padY = 8
   const lineH = 15
-  let maxW = 0
-  lines.forEach((ln) => {
+  const available = W - 16 - padX * 2
+  const wrapped = lines.flatMap(ln => {
     ctx.font = ln.bold ? MONO_B : MONO_S
-    maxW = Math.max(maxW, ctx.measureText(ln.text).width)
+    const parts = []
+    let text = ln.text
+    while (ctx.measureText(text).width > available) {
+      let end = Math.max(1, Math.floor(available / ctx.measureText('0').width))
+      while (end > 1 && ctx.measureText(text.slice(0, end)).width > available) end--
+      const space = text.lastIndexOf(' ', end)
+      if (space > 0) end = space
+      parts.push({...ln, text: text.slice(0, end)})
+      text = text.slice(end).trimStart()
+    }
+    return [...parts, {...ln, text}]
   })
+  const maxW = Math.max(...wrapped.map(ln => {
+    ctx.font = ln.bold ? MONO_B : MONO_S
+    return ctx.measureText(ln.text).width
+  }))
   const boxW = Math.min(W - 16, Math.ceil(maxW + padX * 2))
-  const boxH = padY * 2 + lines.length * lineH
+  const boxH = padY * 2 + wrapped.length * lineH
 
   let bx = anchorX + 14
   if (bx + boxW > W - 8) bx = anchorX - boxW - 14
@@ -485,7 +499,7 @@ export function drawTooltip(
   ctx.lineWidth = 1.2
   ctx.stroke()
 
-  lines.forEach((ln, i) => {
+  wrapped.forEach((ln, i) => {
     label(
       ctx,
       ln.text,
@@ -499,6 +513,7 @@ export function drawTooltip(
 }
 
 export type CanvasController = {
+  redraw: () => void
   setPlaying: (playing: boolean) => void
   seekProgress: (p: number) => void
   replay: () => void
@@ -519,22 +534,27 @@ export function runCanvas(
   options?: {
     cycleMs?: number
     onProgress?: (p: number) => void
+    onEnd?: () => void
   },
 ): CanvasController {
   const ctx = canvas.getContext('2d')
   if (!ctx) {
-    return { setPlaying: () => {}, seekProgress: () => {}, replay: () => {}, destroy: () => {} }
+    return { redraw: () => {}, setPlaying: () => {}, seekProgress: () => {}, replay: () => {}, destroy: () => {} }
   }
   const cycleMs = options?.cycleMs ?? 9000
   let W = 0
   let H = 0
   let visible = false
   let playing = !prefersReducedMotion()
-  let elapsed = prefersReducedMotion() ? cycleMs * 0.88 : 0
+  let elapsed = playing ? 0 : cycleMs
   let lastNow = performance.now()
   let raf = 0
   let dead = false
   const ptr: PointerState = { x: -1, y: -1, inside: false }
+
+  function redraw() {
+    if (visible && !dead && !raf) raf = requestAnimationFrame(frame)
+  }
 
   function resize() {
     if (!ctx) return
@@ -545,6 +565,7 @@ export function runCanvas(
     canvas.width = Math.round(W * dpr)
     canvas.height = Math.round(H * dpr)
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    redraw()
   }
 
   function onPointerMove(e: PointerEvent) {
@@ -552,24 +573,31 @@ export function runCanvas(
     ptr.x = e.clientX - rect.left
     ptr.y = e.clientY - rect.top
     ptr.inside = true
+    redraw()
   }
 
-  function onPointerLeave() {
+  function onPointerLeave(e: PointerEvent) {
+    if (e.pointerType === 'touch') return
     ptr.inside = false
     ptr.x = -1
     ptr.y = -1
+    redraw()
   }
 
   canvas.addEventListener('pointermove', onPointerMove)
+  canvas.addEventListener('pointerdown', onPointerMove)
   canvas.addEventListener('pointerleave', onPointerLeave)
 
   const ro = new ResizeObserver(resize)
   ro.observe(canvas)
+  const themeObserver = new MutationObserver(redraw)
+  themeObserver.observe(document.documentElement, {attributes: true, attributeFilter: ['class']})
 
   const io = new IntersectionObserver(
     (entries) => {
       visible = entries.some((e) => e.isIntersecting)
       if (visible) lastNow = performance.now()
+      redraw()
     },
     { threshold: 0.05 },
   )
@@ -580,11 +608,16 @@ export function runCanvas(
   let lastReportedBucket = -1
 
   function frame(now: number) {
-    if (dead || !ctx) return
+    raf = 0
+    if (dead || !ctx || !visible) return
     const dt = Math.min(100, Math.max(0, now - lastNow))
     lastNow = now
     if (visible && playing) {
-      elapsed += dt
+      elapsed = Math.min(cycleMs, elapsed + dt)
+      if (elapsed >= cycleMs) {
+        playing = false
+        options?.onEnd?.()
+      }
     }
     const C = colors(canvas)
     ctx.clearRect(0, 0, W, H)
@@ -597,30 +630,36 @@ export function runCanvas(
         options.onProgress(p)
       }
     }
-    raf = requestAnimationFrame(frame)
+    if (playing) redraw()
   }
-  raf = requestAnimationFrame(frame)
 
   return {
+    redraw,
     setPlaying(p: boolean) {
+      if (p && elapsed >= cycleMs) elapsed = 0
       playing = p
       lastNow = performance.now()
+      redraw()
     },
     seekProgress(p: number) {
-      elapsed = clamp(p, 0, 0.999) * cycleMs
+      elapsed = clamp(p, 0, 1) * cycleMs
       lastNow = performance.now()
+      redraw()
     },
     replay() {
       elapsed = 0
       playing = true
       lastNow = performance.now()
+      redraw()
     },
     destroy() {
       dead = true
       cancelAnimationFrame(raf)
       canvas.removeEventListener('pointermove', onPointerMove)
+      canvas.removeEventListener('pointerdown', onPointerMove)
       canvas.removeEventListener('pointerleave', onPointerLeave)
       ro.disconnect()
+      themeObserver.disconnect()
       io.disconnect()
     },
   }

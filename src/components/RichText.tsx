@@ -4,7 +4,7 @@ import katex from 'katex'
 // Tokenize display math ($$...$$), inline math ($...$), sidenote refs ([^id]),
 // inline code (`...`), bold (**...**), and italic (*...*).
 const TOKEN_RE =
-  /(\$\$[^$]+?\$\$|\$(?!\s)[^$\n]+?(?<!\s)\$|\[\^[a-zA-Z0-9_-]+\]|`[^`\n]+`|\*\*[^*\n]+?\*\*|\*(?!\s)[^*\n]+?(?<!\s)\*)/g
+  /(\$\$[^$]+?\$\$|\$(?!\s)[^$\n]+?(?<!\s)\$|\[\^[a-zA-Z0-9_-]+\]|\[[^\]\n]+\]\((?:https?:\/\/|\/publications\/)[^\s)]+\)|`[^`\n]+`|\*\*[^*\n]+?\*\*|\*(?!\s)[^*\n]+?(?<!\s)\*)/g
 
 export type SidenoteRegistry = {
   indexFor: (id: string) => number | undefined
@@ -34,6 +34,8 @@ export function RichText({
     <>
       {parts.map((part, idx) => {
         if (!part) return null
+        const link = part.match(/^\[([^\]]+)\]\(((?:https?:\/\/|\/publications\/)[^\s)]+)\)$/)
+        if (link) return <a key={idx} href={link[2]}><RichText text={link[1]} /></a>
         if (part.startsWith('$$') && part.endsWith('$$') && part.length >= 4) {
           return (
             <span
@@ -63,7 +65,12 @@ export function RichText({
                   data-fn-ref={id}
                   onClick={(e) => {
                     e.preventDefault()
-                    document.getElementById(`fn-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+                    const prefix = window.matchMedia('(max-width: 1100px)').matches ? 'fn' : 'margin'
+                    const note = document.getElementById(`${prefix}-${id}`)
+                    if (!note) return
+                    note.tabIndex = -1
+                    note.focus({preventScroll: true})
+                    note.scrollIntoView({block: 'center'})
                   }}
                 >
                   {num}

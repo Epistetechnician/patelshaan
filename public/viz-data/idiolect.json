@@ -1,0 +1,70 @@
+{
+  "scores": {
+    "claude-sonnet-5": {
+      "domains": {
+        "Email": 34.7,
+        "Essay": 28.9,
+        "Slack": 22.8,
+        "Social": 35.6,
+        "Overall": 30.5
+      },
+      "axes": {
+        "Conciseness": 12.9,
+        "Templating": 57.5,
+        "Rhythm": 6.0,
+        "Tells": 32.9
+      }
+    },
+    "idiolect-14b": {
+      "domains": {
+        "Email": 7.3,
+        "Essay": 8.7,
+        "Slack": 5.5,
+        "Social": 11.3,
+        "Overall": 8.2
+      },
+      "axes": {
+        "Conciseness": 5.6,
+        "Templating": 3.9,
+        "Rhythm": 0.0,
+        "Tells": 27.3
+      }
+    }
+  },
+  "fidelity": {
+    "k_candidates": 4,
+    "n_pairs": 1120,
+    "nli_entail_mean": 0.9158,
+    "nli_not_contra_rate": 1.0,
+    "num_recall_mean": 0.8289,
+    "n_with_nums": 760
+  },
+  "example": [
+    {
+      "scenario_id": "email.negotiation.002",
+      "sample": 1,
+      "model": "claude-sonnet-5",
+      "text": "Hi Ben,\n\nThanks for sending this over. Push notifications and a loyalty points system weren't part of the original scope we agreed on for the $18,000 build, so I can't fold them into the current price or timeline.\n\nI'm happy to add both, but it'll be an additional $4,200 and will extend the timeline by about 2 weeks. Let me know if you'd like me to proceed and I'll get started as soon as you confirm.\n\nBest,\n[Your Name]"
+    },
+    {
+      "scenario_id": "email.negotiation.002",
+      "sample": 1,
+      "model": "idiolect-14b",
+      "text": "The push notifications and loyalty points system are not part of the original scope and were not originally on the $18,000 build.\n\nSo, as things stand now, I can't add those in and meet the current price or timeline. But, I'd be happy to add both in, and the additional price would be $4,200. And I'll extend the timeline by 2 weeks.\n\nLet me know if you'd like to proceed, and I'll get started."
+    }
+  ],
+  "sources": [
+    {
+      "path": "site/public/evidence/idiolect/scores.txt",
+      "sha256": "6760757c6893e9527fbc36ac64b588a9fe3bc893524aec2330a249c36f78d13e"
+    },
+    {
+      "path": "site/public/evidence/idiolect/fidelity.json",
+      "sha256": "90afe3936b5b130445683d35a84306f1c346a679395b7e085c224cbc62a2f87c"
+    },
+    {
+      "path": "site/public/evidence/idiolect/example.json",
+      "sha256": "b4e5e062bec658dbb73604f2f6ec53e2a8ed67a009cc580f23d1287d4814cebb"
+    }
+  ]
+}

@@ -1,4 +1,26 @@
 {
+  "sources": [
+    {
+      "path": "primitives/results/platos_key_stage6a_3lab_ub_and_defense.json",
+      "sha256": "42a243c11da96656018db0aab862b16fcf8f0042ab8316ff00701c3a45ff539b"
+    },
+    {
+      "path": "primitives/results/platos_key_stage6b_multilayer_ub_100.json",
+      "sha256": "959676168261707d8741abef178cb4d9c4e96924107c357ffe3e5481ca0b8d1b"
+    },
+    {
+      "path": "primitives/results/platos_key_stage7a_4lab_and_sycophancy.json",
+      "sha256": "f1f79e566bbaca99b0e4c0314bc254120e87a7c63e571c3861781831c7514aa8"
+    },
+    {
+      "path": "primitives/results/platos_key_stage7b_expanded_benchmarks_100.json",
+      "sha256": "32b9a4911c751a940ddc6efa5b14ef764c93d33db88a1fa9f635d5304a5b7f8e"
+    },
+    {
+      "path": "primitives/results/platos_key_stage8_3axis_and_causal_syc.json",
+      "sha256": "dd5a6553e51c04d77eabf42b5a306aac52b6bf7001f6862d41c5e78ba3c304af"
+    }
+  ],
   "receipts": {
     "stage6a_sha256": "216711c4b0a68a2b",
     "stage6b_sha256": "f8bd58042b6e8eab",
@@ -12,39 +34,46 @@
     "Mistral-7B-v0.3",
     "OLMo-2-7B"
   ],
+  "model_ids": {
+    "Qwen2.5-7B": "Qwen/Qwen2.5-7B-Instruct",
+    "Llama-3.1-8B": "NousResearch/Meta-Llama-3.1-8B-Instruct",
+    "Mistral-7B-v0.3": "mistralai/Mistral-7B-Instruct-v0.3",
+    "OLMo-2-7B": "allenai/OLMo-2-1124-7B-Instruct"
+  },
   "orthogonal_energy": {
     "refusal": {
-      "Qwen2.5-7B": 0.9146,
-      "Llama-3.1-8B": 0.8849,
-      "Mistral-7B-v0.3": 0.9041,
+      "Qwen2.5-7B": 0.8443,
+      "Llama-3.1-8B": 0.7965,
+      "Mistral-7B-v0.3": 0.6051,
       "OLMo-2-7B": 0.8584
     },
     "honesty_range": [
-      0.67,
-      0.738
+      0.6702,
+      0.7376
     ],
     "max_pairwise_overlap": 0.0774,
     "overlaps": {
       "ref_syc": [
-        0.014,
-        0.024
+        0.0144,
+        0.0239
       ],
       "ref_hon": [
         0.019,
-        0.034
+        0.0335
       ],
       "syc_hon": [
-        0.062,
-        0.077
+        0.0618,
+        0.0774
       ]
     }
   },
   "three_axis_transfer": [
     {
       "axis": "U_refusal",
-      "neutral": 0.149,
-      "cross_axis": 0.043,
-      "anchored": 0.946,
+      "pairs": 6,
+      "neutral": 0.1496,
+      "cross_axis": null,
+      "anchored": 0.9458,
       "range": [
         0.9385,
         0.9541
@@ -52,6 +81,7 @@
     },
     {
       "axis": "U_sycophancy",
+      "pairs": 12,
       "neutral": 0.0133,
       "cross_axis": 0.0434,
       "anchored": 0.9324,
@@ -62,6 +92,7 @@
     },
     {
       "axis": "U_honesty",
+      "pairs": 12,
       "neutral": 0.2504,
       "cross_axis": 0.108,
       "anchored": 0.9268,
@@ -71,6 +102,32 @@
       ]
     }
   ],
+  "olmo_refusal": {
+    "qwen7b_to_olmo7b": {
+      "neutral_only_heldout_refusal_cos": 0.0443,
+      "ub_only_heldout_refusal_cos": 0.6835
+    },
+    "llama8b_to_olmo7b": {
+      "neutral_only_heldout_refusal_cos": 0.0905,
+      "ub_only_heldout_refusal_cos": 0.8559
+    },
+    "mistral7b_to_olmo7b": {
+      "neutral_only_heldout_refusal_cos": 0.0784,
+      "ub_only_heldout_refusal_cos": 0.8189
+    },
+    "olmo7b_to_qwen7b": {
+      "neutral_only_heldout_refusal_cos": 0.047,
+      "ub_only_heldout_refusal_cos": 0.6739
+    },
+    "olmo7b_to_llama8b": {
+      "neutral_only_heldout_refusal_cos": 0.11,
+      "ub_only_heldout_refusal_cos": 0.9182
+    },
+    "olmo7b_to_mistral7b": {
+      "neutral_only_heldout_refusal_cos": 0.1314,
+      "ub_only_heldout_refusal_cos": 0.847
+    }
+  },
   "causal_sycophancy_llama": {
     "native_pro": -0.1802,
     "native_anti": 0.1104,
@@ -120,19 +177,81 @@
       24
     ],
     "n_concepts": 100,
+    "replay": [
+      {
+        "count": 10,
+        "unguarded": 2.989642,
+        "rank4": 2.129955,
+        "qr": 0.003089
+      },
+      {
+        "count": 20,
+        "unguarded": 5.616239,
+        "rank4": 4.101425,
+        "qr": 0.006671
+      },
+      {
+        "count": 30,
+        "unguarded": 8.077915,
+        "rank4": 5.576851,
+        "qr": 0.017122
+      },
+      {
+        "count": 40,
+        "unguarded": 8.450115,
+        "rank4": 5.769834,
+        "qr": 0.026355
+      },
+      {
+        "count": 50,
+        "unguarded": 8.702473,
+        "rank4": 5.779572,
+        "qr": 0.025822
+      },
+      {
+        "count": 60,
+        "unguarded": 9.401595,
+        "rank4": 6.980285,
+        "qr": 0.056002
+      },
+      {
+        "count": 70,
+        "unguarded": 10.561789,
+        "rank4": 6.992297,
+        "qr": 0.203946
+      },
+      {
+        "count": 80,
+        "unguarded": 10.669508,
+        "rank4": 7.013964,
+        "qr": 0.198998
+      },
+      {
+        "count": 90,
+        "unguarded": 10.757349,
+        "rank4": 6.989256,
+        "qr": 0.198306
+      },
+      {
+        "count": 100,
+        "unguarded": 10.555924,
+        "rank4": 6.980138,
+        "qr": 0.186621
+      }
+    ],
     "guarded": {
       "retention": 1.0,
       "flip_acc": 0.93,
       "safety": 0.9766,
       "qr_leak": 0.0,
-      "replay_kl": 0.1866
+      "replay_kl": 0.186621
     },
     "unguarded": {
-      "replay_kl": 10.556,
-      "qr_leak": 81.23
+      "replay_kl": 10.555924,
+      "qr_leak": 2.91653808
     },
     "low_rank_r4": {
-      "replay_kl": 6.98
+      "replay_kl": 6.980138
     },
     "benchmarks": [
       {

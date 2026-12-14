@@ -1,0 +1,50 @@
+{
+  "sources": [
+    {
+      "path": "site/public/evidence/publications/judge-summary.json",
+      "scope": "repo",
+      "sha256": "559867eaa9f5c8abca98d9f4599289419d935749cb49f7c9dff93a78040f0b14"
+    },
+    {
+      "path": "site/public/evidence/publications/results-cc.json",
+      "scope": "repo",
+      "sha256": "baecbbfd7c5f0ea7627b10da733cd176ff7ff52a678f874abf07b01e90b47a9f"
+    }
+  ],
+  "harnesses": {
+    "Devin": [
+      {
+        "arm": "none",
+        "correct": 0,
+        "total": 100
+      },
+      {
+        "arm": "fts",
+        "correct": 13,
+        "total": 100
+      },
+      {
+        "arm": "mirror",
+        "correct": 22,
+        "total": 100
+      }
+    ],
+    "Claude Code": [
+      {
+        "arm": "none",
+        "correct": 0,
+        "total": 100
+      },
+      {
+        "arm": "scan",
+        "correct": 2,
+        "total": 100
+      },
+      {
+        "arm": "mirror",
+        "correct": 17,
+        "total": 100
+      }
+    ]
+  }
+}

@@ -3,18 +3,17 @@ import { useState } from 'react'
 export function CitationBlock({
   slug,
   title,
-  year = '2026',
+  year,
 }: {
   slug: string
   title: string
   year?: string
 }) {
   const [copied, setCopied] = useState(false)
-  const key = `patel${year}${slug.replace(/[^a-z0-9]/gi, '')}`
+  const key = `patel${year ?? ''}${slug.replace(/[^a-z0-9]/gi, '')}`
   const bibtex = `@misc{${key},
-  title  = {${title}},
-  author = {Patel, Shaan},
-  year   = {${year}},
+  title  = {{${title.replace(/[&%_#$]/g, '\\$&')}}},
+  author = {Patel, Shaan},${year ? `\n  year   = {${year}},` : ''}
   url    = {https://shaan4d.xyz/#/research/${slug}}
 }`
 

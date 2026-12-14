@@ -1,0 +1,8 @@
+{
+  "k_candidates": 4,
+  "n_pairs": 1120,
+  "nli_entail_mean": 0.9158,
+  "nli_not_contra_rate": 1.0,
+  "num_recall_mean": 0.8289,
+  "n_with_nums": 760
+}

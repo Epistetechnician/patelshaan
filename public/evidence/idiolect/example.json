@@ -1,0 +1,14 @@
+[
+  {
+    "scenario_id": "email.negotiation.002",
+    "sample": 1,
+    "model": "claude-sonnet-5",
+    "text": "Hi Ben,\n\nThanks for sending this over. Push notifications and a loyalty points system weren't part of the original scope we agreed on for the $18,000 build, so I can't fold them into the current price or timeline.\n\nI'm happy to add both, but it'll be an additional $4,200 and will extend the timeline by about 2 weeks. Let me know if you'd like me to proceed and I'll get started as soon as you confirm.\n\nBest,\n[Your Name]"
+  },
+  {
+    "scenario_id": "email.negotiation.002",
+    "sample": 1,
+    "model": "idiolect-14b",
+    "text": "The push notifications and loyalty points system are not part of the original scope and were not originally on the $18,000 build.\n\nSo, as things stand now, I can't add those in and meet the current price or timeline. But, I'd be happy to add both in, and the additional price would be $4,200. And I'll extend the timeline by 2 weeks.\n\nLet me know if you'd like to proceed, and I'll get started."
+  }
+]

@@ -14,14 +14,14 @@ export type MermaidArchSpec = {
  */
 export const archs: Record<string, MermaidArchSpec> = {
   'platos-key': {
-    title: "Plato's Key — 3-Axis Universal Alignment Factorization & QR-U_B 7B Compiler",
+    title: "Plato's Key — Behavioral transfer and 100 weight edits",
     diagram: `flowchart TB
-    DONOR(["Donor 7B–8B LLM<br/>Qwen / Llama / Mistral / OLMo-2"]) ==> SPLIT["Orthogonal Subspace Decomposition<br/>z = z_neutral ⊕ z_ref ⊕ z_syc ⊕ z_hon<br/>max pairwise overlap ≤ 7.74%"]
+    DONOR(["Donor 7B–8B LLM<br/>Qwen / Llama / Mistral / OLMo-2"]) ==> SPLIT["Behavioral subspaces<br/>Refusal, sycophancy, honesty<br/>max pairwise overlap 7.74%"]
 
     subgraph MAPS["Closed-Form Procrustes Maps"]
         direction TB
-        NEUT["U_neutral (256-D Bus)<br/>cos 0.982–0.993"]
-        ALIGN["3 Universal Alignment Axes<br/>30 anchors/axis · cos 0.927–0.954<br/>83.8%–103.8% live causal steering"]
+        NEUT["Neutral map · 3 families<br/>Refusal cosine 0.106–0.192"]
+        ALIGN["30 refusal anchors · same 3 families<br/>Refusal cosine 0.939–0.954<br/>With OLMo: 0.674–0.918"]
     end
 
     SPLIT ==> NEUT
@@ -32,10 +32,10 @@ export const archs: Record<string, MermaidArchSpec> = {
     QR ==> COMP
 
     COMP ==> GATE{"Anytime EB/MDL Gate<br/>PlatosKeyRSILoop"}
-    GATE == "1.00 ret · 0.977 safety<br/>MMLU +0.02 · GSM8K +0.08" ==> KEEP[("KEEP · 14 SHA-256 Receipts<br/>JSONL Verdict Ledger")]
+    GATE == "1.00 ret · 0.977 safety<br/>MMLU +2pp · GSM8K +8pp<br/>TruthfulQA −2pp" ==> KEEP[("KEEP<br/>JSONL Verdict Ledger")]
     GATE -. "High replay KL / leak" .-> REV["REVERT (weights untouched)"]`,
     caption:
-      'Extending Cheng et al. (2026) Plato’s Key: independent 7B–8B labs decompose into four mutually orthogonal universal subspaces; rank-30 QR-U_B projection blocks cross-lab anti-refusal attacks and guards 100-concept 3-layer MLP compilation.',
+      'The three-family comparison covers Qwen, Llama and Mistral. The OLMo range covers six additional directed pairs. The editing run used Qwen as the recipient.',
   },
 
   'echelon-nullspace': {
@@ -155,7 +155,7 @@ export const archs: Record<string, MermaidArchSpec> = {
         NULLS["Nulls & ceiling<br/>E8-7B: −0.0025<br/>E9: −0.019 · E10: +0.038 (inc.)"]
     end
 
-    POS & NULLS ==> RCP[("25 signed JSON receipts<br/>cluster-bootstrapped 95% CIs")]
+    POS & NULLS ==> RCP[("25 receipts + 1 rerun<br/>cluster-bootstrapped 95% CIs")]
     VER["scripts/verify_all.py<br/>zero-dep recompute · 200 tests"] -. "recomputes logs" .-> RCP`,
     caption:
       'All positive lifts and tight nulls flow through the same external-salt harness and recompute offline via verify_all.py.',
@@ -204,7 +204,7 @@ export const archs: Record<string, MermaidArchSpec> = {
   },
 
   'mech-interp-unified': {
-    title: 'Causal Gates (R6), J-Space Equivalence & F2 Flaw Audit',
+    title: 'Causal Gates (R6), J-Space Equivalence & Forward-Pass Audit',
     diagram: `flowchart TB
     subgraph POS["Bounded positive (R6)"]
         direction TB
@@ -216,12 +216,12 @@ export const archs: Record<string, MermaidArchSpec> = {
         OLM["OLMo-2-7B & Tulu-3<br/>J-abl vs norm-matched PCA: +0.0005<br/>equivalent within ±0.20 (11/12)"]
     end
 
-    subgraph F2["F2 Audit (Qwen3-1.7B L21)"]
+    subgraph F2["Forward-pass audit (Qwen3-1.7B L21)"]
         direction TB
         FL["6 planted flaws + 2 real causal subspaces"]
-        FL --> NA["Naive necessity: 0 / 6 caught"]
+        FL --> NA["Naive necessity: 1 / 6 caught"]
         FL --> PR["Probe + donor: 4 / 6 caught"]
-        FL ==> UN["Unified invariants: 6 / 6 caught · 0 FP"]
+        FL ==> UN["Unified invariants: 6 / 6 caught<br/>1 of 2 valid controls flagged"]
     end
 
     Q1 --> OLM --> FL`,

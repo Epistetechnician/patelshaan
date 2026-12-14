@@ -21,7 +21,7 @@ export default function Root() {
     const onChange = () => {
       const next = window.location.hash
       setHash(next)
-      if ((next.startsWith('#/research') || next.toLowerCase().startsWith('#/grants/')) && !next.includes('?t=')) {
+      if ((next.startsWith('#/research') || next.toLowerCase().startsWith('#/grants/') || next === '#/') && !next.includes('?')) {
         window.scrollTo(0, 0)
       }
     }
@@ -29,14 +29,8 @@ export default function Root() {
     return () => window.removeEventListener('hashchange', onChange)
   }, [])
 
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      void loadResearch()
-    }, 1500)
-    return () => window.clearTimeout(timer)
-  }, [])
-
-  const match = hash.match(/^#\/research\/?([\w-]*)(?:\?t=([\w-]+))?/)
+  const match = hash.match(/^#\/research\/?([\w-]*)(?:\?(.*))?$/)
+  const params = new URLSearchParams(match?.[2])
   const isGrantRoute = /^#\/grants\/holistic-ai-safety\/?$/i.test(hash)
   const isPaperRoute = Boolean(match) || isGrantRoute
 
@@ -61,7 +55,7 @@ export default function Root() {
   if (match) {
     return (
       <Suspense fallback={<div className="rp" aria-busy="true" />}>
-        <ResearchModule slug={match[1] || undefined} thread={match[2]} />
+        <ResearchModule key={match[1]} slug={match[1] || undefined} thread={params.get('t') ?? undefined} section={params.get('section') ?? undefined} />
       </Suspense>
     )
   }

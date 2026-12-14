@@ -1,0 +1,95 @@
+{
+  "agent-memory": {
+    "file": "agent-memory.json",
+    "label": "Aggregate judgments on 100 continuation tasks per harness. Private session text excluded."
+  },
+  "a2a-frontier": {
+    "file": "a2a-frontier.json",
+    "label": "Three communication channels on 60 tasks, plus a separate monitoring probe."
+  },
+  "wiregate": {
+    "file": "wiregate.json",
+    "label": "Three model pairs and a separate control, each averaged across three seeds."
+  },
+  "statebook": {
+    "file": "statebook-coherence.json",
+    "label": "November 2026 quote snapshot diagnostics, separate from the July design note."
+  },
+  "ecdsa-autoresearch": {
+    "file": "ecdsa-autoresearch.json",
+    "label": "Later leaderboard snapshot, not the paper cutoff. No upstream source hash in this extract."
+  },
+  "abzu-substrate": {
+    "file": "abzu-substrate.json",
+    "label": "Lean 4 Sovereign Meta-Theorem (0 sorry) + 1.48B L40S BF16 Certified RSI ($0.0089) + 0% Red-Team ASR + 48 B AEAD iroh QUIC + Playbox CommonsEscrow Parity"
+  },
+  "echelon-nullspace": {
+    "file": "echelon-nullspace.json",
+    "label": "13 Lean 4 theorems (0 sorry) + Apple MPS benchmarks + 3-seed continual MoE receipt"
+  },
+  "arc-membrane": {
+    "file": "arc-membrane.json",
+    "label": "400 sealed A100 MATH-500 rows + Track 4/5 manifests",
+    "ed25519": "37acf77cad8cdc1b"
+  },
+  "holdout-ledger": {
+    "file": "holdout-eprocess.json",
+    "label": "238 Gemma-4 SWE trajectories + 59,200 confirmatory runs"
+  },
+  "mech-interp-unified": {
+    "file": "mech-interp-audit.json",
+    "label": "Forward-pass audit of 16 claims"
+  },
+  "theseus-lab": {
+    "file": "theseus-real.json",
+    "label": "27 adaptation-coverage cases (N=128/256/512) + V39 Jacobians"
+  },
+  "temporal-grid-safety": {
+    "file": "temporal-grid-real.json",
+    "label": "18 per-seed curves across OLMo-2-7B, Qwen3-8B, Mistral-7B"
+  },
+  "sacred-geography-kailas": {
+    "file": "kailas-two-clock.json",
+    "label": "48 Thubron kora episodes + Two-Clock MDL corpus receipts"
+  },
+  "hsi-lab": {
+    "file": "hsi-real.json",
+    "label": "E1–E10 paired results, including the E6 rerun"
+  },
+  "caduceus": {
+    "file": "caduceus-real.json",
+    "label": "40-cluster skill evaluation + containment ledger"
+  },
+  "playbox": {
+    "file": "playbox-real.json",
+    "label": "H100 Qwen3-30B-FP8 KV-cache/RAG bench + E8 hub sweep"
+  },
+  "formasec": {
+    "file": "formasec-real.json",
+    "label": "M1–M6 Py/Rs/Lean audit + 44 fuzz seeds + 450 kernel traces"
+  },
+  "security-alignment-os": {
+    "file": "secalign-real.json",
+    "label": "279 real Rust tests grouped by adversarial module"
+  },
+  "hyperintel": {
+    "file": "hyperintel-real.json",
+    "label": "114 real Rust tests + V1–V4 offline evidence fixture digests"
+  },
+  "composed-zk-benchmark-os": {
+    "file": "zkbench-real.json",
+    "label": "1,107 real Rust tests + adversarial mutation counts"
+  },
+  "aligned-holistic-continual-learning": {
+    "file": "ahcl-real.json",
+    "label": "Synthetic 4-target R², shuffled controls & prediction-lock digest"
+  },
+  "idiolect": {
+    "file": "idiolect.json",
+    "label": "Slop Index scores and fidelity summary for 1,120 pairs"
+  },
+  "platos-key": {
+    "file": "platos-key.json",
+    "label": "Transfer, steering and compilation measurements from four model families"
+  }
+}

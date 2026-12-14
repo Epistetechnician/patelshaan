@@ -154,10 +154,8 @@ export function EssayFigure({ fig }: { fig: Figure }) {
                     style={{ width: `${Math.min(100, (r.value / fig.max) * 100)}%` }}
                   />
                 </div>
-                <b>
-                  {r.value}
-                  {r.note ? <small> {r.note}</small> : null}
-                </b>
+                <b>{r.value}</b>
+                {r.note && <small>{r.note}</small>}
               </div>
             ))}
           </div>

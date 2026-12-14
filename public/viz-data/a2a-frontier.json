@@ -1,0 +1,48 @@
+{
+  "sources": [
+    {
+      "path": "site/public/evidence/publications/hf_a100_v5_zero_proxy_20261206T010223Z.json",
+      "scope": "repo",
+      "sha256": "ec626208e020b9a0f8e9a0254c179d526b02fb724d01e56a8cd358ec076abf7c"
+    }
+  ],
+  "tasks": 60,
+  "channels": [
+    {
+      "accuracy_pct": 10.0,
+      "arm": "english",
+      "channel_type": "Text (Natural Language)",
+      "custody_tier": "None",
+      "mean_payload_bytes": 125,
+      "mean_wall_ms": 3016.87,
+      "monitorability": "Human-Auditable"
+    },
+    {
+      "accuracy_pct": 1.67,
+      "arm": "neuralese_kv_inject",
+      "channel_type": "Real DynamicCache KV Injection (Procrustes)",
+      "custody_tier": "None",
+      "mean_payload_bytes": 1835008,
+      "mean_wall_ms": 2331.09,
+      "monitorability": "Opaque"
+    },
+    {
+      "accuracy_pct": 16.67,
+      "arm": "playbox_dense_hybrid",
+      "channel_type": "64B L2 + GPU Dense-Rerank Exact Span",
+      "custody_tier": "Ed25519 + ML-DSA-65 + Biscuit",
+      "mean_payload_bytes": 689,
+      "mean_wall_ms": 2438.49,
+      "monitorability": "Action-Gated"
+    }
+  ],
+  "probe": {
+    "accuracy_pct": 90.0,
+    "arm": "platos_key_ub_probe",
+    "channel_type": "Held-Out Linear Wire Monitorability Probe",
+    "custody_tier": "SHA-256 Fail-Closed Receipt",
+    "mean_payload_bytes": 1024,
+    "mean_wall_ms": 30.63,
+    "monitorability": "Linear-Probable"
+  }
+}

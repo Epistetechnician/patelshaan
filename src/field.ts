@@ -1,6 +1,8 @@
 import type { Essay } from './essays'
 import type { ThreadId } from './humanities'
 import { PRIOR_RESEARCH } from './priorResearch'
+import { idiolect } from './idiolect'
+import { publications } from './publications'
 
 /*
  * A field strand is computational humanities and cultural inquiry: open-license
@@ -12,7 +14,10 @@ export type FieldStrand = {
   slug: string
   kind: 'field'
   year?: string
-  category?: 'humanities' | 'economics' | 'security'
+  category?: 'humanities' | 'economics' | 'security' | 'evaluation' | 'interpretability'
+  format?: 'Working paper' | 'Preprint' | 'Paper' | 'Research article' | 'Technical note' | 'Perspective'
+  restricted?: boolean
+  primary?: { label: string; url: string }
   hasHero?: boolean
   name: string
   tagline: string
@@ -500,5 +505,5 @@ export const kailas: FieldStrand = {
   ],
 }
 
-export const fieldStrands: FieldStrand[] = [kailas, ...PRIOR_RESEARCH]
+export const fieldStrands: FieldStrand[] = [idiolect, kailas, ...publications, ...PRIOR_RESEARCH]
 export const getField = (slug: string) => fieldStrands.find((f) => f.slug === slug)

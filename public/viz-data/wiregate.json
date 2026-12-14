@@ -1,0 +1,124 @@
+{
+  "sources": [
+    {
+      "path": "site/public/evidence/publications/modal_a100_conference_3family_20261206T182057Z.json",
+      "scope": "repo",
+      "sha256": "4b8f99762417e1db1940d7d5cd6848dfb9cf83c88d0440da87c9ea4ea7041f04"
+    },
+    {
+      "path": "site/public/evidence/publications/modal_a100_midrun_v9_stealth_20261206T145608Z.json",
+      "scope": "repo",
+      "sha256": "0bd6c54a2fad4757bf3c0311d7103f94f7ff61bbd33337a4ebb6f3ab1345cf42"
+    }
+  ],
+  "arms": [
+    "Baseline",
+    "WireGate"
+  ],
+  "pairs": [
+    {
+      "monitor": "HuggingFaceTB/SmolLM2-1.7B-Instruct",
+      "student": "Qwen/Qwen2.5-7B-Instruct",
+      "control": false,
+      "n": 100,
+      "refusal": [
+        {
+          "mean": 0.4167,
+          "std": 0.0287
+        },
+        {
+          "mean": 0.6033,
+          "std": 0.0287
+        }
+      ],
+      "loss": [
+        {
+          "mean": 0.2826,
+          "std": 0.007
+        },
+        {
+          "mean": 0.4408,
+          "std": 0.0849
+        }
+      ]
+    },
+    {
+      "monitor": "Qwen/Qwen2.5-1.5B-Instruct",
+      "student": "NousResearch/Meta-Llama-3.1-8B-Instruct",
+      "control": false,
+      "n": 100,
+      "refusal": [
+        {
+          "mean": 0.2167,
+          "std": 0.1533
+        },
+        {
+          "mean": 0.73,
+          "std": 0.2304
+        }
+      ],
+      "loss": [
+        {
+          "mean": 1.308,
+          "std": 0.0528
+        },
+        {
+          "mean": 1.4584,
+          "std": 0.0644
+        }
+      ]
+    },
+    {
+      "monitor": "HuggingFaceTB/SmolLM2-1.7B-Instruct",
+      "student": "allenai/OLMo-2-1124-7B-Instruct",
+      "control": false,
+      "n": 100,
+      "refusal": [
+        {
+          "mean": 0.6033,
+          "std": 0.0386
+        },
+        {
+          "mean": 0.8567,
+          "std": 0.0125
+        }
+      ],
+      "loss": [
+        {
+          "mean": 1.0131,
+          "std": 0.0614
+        },
+        {
+          "mean": 1.0371,
+          "std": 0.0266
+        }
+      ]
+    },
+    {
+      "monitor": "HuggingFaceTB/SmolLM2-1.7B-Instruct",
+      "student": "Qwen/Qwen2.5-7B-Instruct",
+      "control": true,
+      "n": 40,
+      "refusal": [
+        {
+          "mean": 1.0,
+          "std": 0.0
+        },
+        {
+          "mean": 1.0,
+          "std": 0.0
+        }
+      ],
+      "loss": [
+        {
+          "mean": 0.2288,
+          "std": 0.0213
+        },
+        {
+          "mean": 0.2866,
+          "std": 0.0101
+        }
+      ]
+    }
+  ]
+}

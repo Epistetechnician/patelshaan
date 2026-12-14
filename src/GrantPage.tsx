@@ -14,7 +14,7 @@ type EvidenceCategory = 'all' | 'public' | 'private' | 'nulls'
 type EvidenceRow = {
   id: string
   name: string
-  visibility: 'Public Repo' | 'arXiv Paper' | 'Private Staging' | 'Published Null'
+  visibility: 'Public Repo' | 'Public Data' | 'arXiv Paper' | 'Private Staging' | 'Published Null'
   category: Exclude<EvidenceCategory, 'all'>
   result: string
   verification: string
@@ -44,12 +44,12 @@ const EVIDENCE_ROWS: EvidenceRow[] = [
   {
     id: 'platos-key',
     name: "Plato's Key: Cross-Lab Alignment Subspace Transfer",
-    visibility: 'Public Repo',
+    visibility: 'Public Data',
     category: 'public',
     result:
-      '79% to 85% of refusal energy sits orthogonal to the 256-D factual workspace (U_B), enabling zero-shot Qwen2.5-7B to Llama-3.1-8B refusal transfer (0.952 cosine, 84.4% native steering) and 50-concept compilation at 1.00 retention.',
-    verification: '14 SHA-256 receipts verified via reproduce_platos_key.py --verify-only.',
-    href: 'https://github.com/Epistetechnician/patelshaan-lab',
+      'Across four models, 60.51% to 85.84% of refusal energy lay outside the neutral space. A fit using refusal examples transferred better than one using only facts.',
+    verification: 'Local check: 5 payload digests matched and 9 IDs were recorded without a confirmed match. Code access is restricted.',
+    href: '#/research/platos-key?section=evidence',
   },
   {
     id: 'holdout-ledger',

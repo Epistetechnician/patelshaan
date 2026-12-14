@@ -239,8 +239,8 @@
       ]
     },
     "hsi-real.json": {
-      "sha256": "42cc73b2b5c13a3002d6fff230679ba73526a1200808903e6ef60e7162d7d503",
-      "bytes": 14102,
+      "sha256": "71bd020c15d0c8d581cd270a3f5632694770333c25efdb87451079adf65e4edc",
+      "bytes": 17704,
       "sources": [
         {
           "path": "../hsi-lab/docs/experiments/E1-receipt.json",
@@ -480,8 +480,8 @@
       ]
     },
     "secalign-real.json": {
-      "sha256": "de0c929f76f988c3a9ea942348fcd319043f5e0c89dc3946df5beb77984957d5",
-      "bytes": 3737,
+      "sha256": "86574828f992d927867852a7bcb80c9199098ff1e1a02da2e9c49c18aaa01a61",
+      "bytes": 7286,
       "sources": [
         {
           "path": "site/src/replays.json",
@@ -491,8 +491,8 @@
       ]
     },
     "hyperintel-real.json": {
-      "sha256": "22e8905fb04cd00d14dea3c4ec5ab0ec85ef4a6d67d2fd4a80dd1f796799fe13",
-      "bytes": 3976,
+      "sha256": "ba885a0cca64effe4b9e691b32d29f61b6d47393369108f5b01987cb1d072c87",
+      "bytes": 4297,
       "sources": [
         {
           "path": "site/src/replays.json",
@@ -522,8 +522,8 @@
       ]
     },
     "zkbench-real.json": {
-      "sha256": "87a24a55f53e29855ad0c24da742a8fecf4d82c28a6e113344a97b4ef2eb4969",
-      "bytes": 3223,
+      "sha256": "e84d868a360759ad09d3da6cb51de26a52676cfa0e3b5e7dd376b31701c87706",
+      "bytes": 3516,
       "sources": [
         {
           "path": "site/src/replays.json",
@@ -555,6 +555,159 @@
           "path": "primitives/lean_superinfo/Superinformation/EchelonNullspace.lean",
           "scope": "repo",
           "sha256": "af404848dd0ac0b56ae8c0739e1a251013594be86de6b2109f2cbb86ddc200bf"
+        }
+      ]
+    },
+    "abzu-substrate.json": {
+      "sha256": "2dfa7f434627657f89c6b6c095c1427ee1c42bf2d852d74ba1d3294ca6016294",
+      "bytes": 3419,
+      "sources": []
+    },
+    "arc-membrane-2domain.json": {
+      "sha256": "d7be3b55759a7800815a4cc0d9f847dee43125beab77f1e3065337ac2dbd561b",
+      "bytes": 1546,
+      "sources": [
+        {
+          "path": "arc_membrane/track5_math500_n400_verified_report.json",
+          "sha256": "db752fad007789cdbce9483dd2334a41dffccc3add7c9ae87ade19a8c29a4dff"
+        },
+        {
+          "path": "arc_membrane/track5_general_retention_n200_manifest.json",
+          "sha256": "e01e14493cd5afce872144b7f80f3da047241cbd50be446d4e676db826624dbf"
+        },
+        {
+          "path": "arc_membrane/track5b_coding_qr_nullspace_manifest.json",
+          "sha256": "aeb9e715d6ef8a07b6a098caab734faf0581cc97b5b9a37cc968b044f180e668"
+        }
+      ]
+    },
+    "ecdsa-autoresearch.json": {
+      "sha256": "af6f95245db7efa50151e8bbf18861421bd4323e6234c4d334f7e57b7ace8256",
+      "bytes": 16583,
+      "sources": []
+    },
+    "pqai-tdx-ecdsa.json": {
+      "sha256": "1da6780a8373afdf6db7c1662b5411fcef29e6edaebc57be1e0ab348f31268f5",
+      "bytes": 954,
+      "sources": [
+        {
+          "path": "site/src/ecdsafail-data.json",
+          "sha256": "724782192545ec11c7634df6ac553d7a771c2e6fc0af57833b7772e9a13af330"
+        },
+        {
+          "path": "verification_kit/local_verification_report.json",
+          "sha256": "796ba9b8b648e20018aa3c9f5a37d02a4be6b7b8ef99b86e105276ec002535fc"
+        }
+      ]
+    },
+    "psychohistory-v2.json": {
+      "sha256": "b679ec0b0fe128a27a54ad4c9b6f6c874702c5fda6c6e1f993fc2c3254aa6fc0",
+      "bytes": 1512,
+      "sources": [
+        {
+          "path": "primitives/psychohistory/results/psychohistory_eval_v2.json",
+          "sha256": "4413b5d50ea47294e8e3666aea1111596fa653beaaa8b5fc47d3b145bec350f1"
+        }
+      ]
+    },
+    "track-b-superinfo.json": {
+      "sha256": "96f9edac320a78756629690992804c37321e9dddc88b96ed83fe790f0c763f9c",
+      "bytes": 892,
+      "sources": [
+        {
+          "path": "verification_kit/local_verification_report.json",
+          "sha256": "796ba9b8b648e20018aa3c9f5a37d02a4be6b7b8ef99b86e105276ec002535fc"
+        },
+        {
+          "path": "primitives/lean_superinfo/PROOF_MANIFEST.json",
+          "sha256": "c06f2ed11ec6b995724552fe0e0ac03d74a83b2c4a5200a29104ccb75ee225f3"
+        }
+      ]
+    },
+    "agent-memory.json": {
+      "sha256": "d73f8b3634b56daa7baab5321743e0fab02f42e58f90969663675a31cc2cd9e2",
+      "bytes": 970,
+      "sources": [
+        {
+          "path": "site/public/evidence/publications/judge-summary.json",
+          "scope": "repo",
+          "sha256": "559867eaa9f5c8abca98d9f4599289419d935749cb49f7c9dff93a78040f0b14"
+        },
+        {
+          "path": "site/public/evidence/publications/results-cc.json",
+          "scope": "repo",
+          "sha256": "baecbbfd7c5f0ea7627b10da733cd176ff7ff52a678f874abf07b01e90b47a9f"
+        }
+      ]
+    },
+    "a2a-frontier.json": {
+      "sha256": "e8aa75a01bb8e105354ab9b9246f0d709d566baf8a1ca9824a7a7b5628ddb3af",
+      "bytes": 1390,
+      "sources": [
+        {
+          "path": "site/public/evidence/publications/hf_a100_v5_zero_proxy_20261206T010223Z.json",
+          "scope": "repo",
+          "sha256": "ec626208e020b9a0f8e9a0254c179d526b02fb724d01e56a8cd358ec076abf7c"
+        }
+      ]
+    },
+    "wiregate.json": {
+      "sha256": "a0f27ed08e1ac4bfa5762a2fb6ca67ce3e62533beb58773bf746000bf305321d",
+      "bytes": 2477,
+      "sources": [
+        {
+          "path": "site/public/evidence/publications/modal_a100_conference_3family_20261206T182057Z.json",
+          "scope": "repo",
+          "sha256": "4b8f99762417e1db1940d7d5cd6848dfb9cf83c88d0440da87c9ea4ea7041f04"
+        },
+        {
+          "path": "site/public/evidence/publications/modal_a100_midrun_v9_stealth_20261206T145608Z.json",
+          "scope": "repo",
+          "sha256": "0bd6c54a2fad4757bf3c0311d7103f94f7ff61bbd33337a4ebb6f3ab1345cf42"
+        }
+      ]
+    },
+    "platos-key.json": {
+      "sha256": "d80674b9530c2f4c7c7db48c6c2bef443d1c9562b01d4aecda3101724b4a2f54",
+      "bytes": 6254,
+      "sources": [
+        {
+          "path": "primitives/results/platos_key_stage6a_3lab_ub_and_defense.json",
+          "sha256": "42a243c11da96656018db0aab862b16fcf8f0042ab8316ff00701c3a45ff539b"
+        },
+        {
+          "path": "primitives/results/platos_key_stage6b_multilayer_ub_100.json",
+          "sha256": "959676168261707d8741abef178cb4d9c4e96924107c357ffe3e5481ca0b8d1b"
+        },
+        {
+          "path": "primitives/results/platos_key_stage7a_4lab_and_sycophancy.json",
+          "sha256": "f1f79e566bbaca99b0e4c0314bc254120e87a7c63e571c3861781831c7514aa8"
+        },
+        {
+          "path": "primitives/results/platos_key_stage7b_expanded_benchmarks_100.json",
+          "sha256": "32b9a4911c751a940ddc6efa5b14ef764c93d33db88a1fa9f635d5304a5b7f8e"
+        },
+        {
+          "path": "primitives/results/platos_key_stage8_3axis_and_causal_syc.json",
+          "sha256": "dd5a6553e51c04d77eabf42b5a306aac52b6bf7001f6862d41c5e78ba3c304af"
+        }
+      ]
+    },
+    "idiolect.json": {
+      "sha256": "835db59d409026d79fc62d55db7533d637e1dc6094b3064813e954692be7e1ea",
+      "bytes": 2387,
+      "sources": [
+        {
+          "path": "site/public/evidence/idiolect/scores.txt",
+          "sha256": "6760757c6893e9527fbc36ac64b588a9fe3bc893524aec2330a249c36f78d13e"
+        },
+        {
+          "path": "site/public/evidence/idiolect/fidelity.json",
+          "sha256": "90afe3936b5b130445683d35a84306f1c346a679395b7e085c224cbc62a2f87c"
+        },
+        {
+          "path": "site/public/evidence/idiolect/example.json",
+          "sha256": "b4e5e062bec658dbb73604f2f6ec53e2a8ed67a009cc580f23d1287d4814cebb"
         }
       ]
     }

@@ -106,9 +106,9 @@ function renderPlatosOrbital(svg: SVGSVGElement, phase: number, _t: number, dark
   ]
 
   const axes = [
-    { deg: -30, label: 'Refusal · 0.946', col: P.coral, lx: 152, ly: -52 },
-    { deg: -150, label: 'Sycophancy · 0.932', col: P.amber, lx: -156, ly: -52 },
-    { deg: 90, label: 'Honesty · 0.927', col: P.violet, lx: 0, ly: 86 },
+    { deg: -30, label: 'Refusal', col: P.coral, lx: 152, ly: -52 },
+    { deg: -150, label: 'Sycophancy', col: P.amber, lx: -156, ly: -52 },
+    { deg: 90, label: 'Honesty', col: P.violet, lx: 0, ly: 86 },
   ]
 
   // Curved spokes from outer discs to central medallion
@@ -313,15 +313,14 @@ function renderPlatosSteering(svg: SVGSVGElement, phase: number, _t: number, dar
   el('rect', { x: 46, y: 44, width: 220, height: 224, rx: 10, fill: P.surface, stroke: P.border, 'stroke-width': 1.4 }, svg)
   txt('DONOR LABS (7B)', { x: 156, y: 68, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 700, fill: P.ink3 }, svg)
   const donorRows = [
-    { name: 'Qwen2.5-7B', val: '0.932 cos', col: P.amber },
-    { name: 'Mistral-7B', val: '0.946 cos', col: P.coral },
-    { name: 'OLMo-2-7B', val: '0.927 cos', col: P.violet },
+    { name: 'Qwen2.5-7B', col: P.amber },
+    { name: 'Mistral-7B', col: P.coral },
+    { name: 'OLMo-2-7B', col: P.violet },
   ]
   donorRows.forEach((d, i) => {
     const y = 96 + i * 50
     el('rect', { x: 64, y, width: 184, height: 34, rx: 7, fill: P.surfaceAlt, stroke: d.col, 'stroke-width': 1.3 }, svg)
     txt(d.name, { x: 76, y: y + 21, 'font-size': 12, 'font-weight': 600, fill: P.ink }, svg)
-    txt(d.val, { x: 236, y: y + 21, 'text-anchor': 'end', 'font-size': 11, 'font-weight': 700, fill: d.col }, svg)
   })
 
   // Center: 30-Pair Orthogonal Procrustes Bridge
@@ -330,7 +329,7 @@ function renderPlatosSteering(svg: SVGSVGElement, phase: number, _t: number, dar
   txt('30-PAIR PROCRUSTES', { x: bx + 85, y: 124, 'text-anchor': 'middle', 'font-size': 10.5, 'font-weight': 700, fill: P.teal }, svg)
   txt('R* = argmin ||R A − B||', { x: bx + 85, y: 150, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 600, fill: P.ink }, svg)
   txt('12 directed lab pairs', { x: bx + 85, y: 174, 'text-anchor': 'middle', 'font-size': 11, fill: P.ink2 }, svg)
-  txt('0.927 – 0.954 cosine', { x: bx + 85, y: 194, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 700, fill: P.teal }, svg)
+  txt('Mean cosine: 0.932', { x: bx + 85, y: 194, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 700, fill: P.teal }, svg)
 
   // Connecting arrows + traveling vector dots
   el('line', { x1: 268, y1: 154, x2: 352, y2: 154, stroke: P.blue, 'stroke-width': 2 }, svg)
@@ -478,7 +477,7 @@ function renderPlatosCompiler(svg: SVGSVGElement, phase: number, _t: number, dar
     txt(m.val, { x: 808, y: y + 27, 'text-anchor': 'end', 'font-size': 11, 'font-weight': 700, fill: m.col, opacity: (i === 0 ? 1 : pBench).toFixed(3) }, svg)
   })
 
-  txt('ΔW⊥ = ΔW (I − Q Qᵀ) · Safety retention 0.977 · TruthfulQA-100 −2.0 pp · 14/14 SHA-256 receipts', {
+  txt('ΔW⊥ = ΔW (I − Q Qᵀ) · Safety retention 0.977 · TruthfulQA-100 −2.0 pp', {
     x: 440,
     y: 298,
     'text-anchor': 'middle',
@@ -754,8 +753,8 @@ const FIGURES: Record<InteractiveFigureId, FigureDef> = {
     viewBox: '0 0 880 390',
     steps: [
       { label: 'Four labs', lead: '1. Four independent labs.', body: 'Qwen2.5-7B, Llama-3.1-8B, Mistral-7B, and OLMo-2-7B each store refusal, sycophancy, and honesty in a privately rotated frame.' },
-      { label: '30-pair align', lead: '2. 30-pair Procrustes.', body: 'Fitting one orthogonal rotation per alignment axis aligns all 12 directed lab pairs while neutral-only maps remain blind (0.013–0.250).' },
-      { label: 'Shared space', lead: '3. Shared alignment space.', body: 'All four labs lock onto the same three mutually orthogonal axes (≤7.74% pairwise overlap): Refusal 0.946, Sycophancy 0.932, Honesty 0.927.' },
+      { label: '30-pair fit', lead: '2. Fit a rotation.', body: 'Use 30 example pairs from one behavior instead of neutral facts. Compare the directions on examples left out of the fit.' },
+      { label: 'Compare', lead: '3. Compare the fit.', body: 'The frames line up here for illustration. In the measurements the match varies, especially for refusal between Qwen and OLMo.' },
     ],
     render: renderPlatosOrbital,
   },
@@ -763,7 +762,7 @@ const FIGURES: Record<InteractiveFigureId, FigureDef> = {
     viewBox: '0 0 880 320',
     steps: [
       { label: 'Extract', lead: '1. Extract.', body: 'Compute the sycophancy, refusal, and honesty subspace vectors inside each donor instruct model.' },
-      { label: 'Map', lead: '2. Map.', body: 'Align donor to recipient with 30 axis-specific anchor pairs (0.927–0.954 held-out cosine across all 12 lab pairs).' },
+      { label: 'Map', lead: '2. Map.', body: 'Fit on 30 example pairs. The mean held-out cosine for sycophancy was 0.932 over 12 directed model pairs.' },
       { label: 'Causal steer', lead: '3. Causal steer.', body: 'Injecting donor sycophancy vectors into Llama-3.1-8B recovers 83.8%–103.8% of native causal steering.' },
     ],
     render: renderPlatosSteering,
@@ -782,7 +781,7 @@ const FIGURES: Record<InteractiveFigureId, FigureDef> = {
     steps: [
       { label: '100 concepts', lead: '1. 100 donor concepts.', body: 'Translate 100 Llama-3.1-8B factual concepts for permanent weight compilation into Qwen2.5-7B.' },
       { label: 'QR projection', lead: '2. QR-U_B projection.', body: 'Project each weight update into the orthogonal complement of the 3-axis alignment basis (0.0 QR leak).' },
-      { label: 'Verify', lead: '3. 3-layer compile.', body: 'Round-robin MLP compilation cuts replay KL 56.6× (0.187 vs 10.556) with MMLU +2pp and GSM8K +8pp.' },
+      { label: 'Verify', lead: '3. 3-layer compile.', body: 'Replay KL was 56.6× lower (0.187 vs 10.556). MMLU +2pp, GSM8K +8pp, TruthfulQA −2pp.' },
     ],
     render: renderPlatosCompiler,
   },
@@ -856,6 +855,8 @@ export function InteractiveFigure({ fig }: { fig: InteractiveFigureSpec }) {
   const containerRef = useRef<HTMLElement>(null)
   const svgRef = useRef<SVGSVGElement>(null)
   const progRefs = useRef<(HTMLSpanElement | null)[]>([])
+  const requestDraw = useRef(() => {})
+  const autoPlay = useRef(false)
 
   const [activeStep, setActiveStep] = useState(0)
   const [playing, setPlaying] = useState(false)
@@ -872,16 +873,17 @@ export function InteractiveFigure({ fig }: { fig: InteractiveFigureSpec }) {
     playing: false,
   })
 
-  // Scroll-activated smooth start (matches site-wide scroll-driven playback)
   useEffect(() => {
     const elNode = containerRef.current
     if (!elNode) return
+    autoPlay.current = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const io = new IntersectionObserver(
       (entries) => {
-        const visible = entries.some((e) => e.isIntersecting)
-        stateRef.current.playing = visible
-        if (visible) stateRef.current.holdStart = performance.now()
-        setPlaying(visible)
+        const play = autoPlay.current && entries.some((e) => e.isIntersecting)
+        stateRef.current.playing = play
+        if (play) stateRef.current.holdStart = performance.now()
+        setPlaying(play)
+        requestDraw.current()
       },
       { threshold: 0.25 },
     )
@@ -889,7 +891,7 @@ export function InteractiveFigure({ fig }: { fig: InteractiveFigureSpec }) {
     return () => io.disconnect()
   }, [])
 
-  // Continuous 60fps SVG tween loop (identical to platos_key_figures.html)
+  // Paused and offscreen figures should not rebuild their SVG on every frame.
   useEffect(() => {
     const holdMs = def.holdMs ?? 2700
     const tweenMs = def.tweenMs ?? 920
@@ -910,6 +912,7 @@ export function InteractiveFigure({ fig }: { fig: InteractiveFigureSpec }) {
     }
 
     const tick = (now: number) => {
+      raf = 0
       const st = stateRef.current
       if (st.tweenStart < 0) st.tweenStart = now
       if (st.holdStart < 0) st.holdStart = now
@@ -944,13 +947,21 @@ export function InteractiveFigure({ fig }: { fig: InteractiveFigureSpec }) {
           !document.documentElement.classList.contains('light-mode') &&
           document.documentElement.dataset.theme !== 'light'
         while (svg.firstChild) svg.removeChild(svg.firstChild)
-        def.render(svg, st.phase, now * 0.001, dark)
+        def.render(svg, st.phase, st.playing ? now * 0.001 : 0, dark)
       }
-      raf = requestAnimationFrame(tick)
+      if (st.playing || st.isTweening) requestDraw.current()
     }
 
-    raf = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(raf)
+    requestDraw.current = () => {
+      if (!raf) raf = requestAnimationFrame(tick)
+    }
+    const theme = new MutationObserver(requestDraw.current)
+    theme.observe(document.documentElement, {attributes: true, attributeFilter: ['class', 'data-theme']})
+    requestDraw.current()
+    return () => {
+      theme.disconnect()
+      cancelAnimationFrame(raf)
+    }
   }, [def])
 
   const jumpTo = (idx: number) => {
@@ -960,16 +971,20 @@ export function InteractiveFigure({ fig }: { fig: InteractiveFigureSpec }) {
     st.tweenTo = idx
     st.tweenStart = -1
     st.tweenDur = 820
-    st.isTweening = true
+    st.isTweening = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (!st.isTweening) st.phase = idx
     st.holdStart = -1
     setActiveStep(idx)
+    requestDraw.current()
   }
 
   const togglePlay = () => {
     const next = !stateRef.current.playing
+    autoPlay.current = next
     stateRef.current.playing = next
     if (next) stateRef.current.holdStart = -1
     setPlaying(next)
+    requestDraw.current()
   }
 
   return (

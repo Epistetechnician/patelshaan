@@ -1,0 +1,17 @@
+{
+  "none": {
+    "judge_accuracy": 0.0,
+    "n": 100,
+    "correct": 0
+  },
+  "fts": {
+    "judge_accuracy": 0.13,
+    "n": 100,
+    "correct": 13
+  },
+  "mirror": {
+    "judge_accuracy": 0.22,
+    "n": 100,
+    "correct": 22
+  }
+}

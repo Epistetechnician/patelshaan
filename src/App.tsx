@@ -4,7 +4,7 @@ import { EtherTerminal } from './components/EtherTerminal'
 import Video2Ascii, { type CharsetKey } from './components/LocalVideo2Ascii'
 import { ProofShowcase } from './components/ProofShowcase'
 import { WorkList } from './components/WorkList'
-import { getField } from './field'
+import { fieldStrands, getField } from './field'
 import { essayNotes, threadById } from './humanities'
 import { researchRepos } from './research'
 import { ArchDiagram } from './ArchDiagram'
@@ -278,17 +278,17 @@ function createCosmicSynth(): SynthEngine | null {
   }
 }
 
-/** Auto-playing ambient audio: YouTube primary + warm Web Audio cosmic pad fallback for strict iOS/Safari. */
+/** Start Web Audio on the sound gesture, then hand off to YouTube when ready. */
 function AmbientSoundControl() {
   const playerHostRef = useRef<HTMLDivElement | null>(null)
   const playerRef = useRef<YouTubePlayer | null>(null)
   const synthRef = useRef<SynthEngine | null>(null)
   const readyRef = useRef(false)
   const ytPlayingRef = useRef(false)
-  const userMutedRef = useRef(false)
-  const pendingPlayOnReadyRef = useRef(true)
+  const userMutedRef = useRef(true)
   const synthStartedAtRef = useRef<number | null>(null)
-  const [playback, setPlayback] = useState<'idle' | 'loading' | 'playing' | 'paused'>('loading')
+  const [playback, setPlayback] = useState<'idle' | 'loading' | 'playing' | 'paused'>('idle')
+  const requested = playback !== 'idle'
 
   const fadeSynth = useCallback((active: boolean) => {
     const synth = synthRef.current
@@ -347,7 +347,7 @@ function AmbientSoundControl() {
         playerRef.current = new window.YT.Player(mountNode, {
           videoId: landingMusicVideoId,
           playerVars: {
-            autoplay: 1,
+            autoplay: 0,
             controls: 0,
             enablejsapi: 1,
             loop: 1,
@@ -361,7 +361,7 @@ function AmbientSoundControl() {
               if (isDisposed()) return
               readyRef.current = true
               clearTimer()
-              if (!userMutedRef.current && pendingPlayOnReadyRef.current) {
+              if (!userMutedRef.current) {
                 target.unMute?.()
                 target.setVolume?.(70)
                 target.playVideo()
@@ -377,6 +377,10 @@ function AmbientSoundControl() {
             onStateChange: ({ data }) => {
               if (isDisposed()) return
               if (data === 1) {
+                if (userMutedRef.current) {
+                  playerRef.current?.pauseVideo()
+                  return
+                }
                 ytPlayingRef.current = true
                 fadeSynth(false)
                 setPlayback('playing')
@@ -394,7 +398,7 @@ function AmbientSoundControl() {
               if (isDisposed()) return
               clearTimer()
               ytPlayingRef.current = false
-              if (synthRef.current?.ctx.state === 'running') {
+              if (!userMutedRef.current && synthRef.current?.ctx.state === 'running') {
                 setPlayback('playing')
               } else {
                 setPlayback('paused')
@@ -446,49 +450,15 @@ function AmbientSoundControl() {
     [fadeSynth],
   )
 
-  // Mount and attempt autoplay immediately; unlock synchronously on first tap/click/key anywhere on mobile
   useEffect(() => {
     const host = playerHostRef.current
-    if (!host) return
+    if (!host || !requested) return
     let disposed = false
     const cleanupPlayer = startPlayer(host, () => disposed)
-
-    const onFirstInteraction = (event: Event) => {
-      if (disposed || userMutedRef.current) return
-      const target = event.target as HTMLElement | null
-      if (target?.closest('.sound-toggle')) return
-
-      pendingPlayOnReadyRef.current = true
-      const player = playerRef.current
-      if (player && readyRef.current) {
-        try {
-          if (player.getPlayerState?.() !== 1) {
-            player.unMute?.()
-            player.setVolume?.(70)
-            player.playVideo()
-          }
-        } catch {
-          /* fallback to Web Audio cosmic pad below */
-        }
-      }
-      // Guarantee immediate sound on iOS Safari even if cross-origin YouTube iframe blocks parent-gesture play
-      if (!ytPlayingRef.current) {
-        ensureSynthPlaying()
-      }
-    }
-
-    window.addEventListener('touchend', onFirstInteraction, { passive: true })
-    window.addEventListener('pointerup', onFirstInteraction, { passive: true })
-    window.addEventListener('click', onFirstInteraction, { passive: true })
-    window.addEventListener('keydown', onFirstInteraction, { passive: true })
 
     return () => {
       disposed = true
       cleanupPlayer?.()
-      window.removeEventListener('touchend', onFirstInteraction)
-      window.removeEventListener('pointerup', onFirstInteraction)
-      window.removeEventListener('click', onFirstInteraction)
-      window.removeEventListener('keydown', onFirstInteraction)
       readyRef.current = false
       ytPlayingRef.current = false
       synthRef.current?.stop()
@@ -497,7 +467,7 @@ function AmbientSoundControl() {
       playerRef.current = null
       host.replaceChildren()
     }
-  }, [ensureSynthPlaying, startPlayer])
+  }, [requested, startPlayer])
 
   useEffect(() => {
     let duckTimeout: number | undefined
@@ -544,9 +514,8 @@ function AmbientSoundControl() {
 
   const toggleSound = () => {
     const player = playerRef.current
-    if (playback === 'playing') {
+    if (playback === 'playing' || playback === 'loading') {
       userMutedRef.current = true
-      pendingPlayOnReadyRef.current = false
       ytPlayingRef.current = false
       fadeSynth(false)
       try {
@@ -559,7 +528,6 @@ function AmbientSoundControl() {
     }
 
     userMutedRef.current = false
-    pendingPlayOnReadyRef.current = true
     if (player && readyRef.current) {
       try {
         player.unMute?.()
@@ -569,7 +537,7 @@ function AmbientSoundControl() {
         /* ignore */
       }
     }
-    ensureSynthPlaying()
+    if (!ensureSynthPlaying()) setPlayback('loading')
   }
 
   return (
@@ -580,7 +548,7 @@ function AmbientSoundControl() {
         className={`sound-toggle__btn${playback === 'playing' ? ' is-playing' : ''}`}
         onClick={toggleSound}
         aria-pressed={playback === 'playing'}
-        aria-label={playback === 'playing' ? 'Mute ambient audio' : 'Play ambient audio'}
+        aria-label={playback === 'playing' ? 'Mute ambient audio' : playback === 'loading' ? 'Cancel ambient audio' : 'Play ambient audio'}
       >
         <span className="sound-bars" aria-hidden="true">
           <i />
@@ -1230,7 +1198,7 @@ function App() {
   const heroCharset: CharsetKey = 'cinematic'
   const heroEdges = true
   const heroBloom = true
-  const heroPlaying = true
+  const heroPlaying = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const [aboutCharset, setAboutCharset] = useState<CharsetKey>('cinematic')
 
   const [lightMode, setLightMode] = useState<boolean>(readInitialLightMode)
@@ -1454,7 +1422,7 @@ function App() {
               rippleSpeed={34}
               charset={heroCharset}
               isPlaying={heroPlaying || blackholePortal}
-              autoPlay={true}
+              autoPlay={heroPlaying}
               priority={true}
               portalActive={blackholePortal}
               portalDurationMs={920}
@@ -1888,7 +1856,7 @@ function App() {
           <div className="colophon__left">
             <span className="colophon__name">Shaan Patel</span>
             <a href="#/research" className="colophon__receipt">
-              23 research entries · 30 SHA-256 verified receipts · 30 ManimGX renders
+              {researchRepos.length + fieldStrands.length} research entries · 29 SHA-256 indexed datasets · 38 ManimGX renders
             </a>
           </div>
 

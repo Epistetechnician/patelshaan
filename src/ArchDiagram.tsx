@@ -57,9 +57,20 @@ export function ArchDiagram({ slug }: { slug: string }) {
   const [err, setErr] = useState<string>('')
   const seqRef = useRef(0)
   const hostRef = useRef<HTMLDivElement | null>(null)
+  const figureRef = useRef<HTMLElement>(null)
+  const [nearby, setNearby] = useState(false)
 
   useEffect(() => {
-    if (!spec) return
+    if (!figureRef.current || nearby) return
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) setNearby(true)
+    }, {rootMargin: '600px'})
+    observer.observe(figureRef.current)
+    return () => observer.disconnect()
+  }, [spec, nearby])
+
+  useEffect(() => {
+    if (!spec || !nearby) return
     let alive = true
     const renderId = `mmd-${rawId}-${++seqRef.current}`
 
@@ -178,7 +189,7 @@ export function ArchDiagram({ slug }: { slug: string }) {
     return () => {
       alive = false
     }
-  }, [spec, light, rawId])
+  }, [spec, light, rawId, nearby])
 
   useLayoutEffect(() => {
     const root = hostRef.current?.querySelector('svg')
@@ -255,7 +266,7 @@ export function ArchDiagram({ slug }: { slug: string }) {
   if (!spec) return null
 
   return (
-    <figure className="arch arch-mermaid">
+    <figure ref={figureRef} className="arch arch-mermaid">
       <div className="arch-mermaid__head">
         <span>{spec.title}</span>
         <code>mermaid</code>

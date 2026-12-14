@@ -151,9 +151,10 @@
           11/12 runs) while uncovering a +2-logit uncentered mean-shift
           confound. On real checkpoints (<code>Qwen3-1.7B-Base</code>,
           <code>Qwen2.5-0.5B-Instruct</code>), <code>real_interp_audit.py</code>
-          separates naive necessity (0/6) from portfolio invariants (6/6, with
-          0/2 and 1/2 FPs): confirming out-of-sample flaw-class generalization
-          remains open.
+          found that naive necessity caught one of six planted flaws on each
+          model. Portfolio invariants caught all six but also flagged one of
+          two valid controls on Qwen3 and neither on Qwen2.5. Whether this
+          generalizes to unseen flaw classes remains open.
         </p>
 
         <h3>3.3 Certified Composition, Replayable Hill-Climbs &amp; Gated Self-Rewriting</h3>

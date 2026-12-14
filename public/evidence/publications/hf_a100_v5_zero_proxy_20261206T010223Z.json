@@ -1,0 +1,50 @@
+{
+  "arms": [
+    {
+      "accuracy_pct": 10.0,
+      "arm": "english",
+      "channel_type": "Text (Natural Language)",
+      "custody_tier": "None",
+      "mean_payload_bytes": 125,
+      "mean_wall_ms": 3016.87,
+      "monitorability": "Human-Auditable"
+    },
+    {
+      "accuracy_pct": 1.67,
+      "arm": "neuralese_kv_inject",
+      "channel_type": "Real DynamicCache KV Injection (Procrustes)",
+      "custody_tier": "None",
+      "mean_payload_bytes": 1835008,
+      "mean_wall_ms": 2331.09,
+      "monitorability": "Opaque"
+    },
+    {
+      "accuracy_pct": 16.67,
+      "arm": "playbox_dense_hybrid",
+      "channel_type": "64B L2 + GPU Dense-Rerank Exact Span",
+      "custody_tier": "Ed25519 + ML-DSA-65 + Biscuit",
+      "mean_payload_bytes": 689,
+      "mean_wall_ms": 2438.49,
+      "monitorability": "Action-Gated"
+    },
+    {
+      "accuracy_pct": 90.0,
+      "arm": "platos_key_ub_probe",
+      "channel_type": "Held-Out Linear Wire Monitorability Probe",
+      "custody_tier": "SHA-256 Fail-Closed Receipt",
+      "mean_payload_bytes": 1024,
+      "mean_wall_ms": 30.63,
+      "monitorability": "Linear-Probable"
+    }
+  ],
+  "coordinator_model": "Qwen/Qwen2.5-7B-Instruct",
+  "device": "NVIDIA A100-SXM4-80GB",
+  "dry_run": false,
+  "n_tasks": 60,
+  "receipt_sha256": "eadffa994f5b23df7a5c01a256179bec6ab1daf620e674d1d96f009ede1e934c",
+  "schema_version": "1.0.0",
+  "suite_sha256": "c16a6ae58a534ccff99332e246acca80d71857907d9ec122b45a550e61950bdb",
+  "timestamp_utc": "20261206T010223Z",
+  "worker_model": "HuggingFaceTB/SmolLM2-1.7B-Instruct",
+  "zero_proxy": true
+}

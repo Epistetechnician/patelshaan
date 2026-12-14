@@ -118,6 +118,21 @@
         "empty_machine_is_not_fully_executable",
         "executable_transition_guard_is_labeled_executable"
       ]
+    },
+    {
+      "module": "experiment_identity",
+      "total": 1,
+      "highlighted": 0,
+      "samples": [
+        "path_aware_constructor_preserves_identity_and_diagnostic_scope"
+      ]
     }
+  ],
+  "highlight_terms": [
+    "mutat",
+    "adversar",
+    "tamper",
+    "reject",
+    "invalid"
   ]
 }

@@ -67,6 +67,18 @@ function fmtCount(n: number): string {
   return String(n)
 }
 
+const W = 900
+const H = 430
+const m = { l: 68, r: 26, t: 52, b: 48 }
+const pw = W - m.l - m.r
+const ph = H - m.t - m.b
+const xMin = 640
+const xMax = 1500
+const lyMin = Math.log10(600000)
+const lyMax = Math.log10(700000000)
+const sx = (q: number) => m.l + ((q - xMin) / (xMax - xMin)) * pw
+const sy = (t: number) => m.t + (1 - (Math.log10(t) - lyMin) / (lyMax - lyMin)) * ph
+
 export function EcdsaLivePareto() {
   const [data, setData] = useState<BenchmarkState>(() => ({
     points: snapshot.points as Pt[],
@@ -98,20 +110,6 @@ export function EcdsaLivePareto() {
     }
   }, [])
 
-  const W = 900
-  const H = 430
-  const m = { l: 68, r: 26, t: 52, b: 48 }
-  const pw = W - m.l - m.r
-  const ph = H - m.t - m.b
-
-  const xMin = 640
-  const xMax = 1500
-  const lyMin = Math.log10(600000)
-  const lyMax = Math.log10(700000000)
-
-  const sx = (q: number) => m.l + ((q - xMin) / (xMax - xMin)) * pw
-  const sy = (t: number) => m.t + (1 - (Math.log10(t) - lyMin) / (lyMax - lyMin)) * ph
-
   const { visiblePts, visibleFront, stepPath, bestProduct } = useMemo(() => {
     const vp = data.points.filter(([q, t]) => q >= xMin && q <= xMax && t >= 600000)
     const vf = data.front.filter(([q, t]) => q >= xMin && q <= xMax && t >= 600000)
@@ -120,8 +118,7 @@ export function EcdsaLivePareto() {
         const x = sx(q).toFixed(1)
         const y = sy(t).toFixed(1)
         if (i === 0) return `M${x},${y}`
-        const py = sy(vf[i - 1][1]).toFixed(1)
-        return `H${x}V${y === py ? y : y}`
+        return `H${x}V${y}`
       })
       .join('')
     const best = vf.reduce<Pt | null>(
@@ -153,7 +150,7 @@ export function EcdsaLivePareto() {
         </div>
         <div className="ecdsa-embed__status-group">
           <span className={`ecdsa-embed__pill${data.live ? ' is-live' : ''}`}>
-            {data.live ? `Live API · ${data.asOf}` : `Synced snapshot · ${data.asOf}`}
+            {data.live ? `Live API · ${data.asOf}` : `Synced snapshot · ${data.asOf}`} · Outside the SHA-256 manifest
           </span>
           <a
             href="https://ecdsa.fail/"

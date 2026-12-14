@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { RichText } from './RichText'
 
 export type RateKeyframe = {
@@ -36,11 +36,11 @@ const FILM_RATE_PROFILES: Record<string, RateKeyframe[]> = {
     { at: 0.78, rate: 0.62, phase: 'Live causal steering' },
     { at: 1.0, rate: 0.72, phase: 'Summary' },
   ],
-  // 0->100 sequential concept sweep + 3 diverging KL curves + 3 HF benchmarks
+  // Measured endpoints, then paired benchmark scores.
   'platos-key-compiler-100': [
     { at: 0.0, rate: 0.88, phase: 'Setup' },
-    { at: 0.2, rate: 0.62, phase: '100-concept KL sweep' },
-    { at: 0.6, rate: 0.58, phase: 'HF benchmark retention' },
+    { at: 0.19, rate: 0.62, phase: 'Replay KL after 100 edits' },
+    { at: 0.52, rate: 0.58, phase: 'Benchmark changes' },
     { at: 1.0, rate: 0.72, phase: 'Summary' },
   ],
   // 4-act 3D subspace geometry + donor triad rotation
@@ -195,13 +195,13 @@ export function ManimFilm({ film }: { film: ManimFilmSpec }) {
   const [progress, setProgress] = useState(0)
   const [duration, setDuration] = useState(0)
 
-  const applyProgressRate = (v: HTMLVideoElement, frac: number) => {
+  const applyProgressRate = useCallback((v: HTMLVideoElement, frac: number) => {
     const sampled = sampleCurve(curve, frac)
     const rounded = Math.round(sampled.rate * 100) / 100
     if (Math.abs(v.playbackRate - rounded) > 0.015) {
       v.playbackRate = rounded
     }
-  }
+  }, [curve])
 
   useEffect(() => {
     endedRef.current = false
@@ -241,7 +241,7 @@ export function ManimFilm({ film }: { film: ManimFilmSpec }) {
     )
     io.observe(v)
     return () => io.disconnect()
-  }, [activeSrc, curve])
+  }, [activeSrc, applyProgressRate])
 
   const togglePlay = () => {
     const v = videoRef.current
@@ -278,11 +278,9 @@ export function ManimFilm({ film }: { film: ManimFilmSpec }) {
     v.play().then(() => setPlaying(true)).catch(() => setPlaying(false))
   }
 
-  const seekByClick = (e: React.MouseEvent<HTMLDivElement>) => {
+  const seek = (frac: number) => {
     const v = videoRef.current
     if (!v || !duration) return
-    const rect = e.currentTarget.getBoundingClientRect()
-    const frac = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width))
     v.currentTime = frac * duration
     setProgress(frac * 100)
     applyProgressRate(v, frac)
@@ -302,7 +300,8 @@ export function ManimFilm({ film }: { film: ManimFilmSpec }) {
             src={activeSrc}
             muted
             playsInline
-            preload="auto"
+            preload="metadata"
+            aria-label={film.title}
             onLoadedMetadata={(e) => {
               setDuration(e.currentTarget.duration || 0)
               setEnded(false)
@@ -345,18 +344,17 @@ export function ManimFilm({ film }: { film: ManimFilmSpec }) {
           </button>
         </div>
 
-        <div
+        <input
           className="post-film__scrubber"
-          role="slider"
+          type="range"
           aria-label="Film progress"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={Math.round(progress)}
-          tabIndex={0}
-          onClick={seekByClick}
-        >
-          <div className="post-film__scrubber-fill" style={{ width: `${progress}%` }} />
-        </div>
+          disabled={!duration}
+          min={0}
+          max={100}
+          step={0.5}
+          value={progress}
+          onChange={event => seek(event.target.valueAsNumber / 100)}
+        />
       </div>
 
       <figcaption className="post-film__caption">

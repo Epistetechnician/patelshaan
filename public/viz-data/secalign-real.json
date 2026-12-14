@@ -128,6 +128,143 @@
         "meet_only_composition_narrows_guarantees_and_expiry",
         "packet_creation_rejects_unaccepted_or_short_lived_evidence"
       ]
+    },
+    {
+      "module": "nitro_enclave_runner",
+      "total": 3,
+      "highlighted": 2,
+      "samples": [
+        "runtime_identity_overrides_are_rejected",
+        "report_revision_must_match_the_embedded_image_revision",
+        "envelope_rejects_noncanonical_and_invalid_host_reports"
+      ]
+    },
+    {
+      "module": "persistence",
+      "total": 2,
+      "highlighted": 2,
+      "samples": [
+        "snapshot_read_rejects_primary_symlink",
+        "recovery_rejects_pending_symlink_without_replacing_primary"
+      ]
+    },
+    {
+      "module": "adaptation_market",
+      "total": 5,
+      "highlighted": 1,
+      "samples": [
+        "mismatched_base_or_execution_authority_is_rejected",
+        "inconclusive_or_expired_evidence_returns_no_candidate"
+      ]
+    },
+    {
+      "module": "integration",
+      "total": 5,
+      "highlighted": 1,
+      "samples": [
+        "exhausted_failure_budget_freezes_runtime_before_returning_error",
+        "invalid_receipt_quarantines_without_runtime_mutation"
+      ]
+    },
+    {
+      "module": "replication",
+      "total": 4,
+      "highlighted": 1,
+      "samples": [
+        "mismatch_is_quarantined_and_signature_tampering_rejected",
+        "signed_result_matches_frozen_packet"
+      ]
+    },
+    {
+      "module": "specialist",
+      "total": 4,
+      "highlighted": 1,
+      "samples": [
+        "identity_registry_is_immutable_and_revocation_is_terminal",
+        "frozen_tool_identity_supports_terminal_revocation",
+        "tool_registry_snapshot_is_canonical_and_rejects_drifted_bytes"
+      ]
+    },
+    {
+      "module": "execution_gate",
+      "total": 3,
+      "highlighted": 1,
+      "samples": [
+        "every_missing_sandbox_control_fails_closed",
+        "expired_attestation_and_request_are_rejected"
+      ]
+    },
+    {
+      "module": "schema",
+      "total": 3,
+      "highlighted": 1,
+      "samples": [
+        "exact_schema_identity_is_required",
+        "malformed_and_duplicate_descriptors_fail_closed"
+      ]
+    },
+    {
+      "module": "alignment",
+      "total": 2,
+      "highlighted": 1,
+      "samples": [
+        "prediction_lock_detects_field_tampering",
+        "prediction_lock_snapshot_is_canonical_and_recoverable"
+      ]
+    },
+    {
+      "module": "causal",
+      "total": 2,
+      "highlighted": 1,
+      "samples": [
+        "causal_protocol_enforces_qualification_lock_and_acceptance_order",
+        "protocol_identity_detects_tampering_and_recovers_canonically"
+      ]
+    },
+    {
+      "module": "governance",
+      "total": 2,
+      "highlighted": 1,
+      "samples": [
+        "lifecycle_evidence_cardinality_is_validated",
+        "persistence_rejects_noncanonical_and_recovers_temp"
+      ]
+    },
+    {
+      "module": "maintenance_replication_runner",
+      "total": 1,
+      "highlighted": 1,
+      "samples": [
+        "broker_executable_guard_rejects_replacement_and_symlinks"
+      ]
+    },
+    {
+      "module": "adaptation",
+      "total": 3,
+      "highlighted": 0,
+      "samples": [
+        "unhealthy_evidence_does_not_advance_or_mutate",
+        "adaptation_requires_independent_controls_and_phases"
+      ]
+    },
+    {
+      "module": "broker",
+      "total": 3,
+      "highlighted": 0,
+      "samples": [
+        "only_root_level_markdown_paths_are_valid_for_the_fixed_operation",
+        "trailing_ascii_spaces_are_removed_without_rewriting_other_bytes"
+      ]
     }
+  ],
+  "highlight_terms": [
+    "adversar",
+    "forged",
+    "escape",
+    "replay",
+    "tamper",
+    "malformed",
+    "reject",
+    "freeze"
   ]
 }

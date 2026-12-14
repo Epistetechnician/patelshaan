@@ -30,22 +30,22 @@
     {
       "version": "V1",
       "bytes": 20024,
-      "sha256": "37d1d6d31af519"
+      "sha256": "37d1d6d31af51991d6f61a0573a22236affe42196f1a1f562541df76749bb8bb"
     },
     {
       "version": "V2",
       "bytes": 21697,
-      "sha256": "6eb20080ba57f3"
+      "sha256": "6eb20080ba57f359ddfd9cde249104b4ea013db2dd503c29cbf994f538bb2e25"
     },
     {
       "version": "V3",
       "bytes": 25732,
-      "sha256": "92ebcf69aefc0e"
+      "sha256": "92ebcf69aefc0e379655afc69c1265fb12793f65e0c4a7d89c922e1dcbb209ea"
     },
     {
       "version": "V4",
       "bytes": 30419,
-      "sha256": "64e2b6410a2323"
+      "sha256": "64e2b6410a2323df608c0e83ac554a46be7bfcee2f5feb8a45ce66b36921df51"
     }
   ],
   "ignored_tests": 2,
@@ -148,5 +148,14 @@
         "contract_digest_and_protocol_id_round_trip"
       ]
     }
+  ],
+  "highlight_terms": [
+    "tamper",
+    "replay",
+    "stale",
+    "crash",
+    "forged",
+    "reject",
+    "fail"
   ]
 }

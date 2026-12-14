@@ -16,7 +16,7 @@ const extras: Record<string, Extra> = {
   'platos-key': {
     voice: [
       'When Hazy Research published *Plato’s Key* (Cheng, Liu, Yau, & Ré, 2026), their result on base models was electric: one orthogonal rotation and one global scale lets one LLM use another’s factual representations. The immediate question for alignment and continual learning was whether post-training safety lives inside that same universal manifold—or breaks it.',
-      'Across four independent 7B–8B labs (Alibaba Qwen2.5, Meta Llama-3.1, Mistral-v0.3, and AI2 OLMo-2), the answer turned out to be sharper than either extreme: alignment is orthogonal to the factual workspace, yet independently converges across labs into three mutually orthogonal universal subspaces—refusal, sycophancy, and honesty. That same geometry exposes a zero-shot cross-lab anti-refusal attack, yields a 97.8%–99.8% QR null-space defense, and lets us compile 100 donor concepts permanently into 7B MLP weights with zero safety leak.',
+      'The surprise was how badly a good map of facts carried refusal. It helped to fit the map to examples of refusal instead. Even then, Qwen and OLMo agreed less closely than Qwen and Llama. I wanted to know how much of that agreement would survive a change to the weights.',
     ],
     sources: [
       {
@@ -55,20 +55,20 @@ const extras: Record<string, Extra> = {
       kind: 'roadmap',
       title: 'Where Plato’s Key stands before arXiv submission',
       done: [
-        '4 independent 7B–8B labs (Qwen2.5-7B, Llama-3.1-8B, Mistral-7B-v0.3, OLMo-2-7B) proving 3 mutually orthogonal universal alignment subspaces (max 7.74% overlap)',
+        'Compared refusal, sycophancy and honesty in Qwen2.5-7B-Instruct, Llama-3.1-8B-Instruct, Mistral-7B-Instruct-v0.3 and OLMo-2-1124-7B-Instruct. Pairwise overlap reached 7.74%.',
         'Live causal cross-lab U_sycophancy steering in Llama-3.1-8B (83.8%–103.8% of native logit shift) + 99.8% transitive U_refusal chaining',
         'Zero-shot cross-lab anti-refusal attack (-0.79 / -0.74 erosion) + rank-30 QR-U_B defense (97.8%–99.8% attenuation, 98.8% neutral kept)',
-        '100-concept 3-layer 7B MLP compilation (1.00 retention, 0.977 safety, 0.0 leak, MMLU-200 +0.020, GSM8K-50 +0.080) wired into arc_membrane + rsi-loops',
-        '7-page LaTeX preprint citing Cheng et al. (2026), 5 publication figures, 14 SHA-256 receipts, and 24/24 verified tests',
+        '100 edits across three layers: 1.00 first-batch retention, 0.977 safety retention and 0.0 measured QR leak. MMLU-200 +2pp, GSM8K-50 +8pp, TruthfulQA-100 −2pp.',
+        'Seven-page preprint, five figures and 14 run records.',
       ],
       next: [
-        'Submit 7-page preprint + reproducible 14-receipt package to arXiv (cs.LG / cs.AI)',
+        'Resolve the nine unconfirmed run IDs before submitting the preprint and receipt package.',
         'Scale one confirmation sweep to 70B models and full 14k MMLU / GSM8K lm-eval for conference camera-ready',
       ],
       blocked: [
         'Multi-turn adaptive jailbreak transfer across universal alignment subspaces remains an open experimental frontier beyond single-turn probes',
       ],
-      caption: 'All 14 GPU/local receipts and 24 unit/bridge tests verify offline in 0.4s via `python3 primitives/reproduce_platos_key.py --verify-only`.',
+      caption: 'The local check passed 24 tests. Five of 14 payload digests matched. The other nine IDs were recorded, not verified.',
     },
   },
   'abzu-substrate': {
@@ -94,7 +94,7 @@ const extras: Record<string, Extra> = {
       },
       {
         label: 'Null-Space Bi-Orthogonal Echelon (Dual Anytime Gate Theorem #14)',
-        url: '/research/echelon-nullspace',
+        url: '#/research/echelon-nullspace',
         why: 'Fused into abzu-eprocess and Lean 4 Abzu.MultiTurnEProcess to close the Saturated-Q zero-drift dead-model loophole.',
       },
     ],
@@ -348,7 +348,7 @@ const extras: Record<string, Extra> = {
   'mech-interp-unified': {
     voice: [
       'Two weeks of negative and positive interpretability runs taught me one lesson: without norm-matched controls and planted-flaw audits, interpretability instruments routinely mistake vector width or residual-stream norm damage for causal mechanism.',
-      'Having Qwen3-1.7B replicate our Pythia neuron gate at p = 0.000999 while J-space collapsed to 0.00 against norm-matched PCA, and watching rules gates catch 0 of 8 planted flaws,gives us the exact ingredients for an honest interpretability benchmark.',
+      'The neuron gate replicated on Qwen3-1.7B (p = 0.000999). J-space, by contrast, showed no clear advantage over norm-matched PCA. I wanted to know whether our audit could tell a genuine effect from a planted flaw.',
     ],
     sources: [
       { label: 'Barez et al. (2026), Baselines and Validity Controls for Mechanistic Interpretability', url: arxiv('2611.08438'), why: 'Methodological framework behind our norm-matched PCA, random-k, and equivalence-testing baselines.' },

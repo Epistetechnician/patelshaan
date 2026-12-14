@@ -1,0 +1,85 @@
+{
+  "home": {
+    "question": "How do we know when a system is getting better?",
+    "finding": "I’m Shaan Patel. I build experiments to find out what machines learn, what markets reward, and when a better score fools us."
+  },
+  "idiolect": {
+    "question": "What survives a rewrite?",
+    "finding": "Idiolect rewrote 1,120 drafts from notes. The new sentences sounded less alike by the benchmark’s measures, but even a small change of wording could change a promise.",
+    "limit": "The scores measure patterns in text. Readers have yet to pick a winner."
+  },
+  "platos-key": {
+    "question": "Do models agree on what it means to refuse?",
+    "finding": "A map that carried facts from one model to another did a poor job of carrying refusal. Fitting the map to examples of refusal made the directions line up much more closely.",
+    "limit": "Four model families, 7B–8B parameters, single-turn probes. Agreement varied by pair."
+  },
+  "holdout-ledger": {
+    "question": "How much does a yes or no give away?",
+    "finding": "Every time a model asks whether it improved, it learns something about the test. Charging for those answers kept the ledger from certifying a false gain in 59,200 simulated runs.",
+    "limit": "The proposals were scripted. A live coding agent might use the feedback differently."
+  },
+  "sacred-geography-kailas": {
+    "question": "Does a pilgrimage follow a clock or a route?",
+    "finding": "In accounts of the walk around Mount Kailash, the meaning of a ritual tracked where the walker stood more closely than when they arrived.",
+    "limit": "Language models coded the passages. Specialist readers have not yet checked the interpretation."
+  },
+  "arc-membrane": {
+    "question": "Can a model learn a new task without forgetting the last one?",
+    "finding": "On the same sealed math test, a steering intervention went nowhere. Projecting weight updates away from earlier examples raised accuracy and reduced drift on replay.",
+    "limit": "A single training setup and a small general-knowledge check cannot establish broad retention."
+  },
+  "echelon-nullspace": {
+    "question": "Where does a faster optimizer save time?",
+    "finding": "The largest gains came from timing individual layers. Timing a whole training run gave a smaller, more useful answer.",
+    "limit": "The end-to-end comparison covers 1,000 training steps on one H100."
+  },
+  "abzu-substrate": {
+    "question": "What can one machine check about another’s work?",
+    "finding": "Abzu separates the rules for admitting a computation from the machine that runs it. The formal argument and the operating system tests cover different parts of that bargain."
+  },
+  "caduceus": {
+    "question": "When should an agent keep a new skill?",
+    "finding": "Agents solved more tasks in paired trials after a skill update. A separate set of tests asked which updates the release process ought to refuse."
+  },
+  "hsi-lab": {
+    "question": "Which synthetic experiences are worth keeping?",
+    "finding": "At the same byte budget, a structured record of events beat plain text. Checking synthetic examples also changed how useful they were."
+  },
+  "playbox": {
+    "question": "Can agents with different owners share a workspace?",
+    "finding": "The room keeps a record of what each participant may do. In a pilot, a separate test caught an entry that had memorized the development set."
+  },
+  "formasec": {
+    "question": "Can a small checker judge a much larger proposer?",
+    "finding": "The Python and Rust checkers issued identical receipts in the admission tests. Agreement on the decision left a harder question about the cost of reaching it."
+  },
+  "security-alignment-os": {
+    "question": "Who gets to authorize an agent’s next action?",
+    "finding": "A broker checks each request before the agent can act. The experiments test the broker directly, including a run inside a confidential computing environment."
+  },
+  "hyperintel": {
+    "question": "Can a customer check an inference bill offline?",
+    "finding": "A receipt and a separate registry let a customer check a transaction after disconnecting. The routing policy has a narrower formal check."
+  },
+  "composed-zk-benchmark-os": {
+    "question": "Are two proof systems doing the same work?",
+    "finding": "The benchmark changes the meaning of a workload on purpose. A system has to notice the change before its speed is worth comparing."
+  },
+  "mech-interp-unified": {
+    "question": "What does a simpler explanation predict?",
+    "finding": "Some neuron effects carried over to other model families. In a separate test, matching the size of an intervention erased an apparent advantage."
+  },
+  "temporal-grid-safety": {
+    "question": "Did the defense work, or did the comparison change?",
+    "finding": "One apparent win vanished when the two sides stopped sharing a learning rate. The follow-up trials separated those settings."
+  },
+  "theseus-lab": {
+    "question": "How much of a network can change without changing its answers?",
+    "finding": "Reordering the selected units preserved behavior. Replacing a whole nonlinear block was a different matter."
+  },
+  "aligned-holistic-continual-learning": {
+    "question": "Can we predict the cost of an update before it ships?",
+    "finding": "A monitor passed the synthetic tests. The interesting comparison asks whether a cautious update does less harm simply because it learns less.",
+    "limit": "Only the synthetic task was tested."
+  }
+}

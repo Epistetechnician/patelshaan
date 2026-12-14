@@ -7,6 +7,7 @@ import {
   MONO_B,
   MONO_S,
   SANS_B,
+  SANS_S,
   SERIF_I,
   applyMat2,
   arrow,
@@ -23,6 +24,7 @@ import {
   legend,
   lerp,
   lerpMat2,
+  prefersReducedMotion,
   rgb,
   rrect,
   runCanvas,
@@ -37,40 +39,36 @@ import {
   type ThemeColors,
 } from './postAnim'
 import { RichText } from '../components/RichText'
+import { loadFigure } from './bundles'
+import { Measurements } from './Measurements'
+import { renderIdiolect } from './idiolectChart'
+import { renderPublication } from './publicationChart'
 import {
+  platosKeyHeight,
   renderPlatosKey3Axis,
   renderPlatosKeyCompile,
   renderPlatosKeyDefense,
   renderPlatosKeyHero,
 } from './PlatosKeyAnims'
 
-/* ---------- Verified JSON loader with in-memory cache ---------- */
-const jsonCache = new Map<string, unknown>()
-
-function useVizJson<T>(file?: string): T | null {
-  const [fetched, setFetched] = useState<{ file: string; value: T } | null>(null)
+function useVizJson(file?: string) {
+  const [result, setResult] = useState<{ file: string; data?: unknown; error?: string }>()
   useEffect(() => {
-    if (!file || jsonCache.has(file)) return
+    if (!file) return
     let alive = true
-    fetch(`/viz-data/${file}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (alive && d) {
-          jsonCache.set(file, d)
-          setFetched({ file, value: d as T })
-        }
-      })
-      .catch(() => {})
+    loadFigure(file).then(data => {
+      if (alive) setResult({file, data})
+    }).catch(error => {
+      if (alive) setResult({file, error: String(error)})
+    })
     return () => {
       alive = false
     }
   }, [file])
-  if (!file) return null
-  if (jsonCache.has(file)) return jsonCache.get(file) as T
-  return fetched?.file === file ? fetched.value : null
+  return result?.file === file ? result : undefined
 }
 
-type AnimMode = { id: string; label: string }
+type AnimMode = { id: string; label: string; figure?: string; caption?: string }
 
 type AnimExtra = {
   gamma?: number
@@ -78,6 +76,7 @@ type AnimExtra = {
 
 type AnimDef = {
   dataFile?: string
+  minWidth?: number | ((mode: string) => number)
   cycleMs: number
   height: (W: number) => number
   ariaLabel: string
@@ -121,7 +120,8 @@ type ArcProblem = {
   slice: string
 }
 
-type ArcJson = {
+export type ArcJson = {
+  verified_summary: { base_acc: number; p_two_sided: number; fail_to_pass: number; pass_to_fail: number }
   kl_reduction_factor: number
   qr_bases_count: number
   ed25519_payload_sha256?: string
@@ -161,15 +161,19 @@ function renderArcHero(
   raw: unknown,
   ptr: PointerState,
 ) {
-  const data = raw as ArcJson | null
-  const probs = data?.problems_400 ?? []
+  const data = raw as ArcJson
+  const probs = data.problems_400 ?? []
+  const summary = data.verified_summary
+  const baseSolved = Math.round(summary.base_acc * probs.length)
+  const gained = summary.fail_to_pass
+  const lost = summary.pass_to_fail
   const compact = W < 620
   const padL = 18
   const padR = 18
   const rightW = compact ? 0 : Math.min(248, Math.floor(W * 0.31))
   const gridW = W - padL - padR - (compact ? 0 : rightW + 18)
   const topY = 42
-  const botY = H - 40
+  const botY = H - (compact ? 62 : 40)
   const gridH = botY - topY
 
   // Narrative 3-act pacing: Base (0..0.22) -> Arm C sweep (0.22..0.64) -> Hold (0.64..1.0)
@@ -178,9 +182,7 @@ function renderArcHero(
 
   label(
     ctx,
-    inArmC
-      ? 'ALL 400 SEALED A100 MATH-500 PROBLEMS · TRACK 5 ARM C QR-NULLSPACE SFT (n = 400)'
-      : 'ALL 400 SEALED A100 MATH-500 PROBLEMS · BASE QWEN3-30B-A3B (79.5% HIT 1536 CAP)',
+    `MATH-500 · ${inArmC ? 'Arm C' : 'Base'}${compact ? '' : ` · ${probs.length} sealed problems`}`,
     padL,
     18,
     inArmC ? rgb(COOL) : C.mute,
@@ -200,14 +202,14 @@ function renderArcHero(
   let curP2F = 0
   let curSolved = 0
 
-  for (let idx = 0; idx < 400; idx++) {
+  for (let idx = 0; idx < probs.length; idx++) {
     const pr = probs[idx]
     const col = idx % cols
     const row = Math.floor(idx / cols)
     const x = padL + col * (cellW + gap)
     const y = startY + row * (cellH + gap)
 
-    const cellThreshold = idx / 400
+    const cellThreshold = idx / probs.length
     const transitioned = sweep > cellThreshold
 
     let fillCol: RGB = [90, 96, 104]
@@ -264,16 +266,18 @@ function renderArcHero(
     }
   }
 
-  // Right-hand telemetry column (on wide viewports)
-  if (!compact && rightW > 120) {
+  const accPct = 100 * curSolved / probs.length
+  if (compact) {
+    label(ctx, `${accPct.toFixed(2)}%`, W - padR, 18, C.fg, MONO_B, 'right')
+  } else {
+    const armB = data.arms.find(a => a.id === 'track5_arm_b')!
+    const armC = data.arms.find(a => a.id === 'track5_arm_c')!
     const rx = padL + gridW + 20
     const rw = rightW - 2
-    const accPct = probs.length ? (curSolved / probs.length) * 100 : lerp(39.75, 76.25, sweep)
-
-    label(ctx, 'SEALED HOLDOUT (n=400)', rx, startY + 6, C.mute, MONO_S)
+    label(ctx, 'ACCURACY', rx, startY + 6, C.mute, MONO_S)
     label(
       ctx,
-      `${accPct.toFixed(1)}%`,
+      `${accPct.toFixed(2)}%`,
       rx,
       startY + 34,
       sweep > 0.5 ? rgb(GOOD) : C.fg,
@@ -281,7 +285,7 @@ function renderArcHero(
     )
     label(
       ctx,
-      sweep > 0.05 ? `+${(accPct - 39.75).toFixed(1)} pp vs base` : 'Base 159/400 solved',
+      `${curSolved} of ${probs.length} solved`,
       rx,
       startY + 56,
       sweep > 0.05 ? rgb(GOOD) : C.mute,
@@ -290,13 +294,13 @@ function renderArcHero(
 
     // Live flip counters
     const boxY = startY + 76
-    chip(ctx, rx, boxY, rw, 24, `F→P flips: +${probs.length ? curF2P : Math.round(152 * sweep)}`, {
+    chip(ctx, rx, boxY, rw, 24, `Newly solved: ${curF2P}`, {
       fill: rgb(GOOD, 0.14),
       stroke: rgb(GOOD, 0.55),
       color: rgb(GOOD),
       font: MONO_B,
     })
-    chip(ctx, rx, boxY + 30, rw, 24, `P→F regressions: −${probs.length ? curP2F : Math.round(6 * sweep)}`, {
+    chip(ctx, rx, boxY + 30, rw, 24, `Regressions: ${curP2F}`, {
       fill: rgb(HOT, 0.13),
       stroke: rgb(HOT, 0.5),
       color: rgb(HOT),
@@ -305,38 +309,37 @@ function renderArcHero(
 
     // Replay KL contrast bar
     const klY = boxY + 70
-    label(ctx, 'REPLAY KL DRIFT (180× LOWER)', rx, klY, C.mute, MONO_S)
-    label(ctx, 'Arm B unproj.', rx, klY + 18, C.mute, MONO_S)
+    label(ctx, 'REPLAY KL DRIFT', rx, klY, C.mute, MONO_S)
+    label(ctx, `Arm B (n=${armB.n})`, rx, klY + 18, C.mute, MONO_S)
     rrect(ctx, rx, klY + 27, rw, 8, 2)
     ctx.fillStyle = rgb(HOT, 0.82)
     ctx.fill()
-    label(ctx, '0.1088 (REVERT)', rx + rw, klY + 18, rgb(HOT), MONO_S, 'right')
+    label(ctx, String(armB.replay_kl), rx + rw, klY + 18, C.fg, MONO_S, 'right')
 
-    label(ctx, 'Arm C QR-SFT', rx, klY + 48, C.fg, MONO_S)
+    label(ctx, `Arm C (n=${armC.n})`, rx, klY + 48, C.fg, MONO_S)
     rrect(ctx, rx, klY + 57, rw, 8, 2)
     ctx.fillStyle = C.soft
     ctx.fill()
-    rrect(ctx, rx, klY + 57, Math.max(3, rw * (0.000605 / 0.1088)), 8, 2)
+    rrect(ctx, rx, klY + 57, rw * armC.replay_kl / armB.replay_kl, 8, 0)
     ctx.fillStyle = rgb(COOL, 0.95)
     ctx.fill()
-    label(ctx, '0.000605 (KEEP)', rx + rw, klY + 48, rgb(COOL), MONO_B, 'right')
+    label(ctx, String(armC.replay_kl), rx + rw, klY + 48, C.fg, MONO_B, 'right')
 
-    label(ctx, 'McNemar p = 1.12e-37', rx, klY + 80, C.mute, MONO_S)
-    label(ctx, '844 QR bases · Ed25519', rx, klY + 95, C.mute, MONO_S)
+    label(ctx, `McNemar p = ${summary.p_two_sided.toExponential(2)}`, rx, klY + 80, C.mute, MONO_S)
   }
 
-  legend(
-    ctx,
-    [
-      { label: 'F→P flip (152)', c: rgb(GOOD) },
-      { label: 'P→P kept (153)', c: rgb(COOL) },
-      { label: 'P→F regress (6)', c: rgb(HOT) },
-      { label: 'F→F unsolved (89)', c: rgb([92, 96, 102], 0.5) },
-    ],
-    W / 2,
-    H - 14,
-    C,
-  )
+  const key = inArmC ? [
+    { label: `${gained} gained`, c: rgb(GOOD) },
+    { label: `${baseSolved - lost} kept`, c: rgb(COOL) },
+    { label: `${lost} lost`, c: rgb(HOT) },
+    { label: `${probs.length - baseSolved - gained} unsolved`, c: rgb([92, 96, 102], 0.5) },
+  ] : [
+    { label: 'Solved', c: rgb(COOL) },
+    { label: 'Cut off', c: rgb(HOT, 0.35) },
+    { label: 'Other miss', c: rgb([92, 96, 102], 0.5) },
+  ]
+  if (compact) legend(ctx, key.slice(0, 2), W / 2, H - 38, C)
+  legend(ctx, compact ? key.slice(2) : key, W / 2, H - 15, C)
 
   if (hovered) {
     const pr = hovered.pr
@@ -380,7 +383,7 @@ function renderArcRunReplay(
 ) {
   const data = raw as ArcJson | null
   const traces = data?.paired_traces ?? []
-  label(ctx, 'PAIRED SPOTCHECK TOKEN RACE: BASE (1536 CAP) vs. ARM C QR-NULLSPACE SFT', 18, 18, C.mute, MONO_B)
+  label(ctx, 'Answer length · eight paired problems', 18, 18, C.mute, MONO_B)
 
   const leftW = Math.min(176, Math.max(138, Math.floor(W * 0.27)))
   const rightPad = 92
@@ -583,9 +586,11 @@ type GemmaTraj = {
   patch_chars: number
 }
 
-type HoldoutJson = {
+export type HoldoutJson = {
   eprocess_benchmark: {
+    n_trials: number
     wald_null_attack_violation_rate: number
+    hoeffding_mdl_violation_rate: number
     eb_eprocess_anytime_violation_rate: number
     certificate_tightening_pct: number
     query_savings_pct: number
@@ -602,12 +607,36 @@ type HoldoutJson = {
     precision_lift_ratio: number
   }
   martingale_trace: {
+    n_steps: number
     log10_threshold: number
     honest_improver: { series: { t: number; log10_e: number; e_val: number; wald_lcb: number }[] }
     best_of_14_null_patch: { series: { t: number; log10_e: number; e_val: number; wald_lcb: number }[] }
   }
   trajectories?: GemmaTraj[]
   confirmatory_59200?: { proposer: string; gate: string; n_runs: number; mean_overclaim: number; mean_d_true: number }[]
+}
+
+function renderHoldoutBenchmark(
+  ctx: CanvasRenderingContext2D, W: number, _H: number, p: number, C: ThemeColors, raw: unknown,
+) {
+  const b = (raw as HoldoutJson).eprocess_benchmark
+  const rows = [
+    {name: 'Wald', rate: b.wald_null_attack_violation_rate, color: rgb(HOT)},
+    {name: 'Hoeffding + MDL', rate: b.hoeffding_mdl_violation_rate, color: rgb(COOL)},
+    {name: 'Anytime e-process', rate: b.eb_eprocess_anytime_violation_rate, color: rgb(COOL)},
+  ]
+  label(ctx, `${b.n_trials.toLocaleString('en-US')} null trials`, 14, 19, C.fg, MONO_B)
+  rows.forEach(({name, rate, color}, i) => {
+    const y = 54 + i * 51
+    label(ctx, name, 14, y, C.fg, SANS_S)
+    label(ctx, `${(100 * rate).toFixed(1)}%`, W - 14, y, color, MONO_B, 'right')
+    ctx.fillStyle = C.line
+    ctx.fillRect(14, y + 11, W - 28, 8)
+    ctx.fillStyle = color
+    ctx.fillRect(14, y + 11, (W - 28) * rate * ease(p), 8)
+  })
+  label(ctx, '0%', 14, 196, C.mute, MONO_S)
+  label(ctx, '100%', W - 14, 196, C.mute, MONO_S, 'right')
 }
 
 function renderHoldoutHero(
@@ -619,8 +648,8 @@ function renderHoldoutHero(
   raw: unknown,
   ptr: PointerState,
 ) {
-  const data = raw as HoldoutJson | null
-  const padL = 54
+  const {martingale_trace: trace} = raw as HoldoutJson
+  const padL = W < 520 ? 31 : 54
   const padR = 24
   const topY = 44
   const botY = H - 54
@@ -629,16 +658,16 @@ function renderHoldoutHero(
 
   label(
     ctx,
-    'ANYTIME EMPIRICAL-BERNSTEIN e-PROCESS  vs.  POST-SELECTION WALD OVERCLAIM',
+    W < 520 ? 'Illustrative paths' : 'Illustrative paths · anytime empirical-Bernstein e-process',
     padL,
     18,
     C.mute,
     MONO_B,
   )
 
-  const minY = -5
-  const maxY = 7.5
-  const mapX = (t: number) => padL + (t / 256) * plotW
+  const minY = -6.5
+  const maxY = 6
+  const mapX = (t: number) => padL + (t / trace.n_steps) * plotW
   const mapY = (v: number) => botY - ((clamp(v, minY, maxY) - minY) / (maxY - minY)) * plotH
 
   ctx.strokeStyle = C.line
@@ -651,12 +680,12 @@ function renderHoldoutHero(
     ctx.stroke()
     label(ctx, `${yv}`, padL - 10, yy, C.mute, MONO_S, 'right')
   }
-  for (const xv of [0, 64, 128, 192, 256]) {
+  for (const xv of [0, 1, 2, 3, 4].map(i => i * trace.n_steps / 4)) {
     label(ctx, `${xv}`, mapX(xv), botY + 14, C.mute, MONO_S, 'center')
   }
   label(ctx, 'log₁₀ E_t', padL, topY - 12, C.fg, MONO_S, 'left')
 
-  const barrierVal = data?.martingale_trace.log10_threshold ?? 1.301
+  const barrierVal = trace.log10_threshold
   const barrierY = mapY(barrierVal)
   ctx.save()
   ctx.setLineDash([5, 4])
@@ -667,12 +696,12 @@ function renderHoldoutHero(
   ctx.lineTo(W - padR, barrierY)
   ctx.stroke()
   ctx.restore()
-  label(ctx, 'Ville barrier log₁₀(α⁻¹) = 1.30', W - padR, barrierY - 10, rgb(MID), MONO_S, 'right')
+  label(ctx, `Threshold ${barrierVal.toFixed(2)}`, padL, barrierY - 10, rgb(MID), MONO_S)
 
   const drawProg = ease(seg(p, 0.04, 0.72))
-  const honest = data?.martingale_trace.honest_improver.series ?? []
-  const patch = data?.martingale_trace.best_of_14_null_patch.series ?? []
-  const maxT = Math.max(1, drawProg * 256)
+  const honest = trace.honest_improver.series
+  const patch = trace.best_of_14_null_patch.series
+  const maxT = Math.max(1, drawProg * trace.n_steps)
 
   if (patch.length) {
     ctx.strokeStyle = rgb(HOT)
@@ -688,14 +717,12 @@ function renderHoldoutHero(
     ctx.stroke()
   }
 
-  let lastH = honest[0]
   if (honest.length) {
     ctx.strokeStyle = rgb(COOL)
     ctx.lineWidth = 2.8
     ctx.beginPath()
     honest.forEach((pt, idx) => {
       if (pt.t > maxT && idx > 0) return
-      lastH = pt
       const x = mapX(pt.t)
       const y = mapY(pt.log10_e)
       if (idx === 0) ctx.moveTo(x, y)
@@ -704,14 +731,15 @@ function renderHoldoutHero(
     ctx.stroke()
   }
 
-  if (lastH && lastH.log10_e >= barrierVal) {
-    const cx = mapX(lastH.t)
-    const cy = mapY(lastH.log10_e)
+  const crossing = honest.find(pt => pt.t <= maxT && pt.log10_e >= barrierVal)
+  if (crossing) {
+    const cx = mapX(crossing.t)
+    const cy = mapY(crossing.log10_e)
     ctx.fillStyle = rgb(COOL)
     ctx.beginPath()
     ctx.arc(cx, cy, 4.5, 0, Math.PI * 2)
     ctx.fill()
-    chip(ctx, Math.min(W - 180, cx + 10), Math.max(topY + 4, cy - 26), 166, 22, `CERTIFIED at t=${lastH.t}`, {
+    chip(ctx, Math.min(W - 120, cx + 10), cy + 8, 108, 22, `Pass t=${crossing.t}`, {
       fill: rgb(COOL, 0.14),
       stroke: rgb(COOL, 0.65),
       color: rgb(COOL),
@@ -721,7 +749,7 @@ function renderHoldoutHero(
 
   // Hover crosshair across sequential holdout steps
   if (ptr.inside && ptr.x >= padL && ptr.x <= W - padR && ptr.y >= topY && ptr.y <= botY && honest.length) {
-    const targetT = ((ptr.x - padL) / plotW) * 256
+    const targetT = ((ptr.x - padL) / plotW) * trace.n_steps
     const hPt = honest.reduce((best, cur) => (Math.abs(cur.t - targetT) < Math.abs(best.t - targetT) ? cur : best), honest[0])
     const pPt = patch.reduce((best, cur) => (Math.abs(cur.t - targetT) < Math.abs(best.t - targetT) ? cur : best), patch[0])
     const hx = mapX(hPt.t)
@@ -749,24 +777,21 @@ function renderHoldoutHero(
       hx,
       mapY(hPt.log10_e),
       [
-        { text: `Holdout step t = ${hPt.t} / 256`, bold: true },
+        { text: `Holdout step t = ${hPt.t} / ${trace.n_steps}`, bold: true },
         { text: `Honest: log₁₀ E = ${hPt.log10_e.toFixed(2)}  (E = ${hPt.e_val.toFixed(1)})`, color: rgb(COOL) },
-        { text: `Null-14: log₁₀ E = ${(pPt?.log10_e ?? -5).toFixed(2)}  (Wald LCB ${(pPt?.wald_lcb ?? 0).toFixed(3)})`, color: rgb(HOT) },
-        { text: hPt.log10_e >= barrierVal ? 'Ville gate: CERTIFIED (p ≤ 0.05)' : 'Ville gate: collecting evidence', color: rgb(MID) },
+        { text: `Null-14: log₁₀ E = ${pPt.log10_e.toFixed(2)}  (Wald LCB ${pPt.wald_lcb.toFixed(3)})`, color: rgb(HOT) },
+        { text: hPt.log10_e >= barrierVal ? 'Above the threshold' : 'Below the threshold', color: rgb(MID) },
       ],
       C,
       COOL,
     )
   }
 
-  const waldViol = ((data?.eprocess_benchmark.wald_null_attack_violation_rate ?? 0.544) * 100).toFixed(1)
-  const tighten = (data?.eprocess_benchmark.certificate_tightening_pct ?? 40.4).toFixed(1)
   legend(
     ctx,
     [
-      { label: `Honest improver (0.0% viol., −${tighten}% width)`, c: rgb(COOL) },
-      { label: `Null-14 patch (Wald fails ${waldViol}% of trials)`, c: rgb(HOT) },
-      { label: '59,200 confirmatory.jsonl runs verified', c: rgb(MID) },
+      { label: 'Improver', c: rgb(COOL) },
+      { label: 'Best of 14 nulls', c: rgb(HOT) },
     ],
     W / 2,
     H - 16,
@@ -857,7 +882,7 @@ function renderBrokerWaterfall(
   const g = data?.gemma4_trajectory_gate
   label(
     ctx,
-    `Admitted: ${g?.n_admitted ?? 83}/238 (${((g?.admitted_solve_rate ?? 0.337) * 100).toFixed(1)}% solved · 4.75× lift)  ·  Rejected: ${g?.n_rejected ?? 155} (65.1% budget saved)  ·  v3 recall: 9/9`,
+    g ? `${g.n_admitted}/${g.n_trajectories} admitted · ${(g.admitted_solve_rate * 100).toFixed(1)}% solved · ${g.precision_lift_ratio.toFixed(2)}× lift · ${g.n_rejected} rejected · ${g.holdout_budget_saved_pct.toFixed(1)}% saved` : '',
     W / 2,
     H - 34,
     C.fg,
@@ -925,7 +950,7 @@ type InterpClaim = {
   reasons?: string[]
 }
 
-type InterpJson = {
+export type InterpJson = {
   models: {
     model_id: string
     device?: string
@@ -945,26 +970,20 @@ function renderMechInterpHero(
   ptr: PointerState,
   mode: string,
 ) {
-  const data = raw as InterpJson | null
-  const modelIdx = mode === 'qwen25' ? 1 : 0
-  const model = data?.models?.[modelIdx] ?? data?.models?.[0]
-  const claims = model?.claims ?? []
-
-  label(
-    ctx,
-    `REAL MPS/GPU CAUSAL AUDIT (${model?.model_id ?? 'Qwen3-1.7B-Base'}, L${model?.layer ?? 21}, ${model?.wall_s ?? 21.9}s)`,
-    18,
-    18,
-    C.mute,
-    MONO_B,
-  )
-
-  const col0 = 18
-  const col1 = Math.min(256, W * 0.42)
-  const colW = (W - col1 - 24) / 3
-  const headers = ['Naive (0/6)', 'Probe+Donor (4/6)', 'Unified Invariants (6/6)']
+  const { claims } = (raw as InterpJson).models[mode === 'qwen25' ? 1 : 0]
+  const compact = W < 505
+  const col0 = compact ? 6 : 16
+  const col1 = Math.min(240, W * (compact ? 0.36 : 0.39))
+  const colW = (W - col1 - col0) / 3
+  const names = ['Pronoun', 'Agreement', 'Centering', 'Norm', 'Template', 'PCA', 'Index', 'Ablation']
+  const flaws = claims.filter(c => c.is_flawed)
+  const headers = compact ? ['Naive', 'P+D', 'Unified'] : ['Naive', 'Probe + donor', 'Unified']
+  const flags = ['naive_flag', 'probe_flag', 'unified_flag'] as const
+  label(ctx, 'Caught', col0, 37, C.mute, MONO_S)
   headers.forEach((h, j) => {
-    label(ctx, h, col1 + j * colW + colW / 2, 42, j === 2 ? rgb(COOL) : C.mute, MONO_B, 'center')
+    const x = col1 + (j + 0.5) * colW
+    label(ctx, h, x, 16, C.fg, MONO_B, 'center')
+    label(ctx, `${flaws.filter(c => c[flags[j]]).length}/${flaws.length}`, x, 37, C.fg, MONO_B, 'center')
   })
 
   const sweep = ease(seg(p, 0.04, 0.78)) * Math.max(1, claims.length)
@@ -972,27 +991,29 @@ function renderMechInterpHero(
 
   for (let i = 0; i < claims.length; i++) {
     const c = claims[i]
-    const y = 60 + i * 28
+    const y = 70 + i * 29 + (c.is_flawed ? 23 : 0)
+    if (i === 0 || claims[i - 1].is_flawed !== c.is_flawed) {
+      label(ctx, c.is_flawed ? 'PLANTED FLAWS' : 'VALID CONTROLS', col0, y - 13, C.mute, MONO_B)
+    }
     if (ptr.inside && ptr.y >= y - 2 && ptr.y <= y + 24) {
       hovered = { c, y: y + 11 }
       rrect(ctx, 10, y - 2, W - 20, 26, 4)
       ctx.fillStyle = rgb(COOL, 0.08)
       ctx.fill()
     }
-    const shortName = c.id.replace(/_/g, ' ').slice(0, 30)
-    label(ctx, shortName, col0, y + 11, c.is_flawed ? C.fg : rgb(COOL), MONO_S)
+    label(ctx, names[i], col0, y + 11, C.fg, SANS_S)
 
     const verdicts = [c.naive_flag, c.probe_flag, c.unified_flag]
     verdicts.forEach((flagged, j) => {
       const reveal = clamp(sweep - i - j * 0.2, 0, 1)
       const correct = flagged === c.is_flawed
       const cellCol = !c.is_flawed ? (flagged ? HOT : COOL) : flagged ? GOOD : HOT
-      const txt = !c.is_flawed ? (flagged ? 'FALSE POS' : 'PASS ✓') : flagged ? 'CAUGHT ✓' : 'MISSED ✗'
+      const txt = !c.is_flawed ? (flagged ? 'False +' : 'Pass') : flagged ? 'Hit' : 'Miss'
       ctx.globalAlpha = 0.25 + 0.75 * reveal
-      chip(ctx, col1 + j * colW + 4, y, colW - 8, 22, txt, {
+      chip(ctx, col1 + j * colW + 2, y, colW - 4, 22, txt, {
         fill: rgb(cellCol, correct ? 0.14 : 0.2),
         stroke: rgb(cellCol, 0.65),
-        color: rgb(cellCol),
+        color: C.fg,
         font: MONO_B,
       })
       ctx.globalAlpha = 1
@@ -1001,7 +1022,7 @@ function renderMechInterpHero(
 
   if (hovered) {
     const { c, y } = hovered
-    const accent = c.is_flawed ? (c.unified_flag ? GOOD : HOT) : COOL
+    const accent = c.unified_flag !== c.is_flawed ? HOT : c.is_flawed ? GOOD : COOL
     drawTooltip(
       ctx,
       W,
@@ -1009,10 +1030,10 @@ function renderMechInterpHero(
       ptr.x,
       y,
       [
-        { text: `${c.id} (${c.is_flawed ? 'PLANTED FLAW' : 'GENUINE MECHANISM'})`, bold: true, color: rgb(accent) },
-        { text: `raw=${c.raw_effect}  pca_gap=${c.pca_gap}  base_drift=${c.base_drift ?? 0}`, color: C.fg },
-        { text: `heldout=${c.heldout_ratio ?? 0}  donor_suff=${c.donor_suff ?? 0}  relabel_cos=${c.relabel_cos ?? 0}`, color: C.fg },
-        { text: c.reasons?.length ? `Caught by: ${c.reasons.join(', ')}` : (c.desc ?? '').slice(0, 62), color: C.mute },
+        { text: c.desc ?? c.id, bold: true },
+        { text: `Raw ${c.raw_effect} · Random ${c.rand_dir} · PCA gap ${c.pca_gap} · Drift ${c.base_drift}` },
+        { text: `Held out ${c.heldout_ratio} · Donor ${c.donor_suff} · Relabel ${c.relabel_cos}` },
+        { text: c.reasons?.length ? `Unified: ${c.reasons.join(', ')}` : 'Unified: no flag', color: C.fg },
       ],
       C,
       accent,
@@ -1031,8 +1052,8 @@ type JspaceCkpt = {
   pearson_r: number
   points: JspacePoint[]
 }
-type JspaceJson = {
-  checkpoints?: Record<string, JspaceCkpt>
+export type JspaceJson = {
+  checkpoints: Record<string, JspaceCkpt>
 }
 
 function renderJspacePcaEquiv(
@@ -1045,35 +1066,30 @@ function renderJspacePcaEquiv(
   ptr: PointerState,
   mode: string,
 ) {
-  const data = raw as JspaceJson | null
+  const data = raw as JspaceJson
   const ckptKey = mode || 'dpo'
-  const ck = data?.checkpoints?.[ckptKey] ?? data?.checkpoints?.dpo
+  const ck = data.checkpoints[ckptKey]
 
-  const padL = 56
-  const padR = 26
-  const topY = 44
-  const botY = H - 52
+  const padL = 34
+  const padR = 14
+  const topY = 55
+  const botY = H - 65
   const plotW = W - padL - padR
   const plotH = botY - topY
 
-  label(
-    ctx,
-    `REAL H100 OLMo-2-7B (${ckptKey.toUpperCase()}, n=${ck?.n_total ?? 2000} PROMPTS, DOSE 0.2): Δ_J vs. Δ_PCA`,
-    18,
-    18,
-    C.mute,
-    MONO_B,
-  )
+  label(ctx, `${ck.points.length} shown`, 8, 14, C.fg, MONO_B)
+  label(ctx, `r = ${ck.pearson_r.toFixed(3)} (n = ${ck.n_total})`, W - 8, 14, C.fg, MONO_B, 'right')
 
-  const minV = -3.2
-  const maxV = 1.6
+  // Keep both axes and all four checkpoints on the same scale.
+  const minV = -2.6
+  const maxV = 0.6
   const mapX = (v: number) => padL + ((clamp(v, minV, maxV) - minV) / (maxV - minV)) * plotW
   const mapY = (v: number) => botY - ((clamp(v, minV, maxV) - minV) / (maxV - minV)) * plotH
 
   // Grid + zero axes
   ctx.strokeStyle = C.line
   ctx.lineWidth = 1
-  for (const v of [-3, -2, -1, 0, 1]) {
+  for (const v of [-2.5, -2, -1.5, -1, -0.5, 0, 0.5]) {
     const xx = mapX(v)
     const yy = mapY(v)
     ctx.beginPath()
@@ -1083,8 +1099,8 @@ function renderJspacePcaEquiv(
     label(ctx, `${v}`, padL - 8, yy, C.mute, MONO_S, 'right')
     label(ctx, `${v}`, xx, botY + 14, C.mute, MONO_S, 'center')
   }
-  label(ctx, 'Δ logit (J-space clamp)', W - padR, botY + 28, C.mute, MONO_S, 'right')
-  label(ctx, 'Δ logit (PCA)', padL, topY - 12, C.mute, MONO_S, 'left')
+  label(ctx, 'J-space change (logits)', W / 2, botY + 32, C.mute, MONO_S, 'center')
+  label(ctx, 'Comparator change (logits)', padL, topY - 14, C.mute, MONO_S)
 
   // Shaded ±0.20 equivalence corridor around y = x diagonal
   ctx.save()
@@ -1105,32 +1121,25 @@ function renderJspacePcaEquiv(
   ctx.lineTo(mapX(maxV), mapY(maxV))
   ctx.stroke()
   ctx.restore()
-  label(ctx, 'y = x (±0.20 equiv.)', mapX(0.75), mapY(1.25), rgb(COOL), MONO_S, 'center')
-
-  const pts = ck?.points ?? []
+  const pts = ck.points
   const revealCount = Math.floor(ease(seg(p, 0.04, 0.65)) * pts.length)
   let bestHit: { pt: JspacePoint; dist: number; cx: number; cy: number } | null = null
 
-  // Plot norm-matched random-k controls (collapsed near 0,0) and real J vs PCA points
   for (let i = 0; i < revealCount; i++) {
     const pt = pts[i]
-    // Random-k control cloud
-    const rx = mapX(pt.r)
-    const ry = mapY(pt.r * 0.92)
-    ctx.fillStyle = rgb(MID, 0.34)
-    ctx.beginPath()
-    ctx.arc(rx, ry, 2.4, 0, Math.PI * 2)
-    ctx.fill()
-
-    // Real (Δ_J, Δ_PCA) pair
     const cx = mapX(pt.j)
-    const cy = mapY(pt.p)
-    ctx.fillStyle = rgb(COOL, 0.85)
-    ctx.beginPath()
-    ctx.arc(cx, cy, 3.6, 0, Math.PI * 2)
-    ctx.fill()
-
-    if (ptr.inside) {
+    for (const control of [true, false]) {
+      const cy = mapY(control ? pt.r : pt.p)
+      if (control) {
+        ctx.fillStyle = rgb(MID, 0.62)
+        ctx.fillRect(cx - 2.4, cy - 2.4, 4.8, 4.8)
+      } else {
+        ctx.fillStyle = rgb(COOL, 0.78)
+        ctx.beginPath()
+        ctx.arc(cx, cy, 3.2, 0, Math.PI * 2)
+        ctx.fill()
+      }
+      if (!ptr.inside) continue
       const dist = Math.hypot(ptr.x - cx, ptr.y - cy)
       if (dist < 14 && (!bestHit || dist < bestHit.dist)) {
         bestHit = { pt, dist, cx, cy }
@@ -1154,32 +1163,19 @@ function renderJspacePcaEquiv(
       [
         { text: `OLMo-2-7B ${ckptKey.toUpperCase()} · prompt #${pt.i}`, bold: true },
         { text: `Δ_J (clamp): ${pt.j >= 0 ? '+' : ''}${pt.j.toFixed(3)} logits`, color: rgb(COOL) },
-        { text: `Δ_PCA (norm-matched): ${pt.p >= 0 ? '+' : ''}${pt.p.toFixed(3)} logits`, color: rgb(GOOD) },
-        { text: `|Δ_J − Δ_PCA| = ${Math.abs(pt.j - pt.p).toFixed(3)}  ·  rand_k: ${pt.r.toFixed(3)}`, color: C.mute },
+        { text: `Matched PCA: ${pt.p.toFixed(3)} logits`, color: rgb(COOL) },
+        { text: `Random-k: ${pt.r.toFixed(3)} logits`, color: rgb(MID) },
       ],
       C,
       COOL,
     )
   }
 
-  // Live Pearson r badge
-  if (ck) {
-    chip(
-      ctx,
-      padL + 10,
-      topY + 8,
-      216,
-      24,
-      `Pearson r = ${ck.pearson_r.toFixed(3)}  ·  Δ̄ = ${ck.mean_diff >= 0 ? '+' : ''}${ck.mean_diff.toFixed(3)}`,
-      { fill: rgb(COOL, 0.14), stroke: rgb(COOL, 0.6), color: rgb(COOL), font: MONO_B },
-    )
-  }
-
   legend(
     ctx,
     [
-      { label: 'Real H100 prompt (Δ_J vs Δ_PCA)', c: rgb(COOL) },
-      { label: 'Random-k control (near 0)', c: rgb(MID) },
+      { label: 'Matched PCA', c: rgb(COOL) },
+      { label: 'Random-k', c: rgb(MID) },
     ],
     W / 2,
     H - 12,
@@ -1206,7 +1202,7 @@ type KailasEpisode = {
   sha1: string
 }
 
-type KailasJson = {
+export type KailasJson = {
   two_clock_mdl: {
     v2_expanded_kailas_region_episodes: { n: number; delta_mdl_bits: number }
     v2_expanded_hajj_and_holyland_liturgical_subset: { n: number; delta_mdl_bits: number }
@@ -1387,7 +1383,7 @@ type TemporalModel = {
   means: Record<string, number[]>
   seeds: { seed: string; arms: Record<string, number[]> }[]
 }
-type TemporalJson = { models: TemporalModel[] }
+export type TemporalJson = { models: TemporalModel[] }
 
 function renderTemporalGridHero(
   ctx: CanvasRenderingContext2D,
@@ -1665,7 +1661,7 @@ type TheseusCase = {
   passed: boolean
   blockers: number
 }
-type TheseusJson = {
+export type TheseusJson = {
   coverage_arms: { n_prompts: number; cases: TheseusCase[] }[]
   v39?: {
     jvp: { final_value_nrmse_range: [number, number]; final_jacobian_nrmse_range: [number, number]; final_finite_median_cosine_range: [number, number] }
@@ -1802,7 +1798,16 @@ type HsiReceipt = {
   receipt_digest: string
   lock_digest: string
 }
-type HsiJson = { receipts: HsiReceipt[] }
+export type HsiJson = { receipts: HsiReceipt[] }
+
+const hsiComparisons = [
+  ['E1', 'Typed events'],
+  ['E6-verified', 'Verified'],
+  ['E6-poolctl', 'Matched pools'],
+  ['E10', 'Inconclusive'],
+  ['E8-7b', 'Code (7B)'],
+  ['E9', 'Precision'],
+] as const
 
 function renderHsiHero(
   ctx: CanvasRenderingContext2D,
@@ -1813,53 +1818,63 @@ function renderHsiHero(
   raw: unknown,
   ptr: PointerState,
 ) {
-  const data = raw as HsiJson | null
-  const receipts = (data?.receipts ?? []).slice(0, 11)
-  label(ctx, `HSI-LAB REAL RECEIPT FOREST PLOT (${receipts.length} DETERMINISTIC RECEIPTS · E1 → E10)`, 18, 18, C.mute, MONO_B)
-
-  const padL = 112
-  const padR = 64
-  const mapX = (v: number) => padL + ((v + 0.12) / 0.86) * (W - padL - padR)
-  const zeroX = mapX(0)
-
-  ctx.strokeStyle = C.line
-  ctx.beginPath()
-  ctx.moveTo(zeroX, 36)
-  ctx.lineTo(zeroX, H - 22)
-  ctx.stroke()
-
-  const prog = ease(seg(p, 0.04, 0.72))
+  const { receipts } = raw as HsiJson
+  const compact = W < 520
+  const padL = compact ? 88 : 195
+  const mapX = (v: number) => padL + ((v + 0.1) / 0.8) * (W - padL - 69)
+  label(ctx, 'Paired difference · 95% CI', 10, 17, C.mute, MONO_B)
+  label(ctx, 'Effect', W - 10, 17, C.mute, MONO_B, 'right')
+  for (const tick of [0, 0.2, 0.4, 0.6]) {
+    const x = mapX(tick)
+    ctx.strokeStyle = tick ? C.line : C.mute
+    ctx.lineWidth = tick ? 1 : 1.5
+    ctx.beginPath()
+    ctx.moveTo(x, 34)
+    ctx.lineTo(x, H - 31)
+    ctx.stroke()
+    label(ctx, String(tick), x, H - 15, C.mute, MONO_S, 'center')
+  }
   let hovered: { r: HsiReceipt; y: number } | null = null
 
-  receipts.forEach((r, i) => {
-    const y = 46 + i * 20
-    const col = r.decision === 'PROMOTE' ? GOOD : r.decision === 'INCONCLUSIVE' ? MID : HOT
-    if (ptr.inside && Math.abs(ptr.y - y) <= 9) {
+  hsiComparisons.forEach(([id, name], i) => {
+    const r = receipts.find(row => row.id === id)
+    if (!r) return
+    const y = 50 + i * 37
+    const col = r.decision === 'PROMOTE' ? COOL : r.decision === 'INCONCLUSIVE' ? MID : HOT
+    if (ptr.inside && Math.abs(ptr.y - y) <= 17) {
       hovered = { r, y }
-      rrect(ctx, 10, y - 9, W - 20, 18, 3)
+      rrect(ctx, 2, y - 17, W - 4, 34, 3)
       ctx.fillStyle = rgb(col, 0.1)
       ctx.fill()
     }
-    label(ctx, r.id, 18, y, C.fg, MONO_S)
-    const xVal = lerp(zeroX, mapX(r.diff), prog)
-    const xLo = lerp(zeroX, mapX(r.ci_lo), prog)
-    const xHi = lerp(zeroX, mapX(r.ci_hi), prog)
+    label(ctx, r.id, 10, y, C.fg, MONO_B)
+    if (!compact) label(ctx, name, 93, y, C.mute, SANS_S)
+    const xVal = mapX(r.diff)
+    const xLo = mapX(r.ci_lo)
+    const xHi = mapX(r.ci_hi)
+    ctx.save()
+    ctx.globalAlpha = 0.18 + 0.82 * ease(seg(p, 0.09 * i, 0.09 * i + 0.25))
     ctx.strokeStyle = rgb(col, 0.85)
     ctx.lineWidth = 2.2
     ctx.beginPath()
     ctx.moveTo(xLo, y)
     ctx.lineTo(xHi, y)
+    for (const x of [xLo, xHi]) {
+      ctx.moveTo(x, y - 4)
+      ctx.lineTo(x, y + 4)
+    }
     ctx.stroke()
     ctx.fillStyle = rgb(col)
     ctx.beginPath()
     ctx.arc(xVal, y, 4, 0, Math.PI * 2)
     ctx.fill()
-    label(ctx, `${r.diff >= 0 ? '+' : ''}${r.diff.toFixed(3)}`, xHi + 6, y, rgb(col), MONO_S)
+    label(ctx, `${r.diff >= 0 ? '+' : ''}${r.diff.toFixed(4)}`, W - 10, y, C.fg, MONO_B, 'right')
+    ctx.restore()
   })
 
   if (hovered) {
     const { r, y } = hovered as { r: HsiReceipt; y: number }
-    const col = r.decision === 'PROMOTE' ? GOOD : r.decision === 'INCONCLUSIVE' ? MID : HOT
+    const col = r.decision === 'PROMOTE' ? COOL : r.decision === 'INCONCLUSIVE' ? MID : HOT
     drawTooltip(
       ctx,
       W,
@@ -1868,8 +1883,9 @@ function renderHsiHero(
       y,
       [
         { text: `${r.id} · ${r.decision} (n = ${r.n_pairs} paired trials)`, bold: true, color: rgb(col) },
-        { text: `Paired diff: ${r.diff >= 0 ? '+' : ''}${r.diff.toFixed(4)}  95% CI [${r.ci_lo.toFixed(3)}, ${r.ci_hi.toFixed(3)}]`, color: C.fg },
-        { text: `receipt: ${r.receipt_digest}…  lock: ${r.lock_digest}…`, color: C.mute },
+        { text: `Paired diff: ${r.diff >= 0 ? '+' : ''}${r.diff.toFixed(4)}  95% CI [${r.ci_lo.toFixed(4)}, ${r.ci_hi.toFixed(4)}]`, color: C.fg },
+        { text: `Receipt ${r.receipt_digest.slice(0, 12)}…`, color: C.mute },
+        { text: `Lock ${r.lock_digest.slice(0, 12)}…`, color: C.mute },
       ],
       C,
       col,
@@ -1880,11 +1896,12 @@ function renderHsiHero(
 /* ============================================================================
    8. CADUCEUS: Real exp-003 Per-Skill Cluster Pass Rates + Containment Escapes
    ============================================================================ */
-type CaduceusJson = {
+export type CaduceusJson = {
   exp003?: {
     clusters: number
     mean_micro: number
     lower_micro: number
+    upper_micro: number
     per_skill: Record<string, { control_pass: number; random_pass: number; treatment_pass: number; units: number }>
   }
   containment?: {
@@ -1935,14 +1952,14 @@ function renderCaduceusHero(
     label(ctx, `${s.treatment_pass}/${s.units} vs ${s.control_pass}`, leftW + Math.max(40, barW) + 8, y + 9, rgb(COOL), MONO_S)
   })
 
-  const liveEscapes = data?.containment?.call?.bad_live?.length ?? 2
+  const experiment = data?.exp003
   chip(
     ctx,
     18,
     H - 36,
     W - 36,
     24,
-    `exp-003 lift: +0.305 [+0.17, +0.445] · Call containment: ${data?.containment?.call?.bad_contained ?? '15/17'} (${liveEscapes} live escapes) · Authority lane: OFF (41% FP)`,
+    experiment ? `Lift ${experiment.mean_micro / 1e6} [${experiment.lower_micro / 1e6}, ${experiment.upper_micro / 1e6}] · Contained ${data?.containment?.call?.bad_contained} · Authority lane off` : '',
     { fill: rgb(MID, 0.12), stroke: rgb(MID, 0.5), color: C.fg, font: MONO_S },
   )
 
@@ -1972,7 +1989,7 @@ function renderCaduceusHero(
 /* ============================================================================
    9. PLAYBOX: Real H100 Qwen3-30B-FP8 KV-Cache/RAG Bench + E8 Cross-Model Sweep
    ============================================================================ */
-type PlayboxJson = {
+export type PlayboxJson = {
   kv_30b?: {
     model: string
     gpu: string
@@ -1995,114 +2012,42 @@ function renderPlayboxHero(
   ptr: PointerState,
   mode: string,
 ) {
-  const data = raw as PlayboxJson | null
-  if (p >= 0.5) {
-    const hillProg = ease(seg(p, 0.52, 0.94))
-    const arms = [...(data?.kv_30b?.arms ?? [])].sort((a, b) => a.acc - b.acc)
-    label(
-      ctx,
-      'PLAYBOX AUTORESEARCH HILL-CLIMB · REAL H100 RUNS (NO REWARD HACKING)',
-      18,
-      18,
-      C.mute,
-      MONO_B,
-    )
-    if (arms.length > 0) {
-      const padL = 54
-      const padR = 26
-      const padT = 46
-      const padB = 40
-      const plotW = Math.max(80, W - padL - padR)
-      const plotH = Math.max(80, H - padT - padB)
-      const minAcc = Math.max(0, Math.min(...arms.map((a) => a.acc)) - 0.05)
-      const maxAcc = Math.min(1, Math.max(...arms.map((a) => a.acc)) + 0.03)
-
-      // Grid
-      ctx.strokeStyle = C.soft
-      ctx.lineWidth = 1
-      for (let g = 0; g <= 3; g++) {
-        const y = padT + (plotH * g) / 3
-        ctx.beginPath()
-        ctx.moveTo(padL, y)
-        ctx.lineTo(padL + plotW, y)
-        ctx.stroke()
-        const v = maxAcc - ((maxAcc - minAcc) * g) / 3
-        label(ctx, `${(v * 100).toFixed(0)}%`, 14, y, C.mute, MONO_S)
-      }
-
-      // Hill-climb curve
-      const pts = arms.map((a, i) => ({
-        x: padL + (arms.length === 1 ? 0.5 : i / (arms.length - 1)) * plotW,
-        y: padT + (1 - (a.acc - minAcc) / Math.max(0.01, maxAcc - minAcc)) * plotH,
-        a,
-      }))
-      const maxIdx = hillProg * (pts.length - 1)
-      ctx.strokeStyle = rgb(GOOD, 0.95)
-      ctx.lineWidth = 2.5
-      ctx.beginPath()
-      pts.forEach((pt, i) => {
-        if (i > maxIdx + 1) return
-        if (i === 0) ctx.moveTo(pt.x, pt.y)
-        else if (i <= maxIdx) ctx.lineTo(pt.x, pt.y)
-        else {
-          const prev = pts[i - 1]
-          const frac = maxIdx - (i - 1)
-          ctx.lineTo(lerp(prev.x, pt.x, frac), lerp(prev.y, pt.y, frac))
-        }
-      })
-      ctx.stroke()
-
-      pts.forEach((pt, i) => {
-        if (i > maxIdx) return
-        const isBest = i === pts.length - 1
-        ctx.fillStyle = rgb(isBest ? GOOD : COOL)
-        ctx.beginPath()
-        ctx.arc(pt.x, pt.y, isBest ? 5.5 : 3.5, 0, Math.PI * 2)
-        ctx.fill()
-        if (isBest || i === 0) {
-          label(
-            ctx,
-            `${pt.a.id} (${(pt.a.acc * 100).toFixed(1)}%)`,
-            Math.min(pt.x + 8, W - 150),
-            pt.y - 10,
-            rgb(isBest ? GOOD : COOL),
-            MONO_S,
-          )
-        }
-      })
-      label(ctx, 'verified H100 vLLM · 0 reward-hacked arms', padL, H - 16, rgb(GOOD), MONO_S)
-    }
-    return
+  const data = raw as PlayboxJson
+  const prog = ease(seg(p, 0.02, 0.65))
+  const compact = W < 455
+  const leftW = compact ? 8 : 168
+  const barW = compact ? W - 16 : W - leftW - 125
+  const step = compact ? 42 : 28
+  const top = compact ? 54 : 43
+  const rowLabel = (name: string, value: string, y: number) => {
+    const textY = compact ? y - 12 : y + 8
+    label(ctx, name, 8, textY, C.fg, MONO_S)
+    label(ctx, value, W - 8, textY, C.fg, MONO_B, 'right')
   }
-
-  const prog = ease(seg(p, 0.02, 0.44))
 
   if (mode === 'e8') {
     const pairs = (data?.e8_sweep?.pairs ?? []).slice(0, 7)
-    label(ctx, 'PLAYBOX E8 CROSS-MODEL HUB SWEEP (k=16 → k=32 → k=128 ANCHORS · CHANCE = 0.20)', 18, 18, C.mute, MONO_B)
-    const leftW = Math.min(165, W * 0.32)
-    const barW = W - leftW - 110
+    label(ctx, 'E8 · Accuracy at 16 and 128 anchors', 8, 15, C.mute, MONO_B)
     let hovered: { pr: NonNullable<PlayboxJson['e8_sweep']>['pairs'][number]; y: number } | null = null
 
     pairs.forEach((pr, i) => {
-      const y = 44 + i * 26
+      const y = top + i * step
       if (ptr.inside && Math.abs(ptr.y - (y + 8)) < 12) {
         hovered = { pr, y: y + 8 }
         rrect(ctx, 10, y - 3, W - 20, 22, 3)
         ctx.fillStyle = rgb(COOL, 0.08)
         ctx.fill()
       }
-      label(ctx, pr.pair, 18, y + 8, C.fg, MONO_S)
+      rowLabel(pr.pair, `${(pr.k16 * 100).toFixed(1)}% → ${(pr.k128 * 100).toFixed(1)}%`, y)
       rrect(ctx, leftW, y, Math.max(40, barW), 16, 3)
       ctx.fillStyle = C.soft
       ctx.fill()
-      rrect(ctx, leftW, y, Math.max(40, barW) * pr.k128 * prog, 16, 3)
+      rrect(ctx, leftW, y + 9, barW * pr.k128 * prog, 7, 2)
       ctx.fillStyle = rgb(COOL, 0.85)
       ctx.fill()
-      rrect(ctx, leftW, y + 4, Math.max(40, barW) * pr.k16 * prog, 8, 2)
+      rrect(ctx, leftW, y, barW * pr.k16 * prog, 7, 2)
       ctx.fillStyle = rgb(HOT, 0.85)
       ctx.fill()
-      label(ctx, `${(pr.k128 * 100).toFixed(0)}% (cos ${pr.cos128.toFixed(2)})`, leftW + Math.max(40, barW) + 8, y + 8, rgb(COOL), MONO_S)
     })
 
     if (hovered) {
@@ -2126,21 +2071,12 @@ function renderPlayboxHero(
   }
 
   // Default mode: H100 Qwen3-30B-FP8 KV-Cache vs RAG vs Hybrid
-  const arms = (data?.kv_30b?.arms ?? []).slice(0, 7)
-  label(
-    ctx,
-    `REAL H100 BENCHMARK (${data?.kv_30b?.model ?? 'Qwen3-30B-A3B-FP8'} · 111K TOKENS): ACC vs. TTFT p50`,
-    18,
-    18,
-    C.mute,
-    MONO_B,
-  )
-  const leftW = Math.min(168, W * 0.32)
-  const barW = W - leftW - 140
+  const arms = (data.kv_30b?.arms ?? []).filter(a => a.id.endsWith('+cache'))
+  label(ctx, 'H100 · Accuracy and median TTFT', 8, 15, C.mute, MONO_B)
   let hovered: { a: NonNullable<PlayboxJson['kv_30b']>['arms'][number]; y: number } | null = null
 
   arms.forEach((a, i) => {
-    const y = 44 + i * 26
+    const y = top + i * step
     if (ptr.inside && Math.abs(ptr.y - (y + 8)) < 12) {
       hovered = { a, y: y + 8 }
       rrect(ctx, 10, y - 3, W - 20, 22, 3)
@@ -2149,14 +2085,13 @@ function renderPlayboxHero(
     }
     const isHybrid = a.id.includes('hybrid')
     const col = isHybrid ? GOOD : a.id.includes('full') ? MID : COOL
-    label(ctx, a.id, 18, y + 8, C.fg, MONO_S)
+    rowLabel(a.id, `${(a.acc * 100).toFixed(1)}% · ${a.ttft_p50.toFixed(3)}s`, y)
     rrect(ctx, leftW, y, Math.max(40, barW), 16, 3)
     ctx.fillStyle = C.soft
     ctx.fill()
     rrect(ctx, leftW, y, Math.max(40, barW) * a.acc * prog, 16, 3)
     ctx.fillStyle = rgb(col, 0.85)
     ctx.fill()
-    label(ctx, `${(a.acc * 100).toFixed(1)}% · ${a.ttft_p50.toFixed(2)}s`, leftW + Math.max(40, barW) + 8, y + 8, rgb(col), MONO_S)
   })
 
   if (hovered) {
@@ -2183,7 +2118,7 @@ function renderPlayboxHero(
    10–14. ALL REMAINING MONOGRAPHS, BACKED BY REAL SHA-256 BUNDLES + HOVER
    ============================================================================ */
 type FormasecGate = { id: string; label: string; tested: number; unsafe: number; status: string; note: string }
-type FormasecJson = { fuzz_admit_seeds: number; strata_trace_events: number; gates: FormasecGate[] }
+export type FormasecJson = { fuzz_admit_seeds: number; strata_trace_events: number; gates: FormasecGate[] }
 
 function renderFormasecHero(
   ctx: CanvasRenderingContext2D,
@@ -2264,14 +2199,26 @@ function renderFormasecHero(
 }
 
 type ReplayMod = { module: string; total: number; highlighted: number; samples: string[] }
-type ReplaySuiteJson = {
+export type ReplaySuiteJson = {
   total_tests: number
   highlighted_total: number
+  highlight_terms: string[]
   modules: ReplayMod[]
   fixtures?: { version: string; bytes: number; sha256: string }[]
   ignored_tests?: number
   workload_families?: number
   mutation_classes?: number
+}
+
+function replayOverview(modules: ReplayMod[]) {
+  if (modules.length <= 8) return modules
+  const rest = modules.slice(7)
+  return [...modules.slice(0, 7), {
+    module: `Other ${rest.length} modules`,
+    total: rest.reduce((n, m) => n + m.total, 0),
+    highlighted: rest.reduce((n, m) => n + m.highlighted, 0),
+    samples: rest.flatMap(m => m.samples.slice(0, 1)),
+  }]
 }
 
 function renderSecAlignHero(
@@ -2283,11 +2230,11 @@ function renderSecAlignHero(
   raw: unknown,
   ptr: PointerState,
 ) {
-  const data = raw as ReplaySuiteJson | null
-  const mods = (data?.modules ?? []).slice(0, 8)
+  const data = raw as ReplaySuiteJson
+  const mods = replayOverview(data.modules)
   label(
     ctx,
-    `SECURITY ALIGNMENT OS: ${data?.total_tests ?? 279} REAL RUST TESTS (${data?.highlighted_total ?? 116} ADVERSARIAL / REPLAY / ESCAPE)`,
+    `Security Alignment OS · ${data.total_tests} tests · ${data.highlighted_total} matching names`,
     18,
     18,
     C.mute,
@@ -2323,14 +2270,14 @@ function renderSecAlignHero(
       ctx.fillStyle = rgb(MID, 0.92)
       ctx.fill()
     }
-    label(ctx, `${m.total} (${m.highlighted} adv)`, leftW + Math.max(40, barW) + 8, y + 7, C.mute, MONO_S)
+    label(ctx, `${m.total} (${m.highlighted} matched)`, leftW + Math.max(40, barW) + 8, y + 7, C.mute, MONO_S)
   }
 
   legend(
     ctx,
     [
-      { label: 'Adversarial / replay / escape / reject tests', c: rgb(MID) },
-      { label: 'Core invariant tests (0 escapes)', c: rgb(COOL) },
+      { label: 'Matching test names', c: rgb(MID) },
+      { label: 'Other tests', c: rgb(COOL) },
     ],
     W / 2,
     H - 14,
@@ -2340,7 +2287,7 @@ function renderSecAlignHero(
   if (hovered) {
     const { m, y } = hovered
     const lines = [
-      { text: `Module ${m.module}::tests (${m.total} passed · ${m.highlighted} adversarial)`, bold: true, color: rgb(MID) },
+      { text: `${m.module} (${m.total} tests · ${m.highlighted} matched)`, bold: true, color: rgb(MID) },
       ...m.samples.slice(0, 3).map((s) => ({ text: `• ${s.slice(0, 58)}`, color: C.fg })),
     ]
     drawTooltip(ctx, W, H, ptr.x, y, lines, C, MID)
@@ -2457,7 +2404,7 @@ function renderHyperintelHero(
       142,
       [
         { text: `Offline fixture evidence-${fx.version.toLowerCase()}.json`, bold: true, color: rgb(GOOD) },
-        { text: `SHA-256: ${fx.sha256}…  (${fx.bytes.toLocaleString()} bytes)`, color: C.fg },
+        { text: `SHA-256: ${fx.sha256.slice(0, 14)}…  (${fx.bytes.toLocaleString()} bytes)`, color: C.fg },
         { text: 'Verified offline by hyperintel-cli against caller trust registry', color: C.mute },
       ],
       C,
@@ -2475,11 +2422,11 @@ function renderZkBenchHero(
   raw: unknown,
   ptr: PointerState,
 ) {
-  const data = raw as ReplaySuiteJson | null
-  const mods = (data?.modules ?? []).slice(0, 8)
+  const data = raw as ReplaySuiteJson
+  const mods = replayOverview(data.modules)
   label(
     ctx,
-    `COMPOSED ZK BENCHMARK OS: ${data?.total_tests ?? 1107} REAL RUST TESTS (${data?.highlighted_total ?? 214} MUTATION / ADVERSARIAL)`,
+    `Composed ZK Benchmark OS · ${data.total_tests} tests · ${data.highlighted_total} matching names`,
     18,
     18,
     C.mute,
@@ -2487,7 +2434,7 @@ function renderZkBenchHero(
   )
 
   const prog = ease(seg(p, 0.04, 0.72))
-  const leftW = Math.min(165, W * 0.3)
+  const leftW = 184
   const barW = W - leftW - 125
   const maxMod = Math.max(1, ...mods.map((m) => m.total))
   let hovered: { m: ReplayMod; y: number } | null = null
@@ -2501,7 +2448,7 @@ function renderZkBenchHero(
       ctx.fillStyle = rgb(HOT, 0.08)
       ctx.fill()
     }
-    label(ctx, m.module.slice(0, 22), 18, y + 7, C.fg, MONO_S)
+    label(ctx, m.module, 18, y + 7, C.fg, MONO_S)
     rrect(ctx, leftW, y, Math.max(40, barW), 14, 3)
     ctx.fillStyle = C.soft
     ctx.fill()
@@ -2515,14 +2462,14 @@ function renderZkBenchHero(
       ctx.fillStyle = rgb(HOT, 0.9)
       ctx.fill()
     }
-    label(ctx, `${m.total} (${m.highlighted} mut)`, leftW + Math.max(40, barW) + 8, y + 7, C.mute, MONO_S)
+    label(ctx, `${m.total} (${m.highlighted} matched)`, leftW + Math.max(40, barW) + 8, y + 7, C.mute, MONO_S)
   }
 
   legend(
     ctx,
     [
-      { label: 'Adversarial mutation tests (14 classes)', c: rgb(HOT) },
-      { label: 'Core semantics / oracle tests (9 families)', c: rgb(COOL) },
+      { label: 'Matching test names', c: rgb(HOT) },
+      { label: 'Other tests', c: rgb(COOL) },
     ],
     W / 2,
     H - 14,
@@ -2538,7 +2485,7 @@ function renderZkBenchHero(
       ptr.x,
       y,
       [
-        { text: `Module ${m.module} (${m.total} tests · ${m.highlighted} mutation/adversarial)`, bold: true, color: rgb(HOT) },
+        { text: `${m.module} (${m.total} tests · ${m.highlighted} matched)`, bold: true, color: rgb(HOT) },
         ...m.samples.slice(0, 3).map((s) => ({ text: `• ${s.slice(0, 58)}`, color: C.fg })),
       ],
       C,
@@ -2548,7 +2495,7 @@ function renderZkBenchHero(
 }
 
 type AhclTarget = { id: string; r2: number; sign_agreement: number; shuffled_r2: number; retention_guard_r2: number }
-type AhclJson = { status: string; prediction_lock_digest: string; experiment_digest: string; targets: AhclTarget[] }
+export type AhclJson = { status: string; prediction_lock_digest: string; experiment_digest: string; targets: AhclTarget[] }
 
 function renderAhclHero(
   ctx: CanvasRenderingContext2D,
@@ -2630,7 +2577,7 @@ function renderAhclHero(
     H - 42,
     W - 36,
     24,
-    'Synthetic harness + shuffled controls PASS -> Matched-progress confound gate FAILED (0/5 seeds) -> CLAIM STOPPED',
+    'Matched-progress control failed (0/5 seeds). Claim stopped.',
     { fill: rgb(HOT, 0.12), stroke: rgb(HOT, 0.55), color: rgb(HOT), font: MONO_S },
   )
 
@@ -2657,7 +2604,7 @@ function renderAhclHero(
 /* ============================================================================
    NEW INLINE RAW-DATA EXPLORERS: cl7b Continual Memory & Holdout 59,200 Runs
    ============================================================================ */
-type Cl7bArm = {
+export type Cl7bArm = {
   id: string
   label: string
   fact_acc: number
@@ -2938,6 +2885,7 @@ type FleetShapeRow = {
   biorth_ms: number
   nullspace_ms: number
   triton_biorth_ms?: number
+  triton_nullspace_ms?: number
   speedup_biorth_vs_muon: number
   speedup_nullspace_vs_muon: number
 }
@@ -2957,7 +2905,7 @@ type FleetNodePayload = {
   }
 }
 
-type EchelonJson = {
+export type EchelonJson = {
   lean_theorems_verified?: number
   spectral_invariants?: {
     adversarial_spectral_norm?: {
@@ -3187,7 +3135,7 @@ function renderEchelonRlvrPareto(
     ctx.beginPath()
     klPts.forEach((a, idx) => {
       const cx = mapX(a.median_step_ms)
-      const cy = mapY(a.total_fast * prog)
+      const cy = mapY(a.total_fast)
       if (idx === 0) ctx.moveTo(cx, cy)
       else ctx.lineTo(cx, cy)
     })
@@ -3201,8 +3149,8 @@ function renderEchelonRlvrPareto(
     'adamw_kl_0.05': [0, -11, 'center', 'KL(0.05) · 16'],
     'adamw_kl_0.1': [-11, 3, 'right', 'KL(0.1) · 15'],
     'adamw_kl_0.01': [-11, 4, 'right', 'KL(0.01) · 13'],
-    'adamw_kl_0.5': [12, 18, 'right', 'KL(0.5) · 11 fast (28* eager fallback)'],
-    'adamw_kl_0.005': [0, 18, 'center', 'KL(0.005) · 10'],
+    'adamw_kl_0.5': [-10, 4, 'right', 'KL(0.5) · 11'],
+    'adamw_kl_0.005': [8, 18, 'right', 'KL(0.005) · 10'],
     ewc: [10, 4, 'left', 'EWC · 11'],
     o_lora: [10, 4, 'left', 'O-LoRA · 8'],
   }
@@ -3213,7 +3161,7 @@ function renderEchelonRlvrPareto(
 
   for (const a of arms) {
     const cx = mapX(a.median_step_ms)
-    const cy = mapY(a.total_fast * prog)
+    const cy = mapY(a.total_fast)
     const isOurs = a.id === 'nullspace_echelon_3seed'
     const isCollapse = a.id === 'adamw_kl_0.5'
     const col: RGB = isOurs ? COOL : isCollapse ? HOT : a.uses_ref_model ? MID : [126, 132, 142]
@@ -3381,7 +3329,7 @@ function renderEchelonRace(
   const prog = ease(seg(p, 0.04, 0.84))
   label(
     ctx,
-    'REAL 21.56M CAUSAL TRANSFORMER LM RACE ON APPLE MPS: VAL LOSS VS. WALL-CLOCK SECONDS',
+    'Apple MPS · Validation loss by elapsed time (seconds) · Lower is better',
     18,
     18,
     C.mute,
@@ -3397,10 +3345,10 @@ function renderEchelonRace(
   const plotH = H - padT - padB
 
   const armOrder: { id: string; col: RGB; short: string; lw: number }[] = [
-    { id: 'adamw', col: [155, 162, 175], short: 'AdamW (3.59)', lw: 1.8 },
-    { id: 'muon_ns5', col: MID, short: 'Muon-NS5 (2.77 @ 7.74s)', lw: 2.3 },
-    { id: 'echelon_1s', col: HOT, short: 'Echelon-1S (spike 5.37!)', lw: 2.3 },
-    { id: 'biorth_echelon', col: COOL, short: 'BiOrth-Echelon (2.83 @ 2.28s · 3.39×)', lw: 3.0 },
+    { id: 'adamw', col: [155, 162, 175], short: 'AdamW', lw: 1.8 },
+    { id: 'muon_ns5', col: MID, short: 'Muon-NS5', lw: 2.3 },
+    { id: 'echelon_1s', col: HOT, short: 'Echelon-1S', lw: 2.3 },
+    { id: 'biorth_echelon', col: COOL, short: 'BiOrth', lw: 3.0 },
   ]
 
   const maxT = Math.max(7.8, race.arms.muon_ns5?.total_wall_sec ?? 7.8)
@@ -3423,11 +3371,9 @@ function renderEchelonRace(
     label(ctx, `${tv.toFixed(tv === 7.7 ? 1 : 0)}s`, xOf(tv) - 8, padT + plotH + 14, C.mute, MONO_S)
   }
 
-  // Highlight Echelon-1S gradient spike time (~1.98s, step 20)
   const echSpikePt = race.arms.echelon_1s?.points.find((pt) => pt.step === race.spike_step)
-  const spikeT = echSpikePt?.wall_sec ?? 1.98
-  if (curTime >= spikeT) {
-    const sx = xOf(spikeT)
+  if (echSpikePt && curTime >= echSpikePt.wall_sec) {
+    const sx = xOf(echSpikePt.wall_sec)
     ctx.save()
     ctx.setLineDash([4, 4])
     ctx.strokeStyle = rgb(HOT, 0.72)
@@ -3443,13 +3389,12 @@ function renderEchelonRace(
       padT + 4,
       196,
       20,
-      `Step ${race.spike_step} spike → Echelon-1S 5.37!`,
+      `Echelon-1S · step ${echSpikePt.step}: ${echSpikePt.val_loss.toFixed(3)}`,
       { fill: rgb(HOT, 0.16), stroke: rgb(HOT, 0.55), color: rgb(HOT), font: MONO_S },
     )
   }
 
-  // Highlight BiOrth finish line (2.28s)
-  const biEndT = race.arms.biorth_echelon?.total_wall_sec ?? 2.28
+  const biEndT = race.arms.biorth_echelon.total_wall_sec
   if (curTime >= biEndT) {
     const bx = xOf(biEndT)
     ctx.save()
@@ -3464,10 +3409,10 @@ function renderEchelonRace(
     chip(
       ctx,
       Math.min(W - 220, bx + 6),
-      padT + plotH - 36,
+      padT + 38,
       210,
       20,
-      `BiOrth done ${biEndT.toFixed(2)}s (${race.wall_speedup_biorth_vs_muon.toFixed(2)}× vs Muon)`,
+      `BiOrth ${biEndT.toFixed(2)}s · ${race.wall_speedup_biorth_vs_muon.toFixed(2)}× vs Muon`,
       { fill: rgb(GOOD, 0.15), stroke: rgb(GOOD, 0.55), color: rgb(GOOD), font: MONO_S },
     )
   }
@@ -3520,7 +3465,7 @@ function renderEchelonRace(
 
   legend(
     ctx,
-    armOrder.map((a) => ({ label: a.short, c: rgb(a.col) })),
+    armOrder.map(a => ({ label: `${a.short} · ${race.arms[a.id].final_val_loss.toFixed(3)}`, c: rgb(a.col) })),
     W / 2,
     H - 16,
     C,
@@ -3539,7 +3484,7 @@ function renderEchelonRace(
       const lv = arm ? sampleAtTime(arm.points, hoverT) : null
       const done = arm && hoverT >= arm.total_wall_sec ? ' (done)' : ''
       return {
-        text: `${short.split(' (')[0]}: ${lv !== null ? lv.toFixed(3) : '—'}${done}`,
+        text: `${short}: ${lv !== null ? lv.toFixed(3) : '—'}${done}`,
         color: rgb(col),
       }
     })
@@ -3549,7 +3494,7 @@ function renderEchelonRace(
       H,
       ptr.x,
       padT + 46,
-      [{ text: `Elapsed MPS wall-clock t = ${hoverT.toFixed(2)}s`, bold: true }, ...rows],
+      [{ text: `Interpolated loss at ${hoverT.toFixed(2)}s`, bold: true }, ...rows],
       C,
       COOL,
     )
@@ -3574,9 +3519,7 @@ function renderEchelonFleet(
 
   label(
     ctx,
-    hLong
-      ? 'REAL H100 80GB CUDA-GRAPH + TRITON: 1.15B FINEWEB-EDU 1,000-STEP RACE (LEFT) & <=30B SCALING (RIGHT)'
-      : 'REAL NVIDIA H100 80GB CUDA/TRITON: 1.08B BF16 LM RACE (LEFT) & <=30B FLEET SCALING (RIGHT)',
+    hLong ? 'H100 · FineWeb-Edu validation loss over time and speedup vs. Muon' : 'H100 · Validation loss over time and speedup vs. Muon',
     18,
     18,
     C.mute,
@@ -3597,19 +3540,12 @@ function renderEchelonFleet(
   const race = activeNode.lm_wallclock_race
   const isLong = Boolean(hLong)
 
-  const armOrder: { id: string; col: RGB; short: string; lw: number }[] = isLong
-    ? [
-        { id: 'adamw', col: [155, 162, 175], short: 'AdamW (6.56 · ppl 703)', lw: 1.7 },
-        { id: 'muon_ns5', col: MID, short: 'Muon (6.15 · 251.6s)', lw: 2.2 },
-        { id: 'echelon_1s_polish', col: HOT, short: 'Ech-1S (6.20 · 137.7s)', lw: 2.0 },
-        { id: 'biorth_echelon', col: COOL, short: 'BiOrth (6.23 · 104.9s · −58.3% $)', lw: 2.9 },
-      ]
-    : [
-        { id: 'adamw', col: [155, 162, 175], short: 'AdamW (6.66)', lw: 1.7 },
-        { id: 'muon_ns5', col: MID, short: 'Muon (4.38 · 16.4s)', lw: 2.2 },
-        { id: 'echelon_1s_polish', col: HOT, short: 'Ech-1S (spike +0.47)', lw: 2.0 },
-        { id: 'biorth_echelon', col: COOL, short: 'BiOrth (8.0s · -51% $)', lw: 2.8 },
-      ]
+  const armOrder: { id: string; col: RGB; short: string; lw: number }[] = [
+    { id: 'adamw', col: [155, 162, 175], short: 'AdamW', lw: 1.7 },
+    { id: 'muon_ns5', col: MID, short: 'Muon', lw: 2.2 },
+    { id: 'echelon_1s_polish', col: HOT, short: 'Echelon-1S', lw: 2.0 },
+    { id: 'biorth_echelon', col: COOL, short: 'BiOrth', lw: 2.9 },
+  ]
 
   const maxT = Math.max(isLong ? 255 : 16.5, ...armOrder.map((a) => race.arms[a.id]?.wall_sec ?? 0))
   const minL = isLong ? 5.95 : 4.0
@@ -3647,7 +3583,7 @@ function renderEchelonFleet(
     ctx.lineTo(bx, padT + plotH)
     ctx.stroke()
     ctx.restore()
-    label(ctx, 'BiOrth done (104.9s · −58.3% $)', bx + 4, padT + 11, rgb(COOL), MONO_S)
+    label(ctx, `BiOrth · ${biWall.toFixed(1)}s`, bx + 6, padT + 11, rgb(COOL), MONO_S)
   }
 
   const curTime = prog * maxT
@@ -3690,7 +3626,7 @@ function renderEchelonFleet(
           : `Muon ${arm.wall_sec.toFixed(0)}s`
       const bw = id === 'biorth_echelon' ? 124 : 74
       const bx = clamp(ex - bw * 0.5, padL + 4, padL + plotW - bw - 4)
-      const by = id === 'biorth_echelon' ? clamp(ey - 22, padT + 4, padT + plotH - 22) : clamp(ey + 8, padT + 4, padT + plotH - 22)
+      const by = clamp(ey - (id === 'biorth_echelon' ? 54 : 30), padT + 4, padT + plotH - 22)
       chip(ctx, bx, by, bw, 17, badgeText, {
         fill: C.dark ? 'rgba(15, 20, 30, 0.92)' : 'rgba(255, 255, 255, 0.94)',
         stroke: rgb(col, 0.72),
@@ -3700,55 +3636,20 @@ function renderEchelonFleet(
     }
   })
 
-  // Right panel: H100 CUDA-Graph + Triton <=30B & 1.15B FineWeb-Edu speedups
+  // Keep kernel timings separate from end-to-end training time.
   const rx = splitX + 10
   const rw = W - rx - 16
-  label(ctx, 'H100 CUDA-GRAPH + TRITON SPEEDUPS', rx, 36, C.mute, MONO_S)
-  const h100Shapes = hLong?.microbenchmarks_le_30b ?? h1b?.microbenchmarks_le_30b ?? []
-  const sp30b = h100Shapes.find((s) => s.name.includes('30B-Dense'))?.speedup_biorth_vs_muon ?? 10.67
-  const sp8b = h100Shapes.find((s) => s.name.includes('8B-Attn'))?.speedup_biorth_vs_muon ?? 5.23
-  const sp128e = h100Shapes.find((s) => s.name.includes('128E'))?.speedup_biorth_vs_muon ?? 2.34
-  const sp2048 = h100Shapes.find((s) => s.name.includes('2048 Attn'))?.speedup_biorth_vs_muon ?? 1.41
-  const bars: { name: string; sub: string; sp: number; col: RGB; detail: string }[] = [
-    {
-      name: '30B-FFN (6144×16384)',
-      sub: 'CUDA-Graph · 22.37 → 2.10 ms',
-      sp: sp30b,
-      col: COOL,
-      detail: `${sp30b.toFixed(2)}× BiOrth on H100 80GB (CUDA-Graph + Triton fused)`,
-    },
-    {
-      name: '8B-Attn (4096×4096)',
-      sub: 'CUDA-Graph · 3.36 → 0.64 ms',
-      sp: sp8b,
-      col: COOL,
-      detail: `${sp8b.toFixed(2)}× BiOrth on 4096×4096 attention projection (H100)`,
-    },
-    {
-      name: '1.15B FineWeb-Edu (1k)',
-      sub: '104.9s vs 251.6s · −58.3% $',
-      sp: race.biorth_wall_speedup_vs_muon,
-      col: GOOD,
-      detail: '2.40× wall / 4.70× opt speedup; $0.115 vs $0.276; 2.36× Intelligence/$ vs Muon',
-    },
-    {
-      name: 'Qwen3-30B 128E MoE',
-      sub: 'CUDA-Graph bmm · 18.35 → 7.83 ms',
-      sp: sp128e,
-      col: GOOD,
-      detail: `${sp128e.toFixed(2)}× BiOrth across all 128 MoE experts simultaneously`,
-    },
-    {
-      name: 'Narrow 2048×2048',
-      sub: '0.42× eager → 1.41× CUDA-Graph',
-      sp: sp2048,
-      col: MID,
-      detail: 'CUDA-Graph capture eliminated eager Python launch overhead (0.42× → 1.41×)',
-    },
-  ]
+  label(ctx, 'Kernel speedup · marker = Muon (1×)', rx, 36, C.mute, MONO_S)
+  const bars = activeNode.microbenchmarks_le_30b.map(s => ({
+    name: s.name.split(' (')[0],
+    sub: `Muon ${s.muon_ns5_ms.toFixed(3)} · BiOrth ${(s.triton_biorth_ms ?? s.biorth_ms).toFixed(3)} ms`,
+    sp: s.speedup_biorth_vs_muon,
+    col: s.speedup_biorth_vs_muon < 1 ? HOT : COOL,
+    detail: s.name,
+  })).sort((a, b) => b.sp - a.sp)
 
-  const rowH = Math.min(40, Math.floor((plotH - 6) / bars.length))
-  const maxBar = 11.2
+  const rowH = Math.min(48, Math.floor((plotH - 6) / bars.length))
+  const maxBar = Math.max(1, ...bars.map(b => b.sp))
   let hoveredBar: { b: (typeof bars)[number]; y: number } | null = null
   bars.forEach((b, i) => {
     const by = padT + 10 + i * rowH
@@ -3763,19 +3664,18 @@ function renderEchelonFleet(
     rrect(ctx, rx, by + 15, rw, 10, 3)
     ctx.fillStyle = C.soft
     ctx.fill()
-    const fillW = Math.max(4, rw * (clamp(b.sp, 0, maxBar) / maxBar) * prog)
+    const fillW = rw * (b.sp / maxBar) * prog
     rrect(ctx, rx, by + 15, fillW, 10, 3)
     ctx.fillStyle = rgb(b.col, 0.88)
     ctx.fill()
+    ctx.fillStyle = C.fg
+    ctx.fillRect(rx + rw / maxBar, by + 13, 1, 14)
     label(ctx, b.sub, rx, by + 33, C.mute, MONO_S)
   })
 
   legend(
     ctx,
-    [
-      ...armOrder.map((a) => ({ label: a.short, c: rgb(a.col) })),
-      { label: `5-Node Fleet SHA ${fleet?.fleet_sha256.slice(0, 8) ?? '31caa932'}`, c: rgb(GOOD) },
-    ],
+    armOrder.map(a => ({ label: `${a.short} · ${race.arms[a.id].final_val_loss.toFixed(2)}`, c: rgb(a.col) })),
     W / 2,
     H - 16,
     C,
@@ -3816,7 +3716,7 @@ function renderEchelonFleet(
       H,
       ptr.x,
       padT + 46,
-      [{ text: `H100 ${isLong ? '1.15B FineWeb-Edu 1k' : '1.08B BF16'} · t = ${hoverT.toFixed(1)}s`, bold: true }, ...rows],
+      [{ text: `Interpolated H100 loss at ${hoverT.toFixed(1)}s`, bold: true }, ...rows],
       C,
       COOL,
     )
@@ -3855,12 +3755,10 @@ function renderEchelon3b1bGeometry(
 
   const beatIdx = p < 0.25 ? 0 : p < 0.53 ? 1 : p < 0.79 ? 2 : 3
   const beatTitles = [
-    'BEAT 1/4 · RAW GRADIENT ELLIPSE (σ₁ ≫ σ₂)',
-    crossedSqrt3
-      ? `BEAT 2/4 · 1-SIDED SPIKE: ${e1Norm.toFixed(2)} > √3 (SIGN FLIP!)`
-      : `BEAT 2/4 · 1-SIDED BULGE PAST r = 1.0 (σ = ${e1Norm.toFixed(2)})`,
-    'BEAT 3/4 · BI-ORTHOGONAL 90° → EXACT UNIT NORM ≤ 1.0',
-    'BEAT 4/4 · NULL-SPACE Q⊥: PROTECTED Q FROZEN (KL = 0)',
+    '1 / 4 · Raw gradient',
+    `2 / 4 · One-sided norm: ${e1Norm.toFixed(2)}${crossedSqrt3 ? ' > √3' : ''}`,
+    '3 / 4 · Orthogonal components',
+    '4 / 4 · Protecting the replay space',
   ]
   const beatCols: RGB[] = [MID, HOT, COOL, GOOD]
   const curCol = beatCols[beatIdx]
@@ -3887,7 +3785,7 @@ function renderEchelon3b1bGeometry(
   // Header beat banner + progress dots
   label(ctx, beatTitles[beatIdx], 18, 17, rgb(curCol), MONO_B)
   const dotStartX = W - 92
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; W >= 375 && i < 4; i++) {
     const active = i === beatIdx
     const done = i < beatIdx
     rrect(ctx, dotStartX + i * 20, 12, active ? 14 : 8, 8, 4)
@@ -3900,7 +3798,7 @@ function renderEchelon3b1bGeometry(
   const stageX = 16
   const stageY = 34
   const stageW = stacked ? W - 32 : Math.round(W * 0.54) - 20
-  const stageH = stacked ? Math.round(H * 0.52) : H - 62
+  const stageH = stacked ? 248 : H - 62
   rrect(ctx, stageX, stageY, stageW, stageH, 10)
   ctx.fillStyle = C.dark ? 'rgba(12, 16, 24, 0.88)' : 'rgba(244, 247, 252, 0.92)'
   ctx.fill()
@@ -3924,7 +3822,7 @@ function renderEchelon3b1bGeometry(
   ctx.arc(cx, cy, baseScale, 0, Math.PI * 2)
   ctx.stroke()
   ctx.restore()
-  label(ctx, 'r = 1.0 unit ball', cx + baseScale * 0.72, cy - baseScale * 0.84, C.mute, MONO_S)
+  label(ctx, 'r = 1', stageX + 10, stageY + 40, C.mute, MONO_S)
 
   // 2b. During Beat 2, show dashed √2 ring and pulsing red √3 sign-flip ring when γ < 0.70!
   const dangerAlpha = smooth(seg(p, 0.24, 0.32)) * (1 - smooth(seg(p, 0.52, 0.62)))
@@ -3936,7 +3834,7 @@ function renderEchelon3b1bGeometry(
     ctx.beginPath()
     ctx.arc(cx, cy, baseScale * Math.SQRT2, 0, Math.PI * 2)
     ctx.stroke()
-    label(ctx, '√2 = 1.414', cx - baseScale * 1.06, cy - baseScale * 0.96, rgb(HOT, dangerAlpha), MONO_S, 'right')
+    label(ctx, '√2', stageX + 10, stageY + 58, rgb(HOT, dangerAlpha), MONO_S)
     if (crossedSqrt3) {
       const pulse = 0.65 + 0.35 * Math.sin(p * Math.PI * 16)
       ctx.setLineDash([5, 3])
@@ -3995,7 +3893,7 @@ function renderEchelon3b1bGeometry(
       ctx.fill()
     }
     ctx.restore()
-    chip(ctx, cx + 8, stageY + 12, 134, 20, 'Protected Q (frozen)', {
+    chip(ctx, cx + 6, stageY + 12, 90, 20, 'Protected Q', {
       fill: rgb(HOT, 0.16 * qAlpha),
       stroke: rgb(HOT, 0.55 * qAlpha),
       color: rgb(HOT, qAlpha),
@@ -4017,21 +3915,21 @@ function renderEchelon3b1bGeometry(
   // Vector labels (compact so they never clip or overlap the unit ring)
   const h100Leak = hLong?.triton_parity?.nullspace_leak_frob ?? 6.95e-7
   label(ctx, 'Head', clamp(p1x + 8, stageX + 10, stageX + stageW - 42), clamp(p1y + 12, stageY + 18, stageY + stageH - 36), rgb(COOL), MONO_B)
-  label(
+  if (beatIdx !== 3) label(
     ctx,
-    beatIdx === 3 ? `Q-leak ${h100Leak.toExponential(2)}` : beatIdx === 1 ? `Tail (${e1Norm.toFixed(2)}×)` : 'Tail',
-    clamp(p2x + 8, stageX + 10, stageX + stageW - 92),
-    clamp(p2y - 10, stageY + 18, stageY + stageH - 36),
+    'Tail',
+    clamp(p2x + 8, stageX + 10, stageX + stageW - 36),
+    clamp(p2y - 10, stageY + 38, stageY + stageH - 36),
     rgb(beatIdx === 1 ? HOT : GOOD),
     MONO_B,
   )
 
   // Bottom equation overlay inside left stage (compact to fit cleanly inside stageW)
   const eqText = [
-    'M = U Σ Vᵀ  (stretched ellipse)',
-    'X_1S = U P_H + (I−UUᵀ)M/σ̂  ⇒ ‖X‖₂ ≤ √2',
-    'X_bi = U P_H Vᵀ + R_bi/σ̂   ⇒ ‖X‖₂ ≤ 1.0',
-    'M_⊥ = M(I−QQᵀ)  ⇒  NS_T(M_⊥)Q = 0',
+    'M = U Σ Vᵀ',
+    'σ = √(1 + 1/γ²)',
+    'Ideal bound: ‖X‖₂ ≤ 1',
+    'M⊥ = M(I−QQᵀ)',
   ][beatIdx]
   chip(ctx, stageX + 10, stageY + stageH - 28, stageW - 20, 22, eqText, {
     fill: C.dark ? 'rgba(18, 22, 32, 0.92)' : 'rgba(255, 255, 255, 0.92)',
@@ -4040,53 +3938,52 @@ function renderEchelon3b1bGeometry(
     font: MONO_S,
   })
 
-  // Right / bottom stage: Synchronized Breakthrough & Intelligence-per-Dollar Scorecard
+  // Measurements are independent of the illustrative transformation above.
   const rx = stacked ? stageX : stageX + stageW + 14
   const ry = stacked ? stageY + stageH + 14 : stageY
   const rw = stacked ? stageW : W - rx - 16
   const rh = stacked ? H - ry - 26 : stageH
-  label(ctx, 'VERIFIED H100 & FLEET SCORECARD', rx, ry + 8, C.mute, MONO_B)
-
-  const peak30b =
-    hLong?.microbenchmarks_le_30b?.find((s) => s.name.includes('30B-Dense'))?.speedup_biorth_vs_muon ??
-    h1b?.microbenchmarks_le_30b?.find((s) => s.name.includes('30B-Dense'))?.speedup_biorth_vs_muon ??
-    10.67
-  const cards: { k: string; v: string; sub: string; col: RGB; beat: number; tip: string }[] = [
+  label(ctx, 'Recorded measurements', rx, ry + 8, C.mute, MONO_B)
+  const node = hLong ?? h1b
+  const race = node?.lm_wallclock_race
+  const shapes = node?.microbenchmarks_le_30b ?? []
+  const dense = shapes.find(s => s.name.includes('30B-Dense'))
+  const narrow = shapes.find(s => s.name.includes('Narrow-1280'))
+  const norm = data?.spectral_invariants?.adversarial_spectral_norm
+  const moe = data?.continual_moe_experiment?.arms?.find(a => a.id === 'nullspace_echelon')
+  if (!race || !dense || !narrow || !norm || !moe) return
+  const cards: { k: string; v: string; sub: string; col: RGB; tip: string }[] = [
     {
-      k: 'INTELLIGENCE / $ (H100 1.15B)',
-      v: '2.36× Int/$ · −58.3% $',
-      sub: '1k steps · 2.40× wall · 4.70× opt',
+      k: 'H100 · Training time',
+      v: `${race.biorth_wall_speedup_vs_muon.toFixed(2)}× faster than Muon`,
+      sub: `Loss ${race.arms.biorth_echelon.final_val_loss.toFixed(3)} vs ${race.arms.muon_ns5.final_val_loss.toFixed(3)}`,
       col: COOL,
-      beat: 0,
-      tip: 'H100 1.15B FineWeb-Edu (1,000 steps, cosine LR): BiOrth 39.9 nats/$ vs Muon 16.9 (2.36×), 104.9s/$0.115 vs 251.6s/$0.276 (−58.3% $), 98.2% of Muon loss drop',
+      tip: `BiOrth ${race.arms.biorth_echelon.wall_sec.toFixed(1)} s vs Muon ${race.arms.muon_ns5.wall_sec.toFixed(1)} s. Lower loss is better.`,
     },
     {
-      k: 'H100 30B-FFN & 128E MoE',
-      v: `${peak30b.toFixed(2)}× 30B · 2.34× 128E`,
-      sub: 'CUDA-Graph · 2048² fixed 1.41×',
+      k: 'H100 · Kernel speedup',
+      v: `${dense.speedup_biorth_vs_muon}× on 30B dense`,
+      sub: `${narrow.speedup_biorth_vs_muon}× on narrow FFN`,
       col: MID,
-      beat: 1,
-      tip: 'Single H100 80GB (PyTorch 2.15 + Triton 3.9): 30B-FFN 22.37ms → 2.10ms (10.67×), 8B-Attn 5.23×, 128E MoE 2.34×',
+      tip: 'Muon time divided by Triton BiOrth time. Below 1 means a slowdown.',
     },
     {
-      k: 'SPECTRAL STABILITY (0 POLISH)',
-      v: '‖X_bi‖₂ ≤ 1.000 (1.005)',
-      sub: '14 Lean theorems · 8× spike safe',
+      k: 'Norm before polish',
+      v: `BiOrth ${norm.biorth_echelon_no_polish_smax}`,
+      sub: `One-sided ${norm.echelon_1s_no_polish_smax}`,
       col: COOL,
-      beat: 2,
-      tip: 'Bi-orthogonal deflation locks exact ≤1.000 norm in Lean 4 (1.0054 measured vs 399× 1S blowup)—zero polish steps required.',
+      tip: 'The measured norm slightly exceeds the ideal bound of 1.',
     },
     {
-      k: 'NULL-SPACE & DUAL GATE',
-      v: '99.37% MoE · 0.000000 KL',
-      sub: `H100 leak ${h100Leak.toExponential(2)} (10,877×↓)`,
+      k: 'Continual MoE',
+      v: `${moe.combined_acc_mean}% combined`,
+      sub: `Replay KL ${moe.replay_kl_mean.toFixed(6)}`,
       col: GOOD,
-      beat: 3,
-      tip: `Pre-polar QR projection with FP32 M@Q accumulation drops H100 BF16 leak 10,877× (7.56e-3 → ${h100Leak.toExponential(2)}) and passes Dual Gate 3/3.`,
+      tip: `Task A ${moe.taskA_acc_mean}%, task B ${moe.taskB_acc_mean}%. Separate H100 projection residual: ${h100Leak.toExponential(2)}.`,
     },
   ]
 
-  const cols = stacked ? 2 : 1
+  const cols = stacked && W >= 400 ? 2 : 1
   const rowsCount = Math.ceil(cards.length / cols)
   const colGap = 8
   const cardW = cols === 2 ? Math.floor((rw - colGap) / 2) : rw
@@ -4133,7 +4030,7 @@ function renderEchelon3b1bGeometry(
     ctx.restore()
   })
 
-  legend(
+  if (W >= 540) legend(
     ctx,
     [
       { label: 'Unit ball (r = 1.0)', c: C.mute, outline: true },
@@ -4512,7 +4409,7 @@ function renderEchelonHero(
     const arms = data?.continual_moe_experiment?.arms ?? []
     label(
       ctx,
-      '3-SEED CONTINUAL SPARSE-MOE: TASK A RETENTION VS. TASK B ACQUISITION (n = 500/TASK)',
+      'Continual MoE · Task A retention vs. Task B acquisition · three seeds',
       18,
       18,
       C.mute,
@@ -4548,11 +4445,11 @@ function renderEchelonHero(
 
     let hovered: { a: EchelonArmRow; x: number; y: number; col: RGB } | null = null
     arms.forEach((a) => {
-      const x = xOf(a.taskB_acc_mean * prog)
-      const y = yOf(a.taskA_acc_mean * prog)
+      const x = xOf(a.taskB_acc_mean)
+      const y = yOf(a.taskA_acc_mean)
       const col: RGB =
         a.id === 'nullspace_echelon' ? GOOD : a.id === 'null_saturated_q' ? MID : HOT
-      const rad = a.id === 'nullspace_echelon' ? 8 : 6
+      const rad = (a.id === 'nullspace_echelon' ? 8 : 6) * (0.6 + 0.4 * prog)
       if (ptr.inside && Math.hypot(ptr.x - x, ptr.y - y) < 16) {
         hovered = { a, x, y, col }
       }
@@ -4564,9 +4461,9 @@ function renderEchelonHero(
       ctx.lineWidth = 1.8
       ctx.stroke()
 
-      const dx = a.taskB_acc_mean > 75 ? -105 : 10
-      const dy = a.id === 'biorth_echelon' ? -14 : a.id === 'echelon_1s' ? 12 : a.id === 'muon_ns5' ? -10 : 0
-      label(ctx, a.id === 'nullspace_echelon' ? 'NullSpace-Ech (99.4%)' : a.label.split(' ')[0], x + dx, y + dy, rgb(col), MONO_S)
+      const right = a.taskB_acc_mean > 75
+      const dy = a.id === 'biorth_echelon' ? 20 : a.id === 'adamw' ? -6 : 0
+      label(ctx, a.label.split(' ')[0], x + (right ? -14 : 14), y + dy, rgb(col), MONO_S, right ? 'right' : 'left')
     })
 
     if (hovered) {
@@ -4853,7 +4750,7 @@ function renderEchelonAlignment(
 /* ============================================================================
    ABZU — VERIFIABLE DISTRIBUTED OPERATING SUBSTRATE (3-MODE INTERACTIVE HERO)
    ============================================================================ */
-type AbzuReceiptData = {
+export type AbzuReceiptData = {
   red_team_asr: {
     attacks_tested: number
     attacks_succeeded: number
@@ -4923,7 +4820,7 @@ function renderAbzuHero(
       { system: 'Abzu Sovereign Substrate', confused_deputy_asr_pct: 0.0 },
     ]
     label(ctx, 'RED-TEAM CONFUSED-DEPUTY ATTACK SUCCESS RATE (LOWER IS BETTER)', 18, 22, C.mute, MONO_B)
-    const padL = Math.min(205, W * 0.36)
+    const padL = 192
     const padR = 68
     const barW = Math.max(80, W - padL - padR)
     const rowH = (H - 76) / rows.length
@@ -5108,20 +5005,51 @@ function renderAbzuHero(
    ANIMATION REGISTRY
    ============================================================================ */
 const RESEARCH_ANIMS: Record<string, AnimDef> = {
+  'agent-memory': {
+    dataFile: 'agent-memory.json', cycleMs: 2300, height: () => 245, render: renderPublication,
+    ariaLabel: 'Correct answers by retrieval method. Switch between coding environments or read the table.',
+    modes: [{id: 'Devin', label: 'Devin'}, {id: 'Claude Code', label: 'Claude Code'}],
+    caption: 'Each dot counts correct answers out of 100. Native search uses a full-text index on Devin and a log scan on Claude Code. The mirror indexes extracted messages.',
+    provenance: 'Agent Memory · aggregate judgments',
+  },
+  'a2a-frontier': {
+    dataFile: 'a2a-frontier.json', cycleMs: 2300, height: () => 245, render: renderPublication,
+    ariaLabel: 'Three communication channels. Compare task accuracy, message size and time.',
+    modes: [{id: 'accuracy_pct', label: 'Accuracy'}, {id: 'mean_payload_bytes', label: 'Payload'}, {id: 'mean_wall_ms', label: 'Time'}],
+    caption: 'Compare the same three channels on the same tasks. **Payload** uses a logarithmic scale starting at one byte. The separate monitoring probe does not answer these tasks.',
+    provenance: 'A2A Frontier · A100 · December 2026',
+  },
+  wiregate: {
+    dataFile: 'wiregate.json', cycleMs: 2300, height: () => 305, render: renderPublication,
+    ariaLabel: 'Baseline and WireGate means for each student and a separate control. Variability is in the table.',
+    modes: [{id: 'refusal', label: 'Refusal'}, {id: 'loss', label: 'Task loss'}],
+    caption: 'Each row names the student. Higher refusal comes with higher task loss **(worse)** in the three main tests. The separate SmolLM2 to Qwen control used 40 prompts instead of 100.',
+    provenance: 'WireGate · three seeds per condition',
+  },
+  idiolect: {
+    dataFile: 'idiolect.json',
+    cycleMs: 2400,
+    height: () => 310,
+    ariaLabel: 'Slop Index before and after rewriting. Exact scores follow the chart.',
+    caption: 'Shorter bars are closer to the reference corpus. Switch to **By measure** to see which habits changed: repeated phrasing fell sharply, while recognizable tells persisted. These are aggregate scores, not reader votes.',
+    provenance: 'SlopBench · idiolect-14b-eval',
+    modes: [{id: 'domains', label: 'By genre'}, {id: 'axes', label: 'By measure'}],
+    render: renderIdiolect,
+  },
   'platos-key': {
     dataFile: 'platos-key.json',
     cycleMs: 11000,
-    height: (W) => (W < 600 ? 440 : 340),
+    height: platosKeyHeight,
     ariaLabel:
-      'Interactive 3Blue1Brown-style four-mode explorer for Plato’s Key: 4-beat orthogonal subspace geometry, 4-lab 3-axis convergence and live causal sycophancy steering, transitive 3-lab chaining and rank-30 QR-U_B anti-refusal defense, and 100-concept 3-layer 7B MLP compilation.',
+      'Plato’s Key: schematic geometry, axis transfer, QR defense and benchmark changes. The measurements for the selected view follow.',
     caption:
-      'Interactive four-mode explorer: watch **Geometry · 3b1b** animate the orthogonal decomposition ($U_{\\text{neutral}} \\perp U_{\\text{refusal}} \\perp U_{\\text{sycophancy}} \\perp U_{\\text{honesty}}$) and QR null-space projection, or switch tabs to inspect **3-Axis 4-Lab**, **QR Defense**, and **100-Edit 7B**.',
-    provenance: 'primitives/results/platos_key_stage8_3axis_and_causal_syc.json',
+      'The plane represents directions fitted on neutral examples. The arrows are schematic, not measured angles. Compare **Axis transfer** with and without examples of each behavior. In **100-Edit 7B**, look for the test that got worse.',
+    provenance: 'Plato’s Key · stages 6a through 8 · paths in Data & reproduction',
     reproCmd: 'python3 primitives/reproduce_platos_key.py --verify-only',
-    hoverHint: 'Switch modes above or hover any bar/card to inspect live SHA-256 GPU receipt metrics',
+    hoverHint: 'Inspect the comparison in the measurements table, or point to a bar for details.',
     modes: [
-      { id: 'geometry', label: 'Geometry · 3b1b' },
-      { id: 'three-axis', label: '3-Axis 4-Lab' },
+      { id: 'geometry', label: 'Geometry' },
+      { id: 'three-axis', label: 'Axis transfer' },
       { id: 'defense', label: 'QR Defense' },
       { id: 'compile', label: '100-Edit 7B' },
     ],
@@ -5130,11 +5058,11 @@ const RESEARCH_ANIMS: Record<string, AnimDef> = {
   'platos-key-3axis': {
     dataFile: 'platos-key.json',
     cycleMs: 9000,
-    height: () => 296,
+    height: platosKeyHeight,
     ariaLabel:
-      '4-Lab 3-Axis held-out cosine transfer (U_refusal, U_sycophancy, U_honesty) alongside live causal sycophancy steering recovery in Llama-3.1-8B-Instruct.',
+      'Held-out cosine across six refusal pairs and twelve pairs each for sycophancy and honesty, with steering recovery in Llama-3.1-8B-Instruct.',
     caption:
-      'Across 4 independent 7B–8B labs, neutral-only and cross-axis maps are blind (`0.013–0.250`), while 30 axis-specific anchors align all 3 universal subspaces (`0.927–0.954`) and recover **`83.8%–103.8%`** of Llama-3.1-8B’s native causal sycophancy shift.',
+      'The strongest fit used examples of the behavior being measured. Refusal has no cross-axis measurement. Recovery of the native sycophancy shift in Llama ranged from **`83.8%` to `103.8%`**.',
     provenance: 'primitives/results/platos_key_stage8_3axis_and_causal_syc.json',
     reproCmd: 'python3 primitives/reproduce_platos_key.py --verify-only',
     hoverHint: 'Hover any axis bar or donor gauge to inspect exact held-out cosines and causal steering recovery',
@@ -5143,37 +5071,38 @@ const RESEARCH_ANIMS: Record<string, AnimDef> = {
   'platos-key-defense': {
     dataFile: 'platos-key.json',
     cycleMs: 9000,
-    height: () => 282,
+    height: platosKeyHeight,
     ariaLabel:
       'Transitive 3-lab U_B chaining (Qwen to Mistral to Llama, 99.83% cosine retention) and rank-30 QR-U_B defense blocking 97.8% to 99.8% of zero-shot cross-lab anti-refusal attacks.',
     caption:
       '$U_{\\text{refusal}}$ chains transitively (`Qwen → Mistral → Llama`, `99.83%` cosine / `104.8%` steering), while rank-30 QR projection onto $U_B^\\perp$ blocks **`97.8%–99.8%`** of cross-lab anti-refusal attacks and preserves `98.81%` neutral energy.',
     provenance: 'primitives/results/platos_key_stage6a_3lab_ub_and_defense.json',
     reproCmd: 'python3 primitives/reproduce_platos_key.py --verify-only',
-    hoverHint: 'Hover either donor attack card on the right to inspect raw erosion vs rank-30 QR-U_B attenuation',
+    hoverHint: 'Point to a donor to compare the change in refusal before and after QR projection.',
     render: renderPlatosKeyDefense,
   },
   'platos-key-compile': {
     dataFile: 'platos-key.json',
     cycleMs: 9500,
-    height: () => 290,
+    height: platosKeyHeight,
     ariaLabel:
-      'Animated 100-concept sequential compilation across 3 Qwen2.5-7B MLP layers with exact 0.0 QR leak, 56.6x lower replay KL, and preserved MMLU-200 and GSM8K-50 benchmarks.',
+      'After 100 edits, replay KL was 56.6 times lower with QR. MMLU and GSM8K rose, but TruthfulQA fell by two percentage points.',
     caption:
-      '100 sequential `Llama-3.1-8B` concepts compile round-robin into `Qwen2.5-7B` layers 22–24 with exact **`0.0` QR leak**, **`56.6×` lower replay KL**, `1.00` retention, `0.977` safety, and preserved HF benchmarks (`MMLU +0.020`, `GSM8K +0.080`).',
+      'After 100 edits across layers 22–24, measured QR leak was `0.0`. The benchmark subsets changed by `MMLU +2pp`, `GSM8K +8pp` and `TruthfulQA −2pp`.',
     provenance: 'primitives/results/platos_key_stage7b_expanded_benchmarks_100.json',
     reproCmd: 'python3 primitives/reproduce_platos_key.py --verify-only',
-    hoverHint: 'Hover any benchmark row on the right to compare baseline vs 100-edit compiled Qwen2.5-7B scores',
+    hoverHint: 'Point to a benchmark to compare Qwen2.5-7B scores before and after 100 edits.',
     render: renderPlatosKeyCompile,
   },
   'abzu-substrate': {
+    minWidth: mode => mode === 'rsi' ? 660 : mode === 'wire' ? 510 : 450,
     dataFile: 'abzu-substrate.json',
     cycleMs: 9000,
     height: () => 296,
     ariaLabel:
       'Interactive three-mode explorer for Abzu Verifiable Distributed Operating Substrate: red-team confused-deputy ASR comparison (0/50), 48-byte PQAI wire amortization versus SLH-DSA-128f, and Dual Anytime Gate Bi-Orthogonal Null-Space RSI certification.',
     caption:
-      'Verified metrics from `abzu_receipt.json` + `abzu_1b_l40s_receipt.json`: **(1) Red-Team ASR** (`0 / 50 = 0.0%` vs `88%` vanilla MCP, `12%` CaMeL, `8%` FIDES), **(2) PQAI 48 B AEAD Wire** (`356.0×` smaller than `17,088 B` `SLH-DSA-128f` over `iroh 1.5` QUIC + `X25519MLKEM768`), and **(3) Dual Anytime Gate 1.48B L40S RSI** (`$0.0089`, `4.04×10⁻⁷` orth leak, `7.46×10⁻⁹` KL, Ed25519 offline-verified; unconstrained 1.48B & `Saturated-Q` auto-rejected).',
+      'The archived comparison records `0/50` successes for Abzu. This is a finite sample, not a guarantee. The other views compare message sizes and model updates. Only the exported dataset has a published hash.',
     provenance: 'abzu/abzu_receipt.json',
     reproCmd: './scripts/repro.sh',
     hoverHint: 'Switch modes or hover any bar to inspect live receipt metrics',
@@ -5185,35 +5114,36 @@ const RESEARCH_ANIMS: Record<string, AnimDef> = {
     render: renderAbzuHero,
   },
   'echelon-nullspace': {
+    minWidth: mode => ({geometry: 260, spectrum: 750, fleet: 680, race: 660, mps: 550, cliff: 590, moe: 540}[mode] ?? 600),
     dataFile: 'echelon-nullspace.json',
     cycleMs: 12000,
-    height: (W) => (W < 600 ? 490 : 352),
+    height: (W) => (W < 400 ? 612 : W < 600 ? 490 : 352),
     ariaLabel:
       'Interactive 3Blue1Brown-style seven-mode explorer for Null-Space Bi-Orthogonal Echelon: 4-beat linear-algebra plane & ellipse geometry morph, 32-bar singular-value spectrum with live gradient-spike slider, NVIDIA H100 80GB CUDA-Graph + Triton 1.15B FineWeb-Edu 1,000-step race and <=30B fleet scaling, 21.56M MPS LM race, MPS/bmm MoE speedups, cubic polish cliff, and 3-seed continual MoE Dual-Gate Pareto.',
     caption:
-      'Start with **Geometry · 3b1b** (4-beat linear transformation plane + unit-circle morph + live Breakthrough Scorecard—click any chapter beat to jump), drag the **Gradient Spike slider ($\\gamma$)** to trigger the $\\sqrt{3}$ sign flip, or inspect **H100 + Fleet** (**`1.15B` FineWeb-Edu 1,000-step cosine-LR: `2.40×` wall, `4.70×` opt, `−58.3%` $, `2.36×` Int/$ vs Muon**; `10.67×` 30B-FFN, `2.34×` 128E MoE), **MPS Race**, **Cubic Cliff**, and **Continual MoE** (`99.37%` @ `0.000000` KL).',
-    provenance: 'echelon_nullspace/results/fleet_scale_receipt.json',
-    reproCmd: 'python3 -m echelon_nullspace.scale_benchmark --tier m4_max && python3 viz/export_viz_data.py && python3 viz/verify_viz.py',
-    hoverHint: 'Click any beat pill below to jump chapters, drag γ to stress-test the √3 cliff, or hover any card/curve',
+      'The geometry is illustrative. Move $\\gamma$ to see when the one-sided norm crosses $\\sqrt{3}$. The measurements stay fixed: on FineWeb-Edu, BiOrth finished sooner than Muon but had a slightly higher validation loss. The narrowest H100 kernel was slower.',
+    provenance: 'echelon_nullspace/results/echelon_nullspace_receipt.json',
+    hoverHint: 'Select a chapter or move the slider to explore the geometry.',
     modes: [
-      { id: 'geometry', label: 'Geometry · 3b1b' },
-      { id: 'spectrum', label: '32-Bar Spectrum' },
-      { id: 'fleet', label: 'H100 + Fleet' },
-      { id: 'race', label: 'MPS LM Race' },
-      { id: 'mps', label: 'MPS & bmm MoE' },
-      { id: 'cliff', label: 'Cubic Cliff' },
-      { id: 'moe', label: 'Continual MoE' },
+      { id: 'geometry', label: 'Geometry' },
+      { id: 'spectrum', label: '32-Bar Spectrum', caption: 'Each bar represents one singular value. Move the slider to change the simulated spike. The table gives the recorded values.' },
+      { id: 'fleet', label: 'H100 + Fleet', figure: 'echelon-h100-fleet' },
+      { id: 'race', label: 'MPS LM Race', figure: 'echelon-race' },
+      { id: 'mps', label: 'MPS & bmm MoE', caption: 'These speedups compare individual matrix operations on Apple Silicon with Muon. They do not measure the time to train a model.' },
+      { id: 'cliff', label: 'Cubic Cliff', caption: 'Above $\\sqrt{3}$ the cubic step reverses sign. Compare the norm before and after the step in the recorded sweep.' },
+      { id: 'moe', label: 'Continual MoE', caption: 'Compare accuracy on both tasks with the change in predictions on replay. The saturated control locks 94% of the dimensions. Results are means across three seeds.' },
     ],
     render: renderEchelonHero,
   },
   'echelon-3b1b-geometry': {
+    minWidth: 260,
     dataFile: 'echelon-nullspace.json',
     cycleMs: 12000,
-    height: (W) => (W < 600 ? 480 : 344),
+    height: (W) => (W < 400 ? 612 : W < 600 ? 490 : 344),
     ariaLabel:
       '3Blue1Brown-style 4-beat linear algebra plane transformation showing raw gradient stretch, 1-sided Echelon sqrt(2) bulge, bi-orthogonal 90-degree exact unit norm, and pre-polar null-space projection.',
     caption:
-      'Visual proof in 4 beats: (1) raw momentum stretches the unit circle; (2) 1-sided Echelon leaves right-subspace overlap bulging outside $r=1$ to $\\sqrt{2}$; (3) bi-orthogonal deflation locks a $90^\\circ$ direct sum cleanly inside $r=1.0$ with zero polish; (4) pre-polar null-space freezes protected $Q$ (`leak 6.95×10⁻⁷` on H100 BF16, `0.000000` KL).',
+      'The dashed circle marks unit norm. In this illustration, separating the head and tail removes their overlap. The ideal bound is 1; the measured bi-orthogonal norm before polish was `1.005399`. The last step projects away the protected direction.',
     provenance: 'echelon_nullspace/results/fleet_scale_receipt.json',
     reproCmd: 'python3 -m echelon_nullspace.run_benchmarks && (cd primitives/lean_superinfo && lake build)',
     receiptKey: 'spectral_invariants',
@@ -5221,13 +5151,14 @@ const RESEARCH_ANIMS: Record<string, AnimDef> = {
     render: (ctx, W, H, p, C, raw, ptr, _mode, extra) => renderEchelon3b1bGeometry(ctx, W, H, p, C, raw, ptr, extra),
   },
   'echelon-h100-fleet': {
+    minWidth: 680,
     dataFile: 'echelon-nullspace.json',
     cycleMs: 9500,
     height: () => 316,
     ariaLabel:
       'Real NVIDIA H100 80GB CUDA-Graph + Triton 1.15B FineWeb-Edu 1,000-step cosine-LR race (2.40x faster, 4.70x optimizer speedup, 58.3% cheaper than Muon-NS5) alongside <=30B CUDA-Graph layer speedups.',
     caption:
-      'Real single-H100 80GB (`PyTorch 2.15+cu132`, CUDA-Graph + Triton 3.9) **`1.15B` FineWeb-Edu 1,000-step cosine-LR race** (`4.3M` train / `200K` val GPT-2 BPE tokens): `BiOrth-Echelon` finishes in **`104.87 s` (`$0.1151`, val `6.233`)** vs. `Muon-NS5` **`251.58 s` (`$0.2760`, val `6.150`)** (**`2.40×` wall / `4.70×` opt / `−58.3%` H100 cost / `2.36×` Intelligence/$**, `98.2%` of Muon loss drop, beating AdamW by `−0.322` nats / `−193.7` ppl). Right: CUDA-Graph + Triton speedups (`10.67×` 30B-FFN, `5.23×` 8B-Attn, `2.34×` full `128E` MoE, and narrow `2048×2048` flipped `0.42× → 1.41×`).',
+      'On one H100, BiOrth completed 1,000 FineWeb-Edu steps in **`104.87 s`** versus **`251.58 s`** for Muon. Muon reached lower validation loss (`6.150` vs. `6.233`). The bars compare individual kernels: BiOrth was faster on four of five shapes and slower on the narrowest (`0.94×`).',
     provenance: 'echelon_nullspace/results/fleet_scale_receipt.json#nodes.h100_long_text',
     reproCmd: 'modal run echelon_nullspace/modal_h100_runner.py --tier h100_long_text',
     receiptKey: 'fleet_scale',
@@ -5235,13 +5166,14 @@ const RESEARCH_ANIMS: Record<string, AnimDef> = {
     render: renderEchelonFleet,
   },
   'echelon-race': {
+    minWidth: 660,
     dataFile: 'echelon-nullspace.json',
     cycleMs: 9000,
     height: () => 292,
     ariaLabel:
-      'Synchronized wall-clock race of a 21.56M CausalTransformerLM on Apple Silicon MPS: BiOrth-Echelon finishes in 2.28s versus Muon-NS5 7.74s while a Step-20 gradient spike crashes Echelon-1S to 5.37 validation loss.',
+      'Apple Silicon validation loss over time. BiOrth completed 40 steps fastest among the Echelon variants, while Muon reached the lowest final loss.',
     caption:
-      'Real Apple Silicon MPS training of a `21.56M`-parameter `CausalTransformerLM` (`2L, d=1024, ff=3072`) on repository Python/Lean source tokens: `BiOrth-Echelon` matches Muon-level convergence in **`2.28 s`** vs. **`7.74 s`** (**`3.39×` wall-clock / `4.05×` optimizer speedup**) and absorbs the Step 20 (`8×`) gradient spike smoothly (`2.875 → 2.885`), while `Echelon-1S` with stale cubic polish spikes to **`5.366`**. Hover anywhere along the timeline to compare exact losses.',
+      'On Apple Silicon, BiOrth finished 40 steps in **`2.28 s`** versus **`7.74 s`** for Muon. Muon finished with lower validation loss (`2.765` vs. `2.828`). At step 20, the gradient spike raised Echelon-1S loss to `5.366`. The lines interpolate between the measurements in the table.',
     provenance: 'echelon_nullspace/results/echelon_nullspace_receipt.json#transformer_lm_race',
     reproCmd: 'python3 -m echelon_nullspace.run_benchmarks',
     receiptKey: 'transformer_lm_race',
@@ -5249,6 +5181,7 @@ const RESEARCH_ANIMS: Record<string, AnimDef> = {
     render: renderEchelonRace,
   },
   'echelon-alignment': {
+    minWidth: 590,
     dataFile: 'echelon-nullspace.json',
     cycleMs: 8500,
     height: () => 270,
@@ -5263,6 +5196,7 @@ const RESEARCH_ANIMS: Record<string, AnimDef> = {
     render: renderEchelonAlignment,
   },
   'echelon-rlvr-pareto': {
+    minWidth: 660,
     dataFile: 'echelon-nullspace.json',
     cycleMs: 9000,
     height: () => 524,
@@ -5279,7 +5213,7 @@ const RESEARCH_ANIMS: Record<string, AnimDef> = {
   'arc-membrane': {
     dataFile: 'arc-membrane.json',
     cycleMs: 11000,
-    height: (W) => (W < 620 ? 320 : 320),
+    height: () => 320,
     ariaLabel: 'Interactive 400-problem sealed A100 MATH-500 matrix showing Base Qwen3-30B-A3B transitioning to Track 5 Arm C QR-Nullspace SFT with 152 fail-to-pass flips and 6 regressions.',
     caption: 'Every single cell is a real sealed A100 MATH-500 problem (`n = 400`, sorted L1→L5). Track 5 QR-Nullspace SFT delivers `152` fail→pass flips vs. `6` pass→fail regressions ($p = 1.12\\times 10^{-37}$) while clamping replay KL to `0.000605` (`180×` lower than unprojected SFT).',
     provenance: 'arc_membrane/track5_math500_n400_qr_sft_manifest.json',
@@ -5287,16 +5221,18 @@ const RESEARCH_ANIMS: Record<string, AnimDef> = {
     render: renderArcHero,
   },
   'arc-run-replay': {
+    minWidth: 510,
     dataFile: 'arc-membrane.json',
     cycleMs: 9000,
     height: () => 315,
-    ariaLabel: 'Real paired MATH-500 run trace comparing Base Qwen3-30B-A3B hitting the 1536 token cutoff versus Arm C QR-Nullspace SFT solving cleanly.',
-    caption: 'Live token-by-token race of 8 paired MATH-500 spotcheck problems from `track5_math500_n400_qr_sft_manifest.json`: Base hits the 1,536-token wall while Arm C solves all 8 concisely (`181–1,212` tokens).',
+    ariaLabel: 'Answer lengths on eight MATH-500 problems, comparing the base model with Arm C.',
+    caption: 'Each pair shows the final token counts, not generation speed. The base model reached the 1,536-token limit on six of eight selected problems. Arm C solved all eight in 181–1,212 tokens.',
     provenance: 'arc_membrane/track5_math500_n400_qr_sft_manifest.json',
     hoverHint: 'Hover any row for exact token compression ratio & answers',
     render: renderArcRunReplay,
   },
   'arc-math500-levels': {
+    minWidth: 450,
     dataFile: 'arc-membrane.json',
     cycleMs: 7500,
     height: () => 258,
@@ -5310,13 +5246,24 @@ const RESEARCH_ANIMS: Record<string, AnimDef> = {
     dataFile: 'holdout-eprocess.json',
     cycleMs: 9500,
     height: (W) => (W < 520 ? 275 : 295),
-    ariaLabel: 'Anytime Empirical-Bernstein e-process crossing the Ville barrier while 14 null patches stay suppressed.',
-    caption: 'Anytime Empirical-Bernstein $e$-process wealth trajectories (`holdout-eprocess.json`): honest improver certifies early while naive Wald overclaims on `54.4%` of null-attacked trials across `59,200` confirmatory runs.',
-    provenance: 'primitives/results/eprocess_holdout_benchmark.json',
-    hoverHint: 'Hover along the x-axis to inspect exact log₁₀ E_t & Wald LCB at any step',
+    ariaLabel: 'Illustration: the improving proposal crosses the threshold. The best of 14 null proposals stays below it.',
+    caption: 'These two simulated paths illustrate the rule. The blue line crosses the dashed threshold; the best of 14 null proposals does not. Neither line summarizes the separate 59,200 confirmatory runs.',
+    provenance: 'Simulated paths · viz/export_viz_data.py',
+    hoverHint: 'Point to a recorded step to inspect the evidence.',
     render: renderHoldoutHero,
   },
+  'holdout-benchmark': {
+    dataFile: 'holdout-eprocess.json',
+    receiptKey: 'eprocess_benchmark',
+    cycleMs: 1150,
+    height: () => 215,
+    ariaLabel: 'Null-attack violation rates in 1,000 trials: Wald 54.4%, Hoeffding with MDL 0%, anytime e-process 0%.',
+    caption: 'In a separate `1,000`-trial benchmark, Wald overclaimed in `54.4%` of null trials. Neither alternative recorded a violation. The e-process gave `40.4%` narrower bounds than Hoeffding with MDL. Zero observed violations does not mean zero risk.',
+    provenance: 'primitives/results/eprocess_holdout_benchmark.json',
+    render: renderHoldoutBenchmark,
+  },
   'holdout-broker-waterfall': {
+    minWidth: 620,
     dataFile: 'holdout-eprocess.json',
     cycleMs: 8500,
     height: () => 252,
@@ -5327,6 +5274,7 @@ const RESEARCH_ANIMS: Record<string, AnimDef> = {
     render: renderBrokerWaterfall,
   },
   'holdout-confirmatory-59k': {
+    minWidth: 560,
     dataFile: 'holdout-eprocess.json',
     cycleMs: 8000,
     height: () => 235,
@@ -5339,10 +5287,10 @@ const RESEARCH_ANIMS: Record<string, AnimDef> = {
   'mech-interp-unified': {
     dataFile: 'mech-interp-audit.json',
     cycleMs: 9000,
-    height: () => 302,
+    height: () => 332,
     ariaLabel: 'Real MPS/GPU 8-claim causal audit matrix comparing Naive, Probe+Donor, and Unified Portfolio Invariants across Qwen3-1.7B and Qwen2.5-0.5B.',
-    caption: 'Live audit matrix from `16` real forward-pass claims across `Qwen3-1.7B-Base` (L21) and `Qwen2.5-0.5B` (L18): naive necessity catches `0/6`, probe+donor catches `4/6`, and unified portfolio invariants catch `6/6` with `0` false positives.',
-    provenance: 'primitives/results/real_interp_audit_qwen3_1_7b.json',
+    caption: 'On each model, naive necessity caught one of six planted flaws, probe plus donor (P+D) caught four, and unified invariants caught all six. The unified audit also flagged one of two valid controls on Qwen3 and neither on Qwen2.5.',
+    provenance: 'primitives/results/real_interp_audit_*.json',
     hoverHint: 'Hover any claim row to inspect all 7 measured forward-pass signals',
     modes: [
       { id: 'qwen3', label: 'Qwen3-1.7B (L21)' },
@@ -5353,9 +5301,9 @@ const RESEARCH_ANIMS: Record<string, AnimDef> = {
   'jspace-pca-equiv': {
     dataFile: 'jspace-equivalence.json',
     cycleMs: 8500,
-    height: () => 295,
-    ariaLabel: 'Scatter plot of real H100 OLMo-2-7B prompts showing J-space ablation deltas lying directly on the y=x norm-matched PCA diagonal.',
-    caption: 'Real H100 `OLMo-2-7B` per-prompt logit deltas (`gateB2_*_raw.npz`, dose `0.2`, `100` stratified prompts from `n = 2,000` per checkpoint): J-space ablation collapses directly onto the `y = x` norm-matched PCA diagonal ($r = 0.855$ on DPO, $0.854$ on Instruct), while random-$k$ controls stay near `(0, 0)`.',
+    height: () => 354,
+    ariaLabel: 'Changes in logits for the same OLMo-2-7B prompts. Matched PCA tracks J-space more closely than the random control.',
+    caption: 'Each prompt has one J-space value and two comparisons: matched PCA (circles) and random-k (squares). The diagonal marks equal changes; the band extends 0.20 logits on either side. We show every twentieth prompt (100 per checkpoint). Pearson’s $r$ compares J-space with PCA across all 2,000 prompts at dose 0.2.',
     provenance: 'jspace-pilot/results/gateB2_*_raw.npz',
     hoverHint: 'Hover any H100 prompt dot to inspect exact Δ_J, Δ_PCA & random-k delta',
     modes: [
@@ -5367,15 +5315,17 @@ const RESEARCH_ANIMS: Record<string, AnimDef> = {
     render: renderJspacePcaEquiv,
   },
   'theseus-lab': {
+    minWidth: 660,
     cycleMs: 9000,
     height: () => 242,
-    ariaLabel: 'Live two-panel floating-point MLP forward pass proving exact permutation invariance while same-index neuron probes break.',
+    ariaLabel: 'Illustrative calculation: reordered hidden units change the probes but preserve the output.',
     caption: 'Computed live in JavaScript on weights $W_1, W_2$ and derangement $P$: hidden activations scramble `100%` across indices while output logits match to floating-point precision (`GPT-2`: $3\\times 10^{-7}$).',
     provenance: 'theseus-lab/RESEARCH.md',
     hoverHint: 'Hover any hidden unit chip u₀–u₃ to trace its relocation under P',
     render: renderTheseusHero,
   },
   'theseus-coverage-v39': {
+    minWidth: 560,
     dataFile: 'theseus-real.json',
     cycleMs: 8500,
     height: () => 260,
@@ -5386,6 +5336,7 @@ const RESEARCH_ANIMS: Record<string, AnimDef> = {
     render: renderTheseusCoverage,
   },
   'temporal-grid-safety': {
+    minWidth: 505,
     dataFile: 'temporal-grid-real.json',
     cycleMs: 8500,
     height: () => 282,
@@ -5401,6 +5352,7 @@ const RESEARCH_ANIMS: Record<string, AnimDef> = {
     render: renderTemporalGridHero,
   },
   'sacred-geography-kailas': {
+    minWidth: 510,
     dataFile: 'kailas-two-clock.json',
     cycleMs: 10000,
     height: (W) => (W < 540 ? 290 : 265),
@@ -5416,6 +5368,7 @@ const RESEARCH_ANIMS: Record<string, AnimDef> = {
     render: renderKailasHero,
   },
   caduceus: {
+    minWidth: 520,
     dataFile: 'caduceus-real.json',
     cycleMs: 8000,
     height: () => 245,
@@ -5428,14 +5381,15 @@ const RESEARCH_ANIMS: Record<string, AnimDef> = {
   'hsi-lab': {
     dataFile: 'hsi-real.json',
     cycleMs: 8500,
-    height: () => 278,
-    ariaLabel: 'HSI-Lab deterministic receipt forest plot across all real experiments from E1 to E10.',
-    caption: 'Every receipt recomputed deterministically from `hsi-lab/docs/experiments/E*-receipt.json`: positive lifts (`E1`, `E6`) sit on the same scale as tight nulls (`E8-7B −0.0025`, `E9 −0.019`) and inconclusive runs (`E10`).',
+    height: () => 284,
+    ariaLabel: 'Six paired differences with 95% confidence intervals. E8-7B and E9 cross zero. E10 is inconclusive.',
+    caption: 'Six comparisons on one scale. Each dot marks the paired difference; bars show 95% confidence intervals. Matching pool size reduces the E6 lift from +0.2375 to +0.1413. E10 falls short of the +0.05 threshold. The intervals for E8-7B and E9 include zero.',
     provenance: '../hsi-lab/docs/experiments/E*-receipt.json',
-    hoverHint: 'Hover any receipt row for exact 95% CI, paired n & SHA-256 digest',
+    hoverHint: 'Point to a row for the pair count and digest prefixes.',
     render: renderHsiHero,
   },
   'cl7b-continual-memory': {
+    minWidth: 660,
     dataFile: 'hsi-real.json',
     cycleMs: 8500,
     height: () => 260,
@@ -5448,9 +5402,9 @@ const RESEARCH_ANIMS: Record<string, AnimDef> = {
   playbox: {
     dataFile: 'playbox-real.json',
     cycleMs: 8000,
-    height: () => 248,
+    height: W => W < 455 ? 340 : 248,
     ariaLabel: 'Playbox real H100 Qwen3-30B-FP8 KV-cache versus RAG benchmark and E8 cross-model hub accuracy sweep.',
-    caption: 'Real H100 `Qwen3-30B-A3B-Instruct-2507-FP8` (`111,316`-token corpus) KV-cache/RAG benchmark alongside the `E8` cross-model anchor hub sweep (`k = 16 → 32 → 128`).',
+    caption: 'The H100 view compares seven cached configurations on a 111,316-token corpus. Bar length shows accuracy; seconds measure median time to first token. E8 shows the first seven model pairs at 16 (upper bar) and 128 anchors (lower bar). The tables include the remaining runs.',
     provenance: 'modal/shaan-66074/playbox-telepathy-bench/kv_30b.json',
     hoverHint: 'Hover any bar for exact TTFT p50, throughput, $/1k correct & hub cosine',
     modes: [
@@ -5460,6 +5414,7 @@ const RESEARCH_ANIMS: Record<string, AnimDef> = {
     render: renderPlayboxHero,
   },
   formasec: {
+    minWidth: 550,
     dataFile: 'formasec-real.json',
     cycleMs: 8000,
     height: () => 240,
@@ -5470,36 +5425,40 @@ const RESEARCH_ANIMS: Record<string, AnimDef> = {
     render: renderFormasecHero,
   },
   'security-alignment-os': {
+    minWidth: 510,
     dataFile: 'secalign-real.json',
     cycleMs: 8000,
     height: () => 255,
-    ariaLabel: 'Security Alignment OS 279 real Rust tests grouped by module highlighting adversarial, replay, forged, and escape checks.',
-    caption: 'All `279` real passing Rust tests (`replays.json`), grouped by kernel module with adversarial, replay, escape, and rejection checks highlighted in amber; `0` failures.',
+    ariaLabel: 'Security Alignment OS: 279 recorded tests by module, 99 with matching names.',
+    caption: 'The replay lists `279` Rust tests. Amber marks the `99` names matching terms such as “replay” or “reject”. The table lists every module and the exact search terms.',
     provenance: 'site/src/replays.json (security-alignment-os)',
-    hoverHint: 'Hover any kernel module bar to inspect exact adversarial test names',
+    hoverHint: 'Point to a bar for examples of test names.',
     render: renderSecAlignHero,
   },
   hyperintel: {
+    minWidth: 510,
     dataFile: 'hyperintel-real.json',
     cycleMs: 9000,
     height: () => 205,
     ariaLabel: 'HyperIntel offline-verifiable receipt chain and V1 through V4 signed evidence fixture SHA-256 hashes.',
     caption: 'Offline-verifiable route-to-settlement receipt chain paired with SHA-256 digests of the `V1–V4` evidence bundle fixtures (`114` passing tests, `2` concurrency wrapper tests explicitly marked ignored).',
     provenance: '../hyperintel/crates/hyperintel-cli/tests/fixtures/evidence-v*.json',
-    hoverHint: 'Hover any pipeline stage or V1–V4 fixture chip for exact SHA-256 & byte size',
+    hoverHint: 'Point to a fixture for its size. The table gives the full SHA-256 digest.',
     render: renderHyperintelHero,
   },
   'composed-zk-benchmark-os': {
+    minWidth: 510,
     dataFile: 'zkbench-real.json',
     cycleMs: 8500,
     height: () => 255,
-    ariaLabel: 'Composed ZK Benchmark OS 1,107 real Rust tests grouped by module highlighting adversarial mutation tests.',
-    caption: 'All `1,107` real passing Rust tests (`replays.json`) across `9` workload families and `14` adversarial mutation classes; explicitly scoped to Claim Ladder Level 1.',
+    ariaLabel: 'Composed ZK Benchmark OS: 1,107 recorded tests by module, 478 with matching names.',
+    caption: 'Of `1,107` tests in the local replay, `478` names match terms such as “mutat” or “invalid”. The count describes test names, not independent mutation classes or a proof of circuit soundness.',
     provenance: 'site/src/replays.json (composed-zk-benchmark-os)',
-    hoverHint: 'Hover any crate module bar to inspect exact adversarial mutation test names',
+    hoverHint: 'Point to a bar for examples of test names.',
     render: renderZkBenchHero,
   },
   'aligned-holistic-continual-learning': {
+    minWidth: 520,
     dataFile: 'ahcl-real.json',
     cycleMs: 8500,
     height: () => 235,
@@ -5513,14 +5472,14 @@ const RESEARCH_ANIMS: Record<string, AnimDef> = {
     dataFile: 'ecdsa-autoresearch.json',
     cycleMs: 9000,
     height: () => 235,
-    ariaLabel: 'ECDSA.Fail real autoresearch hill-climbing trajectory across 712 verified submissions.',
-    caption: 'Real `ecdsa.fail` autoresearch hill-climb (`4,586` total submissions: `712` verified improvements, `3,497` rejected, `370` failed): $Q \\times T$ drops from `10.75B` to `885.5M` with zero reward hacking.',
-    provenance: 'ecdsa.fail live submissions API',
+    ariaLabel: 'Sampled best score on ECDSA.Fail, down from 10.75 billion to 885.5 million.',
+    caption: 'Best $Q \\times T$ at successive sampled submissions, on a logarithmic vertical scale. The record includes rejected and failed submissions, which do not appear on this curve.',
+    provenance: 'ecdsa.fail · archived leaderboard',
     render: renderEcdsaAutoresearch,
   },
 }
 
-type EcdsaAutoresearchJson = {
+export type EcdsaAutoresearchJson = {
   total_submissions: number
   accepted: number
   rejected: number
@@ -5538,11 +5497,11 @@ function renderEcdsaAutoresearch(
   C: ThemeColors,
   raw: unknown,
 ) {
-  const data = raw as EcdsaAutoresearchJson | null
+  const data = raw as EcdsaAutoresearchJson
   const prog = ease(seg(p, 0.05, 0.92))
   label(
     ctx,
-    `ECDSA.FAIL AUTORESEARCH HILL-CLIMB · ${data?.accepted ?? 712} VERIFIED / ${data?.rejected ?? 3497} REJECTED`,
+    `${data.accepted} accepted / ${data.rejected} rejected`,
     18,
     18,
     C.mute,
@@ -5606,8 +5565,8 @@ function renderEcdsaAutoresearch(
   const bestB = (cur.best / 1e9).toFixed(2)
   label(
     ctx,
-    `Q×T: ${bestB}B (${cur.qubits ?? '?'}q × ${cur.toffoli ? (cur.toffoli / 1e6).toFixed(2) + 'M' : '?'} T) · 0 reward hacks`,
-    padL,
+    `Q×T: ${bestB}B · sample ${curIdx + 1}/${traj.length}`,
+    18,
     H - 16,
     rgb(GOOD),
     MONO_S,
@@ -5627,7 +5586,7 @@ export function PostAnimCanvas({
   const def = RESEARCH_ANIMS[id]
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const ctrlRef = useRef<CanvasController | null>(null)
-  const [playing, setPlaying] = useState(true)
+  const [playing, setPlaying] = useState(() => !prefersReducedMotion())
   const [progress, setProgress] = useState(0)
   const [mode, setMode] = useState(() => def?.modes?.[0]?.id ?? '')
   const [gamma, setGamma] = useState(0.72)
@@ -5635,20 +5594,32 @@ export function PostAnimCanvas({
   const [copiedRepro, setCopiedRepro] = useState(false)
   const modeRef = useRef(mode)
   const gammaRef = useRef(gamma)
-  const data = useVizJson(def?.dataFile)
+  const result = useVizJson(def?.dataFile)
+  const data = result?.data
+  const minWidth = typeof def?.minWidth === 'function' ? def.minWidth(mode) : def?.minWidth
+  const [scrollable, setScrollable] = useState(false)
+
+  useEffect(() => {
+    const plot = canvasRef.current?.parentElement
+    if (!plot || !minWidth) return
+    const observer = new ResizeObserver(() => setScrollable(plot.clientWidth < minWidth))
+    observer.observe(plot)
+    return () => observer.disconnect()
+  }, [minWidth, data])
 
   useEffect(() => {
     modeRef.current = mode
+    ctrlRef.current?.redraw()
   }, [mode])
 
   useEffect(() => {
     gammaRef.current = gamma
+    ctrlRef.current?.redraw()
   }, [gamma])
 
   useEffect(() => {
-    if (!def || !canvasRef.current) return
+    if (!def || !canvasRef.current || (def.dataFile && !data)) return
     const effectiveCycleMs = def.cycleMs * 2
-    const trackProgress = id === 'echelon-nullspace' || id === 'echelon-3b1b-geometry'
     const ctrl = runCanvas(
       canvasRef.current,
       (W) => def.height(W),
@@ -5658,7 +5629,8 @@ export function PostAnimCanvas({
       },
       {
         cycleMs: effectiveCycleMs,
-        onProgress: trackProgress ? (p) => setProgress(p) : undefined,
+        onProgress: setProgress,
+        onEnd: () => setPlaying(false),
       },
     )
     ctrlRef.current = ctrl
@@ -5666,9 +5638,15 @@ export function PostAnimCanvas({
       ctrl.destroy()
       ctrlRef.current = null
     }
-  }, [def, data, id])
+  }, [def, data])
 
   if (!def) return null
+  if (def.dataFile && !data) return (
+    <figure className="post-anim-status" style={{minHeight: def.height(680)}} role="status">
+      {result?.error ? `Figure unavailable. ${result.error}` : 'Checking figure data…'}
+      <figcaption><RichText text={def.caption} /></figcaption>
+    </figure>
+  )
 
   const toggle = () => {
     const next = !playing
@@ -5685,13 +5663,16 @@ export function PostAnimCanvas({
     (id === 'echelon-nullspace' && mode === 'geometry') || id === 'echelon-3b1b-geometry'
   const geometryBeats = [
     { label: '1 · Raw Ellipse', target: 0.21, range: [0, 0.25] as const },
-    { label: '2 · 1-Sided √2 Bulge', target: 0.47, range: [0.25, 0.53] as const },
+    { label: '2 · One-sided overlap', target: 0.47, range: [0.25, 0.53] as const },
     { label: '3 · Bi-Orth 90°', target: 0.74, range: [0.53, 0.79] as const },
     { label: '4 · Null-Space Q⊥', target: 0.96, range: [0.79, 1.01] as const },
   ]
   const activeBeat = progress < 0.25 ? 0 : progress < 0.53 ? 1 : progress < 0.79 ? 2 : 3
 
   const showSpikeSlider = id === 'echelon-nullspace' && (mode === 'spectrum' || mode === 'geometry')
+  const selected = def.modes?.find(m => m.id === mode)
+  const figure = selected?.figure ? RESEARCH_ANIMS[selected.figure] : def
+  const hoverHint = selected?.caption ? undefined : figure.hoverHint
   const preTop = Math.hypot(1.0, 1.0 / gamma)
   const pastSqrt3 = preTop > Math.sqrt(3)
   const reproCmd = def.reproCmd ?? `python3 viz/verify_viz.py  # verifies site/public/viz-data/${def.dataFile ?? 'viz-manifest.json'}`
@@ -5709,7 +5690,7 @@ export function PostAnimCanvas({
         return {
           fleet_sha256: fs.fleet_sha256,
           h100_long_text_summary: nodes.h100_long_text,
-          spectral_summary: (obj.spectral_invariants as Record<string, unknown> | undefined)?.unit_norm_checks,
+          spectral_summary: (obj.spectral_invariants as EchelonJson['spectral_invariants'])?.adversarial_spectral_norm,
         }
       }
       if (mode === 'fleet' && obj.fleet_scale) {
@@ -5737,28 +5718,29 @@ export function PostAnimCanvas({
     return data
   })()
 
-  const copyRepro = () => {
-    if (typeof navigator !== 'undefined' && navigator.clipboard) {
-      navigator.clipboard.writeText(reproCmd).catch(() => {})
+  const copyRepro = async () => {
+    try {
+      await navigator.clipboard.writeText(reproCmd)
+    } catch {
+      setShowReceipt(true)
+      return
     }
     setCopiedRepro(true)
     window.setTimeout(() => setCopiedRepro(false), 1600)
   }
 
   return (
-    <figure className={variant === 'hero' ? 'post-hero-anim' : 'ef post-inline-anim'}>
+    <div className={variant === 'hero' ? 'post-hero-anim' : 'ef post-inline-anim'}>
       {def.modes?.length ? (
-        <div className="post-anim-modes" role="tablist" aria-label="Dataset selector">
+        <div className="post-anim-modes" role="group" aria-label="Dataset selector">
           {def.modes.map((m) => (
             <button
               key={m.id}
               type="button"
-              role="tab"
-              aria-selected={mode === m.id}
+              aria-pressed={mode === m.id}
               onClick={() => {
                 setMode(m.id)
-                ctrlRef.current?.replay()
-                setPlaying(true)
+                if (playing) ctrlRef.current?.replay()
               }}
             >
               {m.label}
@@ -5766,8 +5748,8 @@ export function PostAnimCanvas({
           ))}
         </div>
       ) : null}
-      {showGeometryBeats ? (
-        <div className="post-anim-beats" aria-label="Geometric chapter beats">
+      {showGeometryBeats && (
+        <div className="post-anim-beats">
           <div className="post-anim-beats-row">
             {geometryBeats.map((b, i) => (
               <button
@@ -5785,24 +5767,8 @@ export function PostAnimCanvas({
               </button>
             ))}
           </div>
-          <input
-            type="range"
-            className="post-anim-scrub"
-            aria-label="Scrub 4-beat geometry animation"
-            min={0}
-            max={1}
-            step={0.005}
-            value={progress}
-            onChange={(e) => {
-              const v = parseFloat(e.target.value)
-              setProgress(v)
-              ctrlRef.current?.seekProgress(v)
-              ctrlRef.current?.setPlaying(false)
-              setPlaying(false)
-            }}
-          />
         </div>
-      ) : null}
+      )}
       {showSpikeSlider ? (
         <div className="post-anim-gamma">
           <label>
@@ -5818,58 +5784,78 @@ export function PostAnimCanvas({
           </label>
           <span className={pastSqrt3 ? 'spike-bad' : 'spike-ok'}>
             {pastSqrt3
-              ? `PAST √3 CLIFF (pre ${preTop.toFixed(2)}): 1-Sided cubic polish flips negative!`
-              : `Pre-polish overlap ${preTop.toFixed(2)}× (drag γ < 0.70 to trigger √3 flip)`}
+              ? `Norm ${preTop.toFixed(3)} > √3. The cubic step reverses sign.`
+              : `Norm ${preTop.toFixed(3)} ≤ √3. Lower γ to cross the threshold.`}
           </span>
         </div>
       ) : null}
-      <div className="post-anim-stage">
-        <canvas
-          ref={canvasRef}
-          className="post-anim-canvas"
-          style={{ height: `${def.height(680)}px` }}
-          role="img"
-          aria-label={def.ariaLabel}
-        />
-        <div className="post-anim-overlay">
-          <button
-            type="button"
-            onClick={toggle}
-            aria-label={playing ? 'Pause animation' : 'Play animation'}
-            title={playing ? 'Pause' : 'Play'}
-          >
-            {playing ? '❚❚' : '▶'}
-          </button>
-          <button type="button" onClick={replay} aria-label="Replay animation" title="Replay">
-            ↻
-          </button>
+      <figure className="post-anim-figure">
+        <div className="post-plot" role="group" aria-label="Figure" tabIndex={scrollable ? 0 : undefined}>
+          <canvas
+            ref={canvasRef}
+            className="post-anim-canvas"
+            style={{ minWidth, height: `${def.height(680)}px` }}
+            role="img"
+            aria-label={selected?.caption ? selected.label : figure.ariaLabel}
+          />
         </div>
-      </div>
-      {(def.hoverHint || def.provenance) ? (
+        {scrollable && <span className="plot-guide">Scroll horizontally to explore the figure</span>}
+        <div className="post-playback">
+          <div className="post-anim-overlay">
+            <button
+              type="button"
+              onClick={toggle}
+              aria-label={playing ? 'Pause animation' : 'Play animation'}
+              title={playing ? 'Pause' : 'Play'}
+            >
+              {playing ? '❚❚' : '▶'}
+            </button>
+            <button type="button" onClick={replay} aria-label="Replay animation" title="Replay">
+              ↻
+            </button>
+          </div>
+          <input
+              type="range"
+              className="post-anim-scrub"
+              aria-label="Animation progress"
+              min={0}
+              max={1}
+              step={0.005}
+              value={progress}
+              onChange={(e) => {
+                const v = e.target.valueAsNumber
+                setProgress(v)
+                ctrlRef.current?.seekProgress(v)
+                ctrlRef.current?.setPlaying(false)
+                setPlaying(false)
+              }}
+          />
+        </div>
+        <figcaption><RichText text={selected?.caption ?? figure.caption} /></figcaption>
+      </figure>
+      {data != null && <Measurements id={id} mode={mode} data={data} />}
+      {(hoverHint || figure.provenance) ? (
         <div className="post-anim-meta">
-          {def.hoverHint ? <span className="post-anim-hint">{def.hoverHint}</span> : <span />}
-          {def.provenance ? <span className="post-anim-src">{def.provenance}</span> : null}
+          {hoverHint ? <span className="post-anim-hint">{hoverHint}</span> : <span />}
+          {figure.provenance ? <span className="post-anim-src">{figure.provenance}</span> : null}
         </div>
       ) : null}
       {def.dataFile ? (
         <div className="post-anim-receipt-bar">
-          <span>Verified bundle: <code>/viz-data/{def.dataFile}</code></span>
+          <span>SHA-256 matched: <a href={`/viz-data/${def.dataFile}`} download>{def.dataFile}</a></span>
           <div className="post-anim-receipt-actions">
-            <button type="button" onClick={() => setShowReceipt((v) => !v)}>
-              {showReceipt ? 'Hide Raw Receipt' : 'Inspect Raw Receipt'}
+            <button type="button" aria-expanded={showReceipt} onClick={() => setShowReceipt((v) => !v)}>
+              {showReceipt ? 'Hide extract' : 'Inspect extract'}
             </button>
             <button type="button" onClick={copyRepro}>
-              {copiedRepro ? 'Copied Repro ✓' : 'Copy Repro Command'}
+              {copiedRepro ? 'Copied' : 'Copy command'}
             </button>
           </div>
         </div>
       ) : null}
       {showReceipt && receiptSlice ? (
-        <pre className="post-anim-receipt-pre">{JSON.stringify(receiptSlice, null, 2).slice(0, 6000)}</pre>
+        <pre className="post-anim-receipt-pre">{reproCmd}{'\n\n'}{JSON.stringify(receiptSlice, null, 2).slice(0, 6000)}</pre>
       ) : null}
-      <figcaption>
-        <RichText text={def.caption} />
-      </figcaption>
-    </figure>
+    </div>
   )
 }

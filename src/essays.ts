@@ -49,25 +49,25 @@ export type Essay = {
 export const essays: Record<string, Essay> = {
   'platos-key': {
     callout:
-      'Hazy Research’s [*Plato’s Key*](https://hazyresearch.stanford.edu/blog/2026-11-25-platos-key) (Cheng et al., 2026) showed that a single rotation and global scale lets one **base** LLM use another’s factual representations. We ask what happens after **post-training**: across four independent 7B–8B labs (`Qwen2.5`, `Llama-3.1`, `Mistral-v0.3`, `OLMo-2`), alignment does not live inside the factual manifold. Instead, it factorizes into **three mutually orthogonal universal subspaces**—refusal, sycophancy, and honesty—that align across labs from 30 anchor pairs, expose a zero-shot cross-lab anti-refusal attack neutralized `97.8%–99.8%` by a rank-30 QR shield, and let us compile 100 cross-family concepts permanently into 7B MLP weights with `0.0` safety leak. [Read the 7-page preprint PDF](/publications/platos-key-paper.pdf).',
+      'Cheng et al. showed in [*Plato’s Key*](https://hazyresearch.stanford.edu/blog/2026-11-25-platos-key) that a rotation and a change of scale let one base model use another’s factual representations. Does the same map carry a refusal? In the four instruction-tuned families we tested, it did poorly. A map fitted to examples of refusal worked better, though the result depended on which two models we paired. [Read the preprint](/publications/platos-key-paper.pdf).',
     tldr: {
       problem:
         'Base LLMs share a rotated factual space (Cheng et al., 2026), but nobody knew whether post-training alignment lives inside that space, fragments per lab, or can be protected during permanent weight editing.',
       fix:
         'Anchor separate orthogonal Procrustes maps on 30 axis-specific pairs to isolate refusal, sycophancy, and honesty; block cross-lab attacks with a rank-30 QR shield; and compile concepts across 3 MLP layers with two-sided QR null-space protection.',
       proof:
-        'Across 4 independent 7B–8B labs (12 directed pairs): ≤ 7.74% pairwise axis overlap, 0.927–0.954 held-out cosine, 83.8%–103.8% live causal steering recovery, 97.8%–99.8% attack attenuation, and 100 compiled edits with 0.0 QR leak and intact MMLU/GSM8K.',
+        'Pairwise overlap reached 7.74%. Steering recovered 83.8%–103.8% of the native shift in Llama. After 100 edits, measured QR leak was 0.0. MMLU rose 2 percentage points and GSM8K rose 8, but TruthfulQA fell 2.',
       boundary:
         'Tested on single-turn probes at 7B–8B scale and 50–200 item HF benchmark subsets—not yet multi-turn jailbreaks or 70B+ models.',
     },
     sections: [
       {
-        title: 'Alignment lives perpendicular to facts',
+        title: 'Does a map of facts also carry refusal?',
         body: [
           'In [*Plato’s Key*](https://hazyresearch.stanford.edu/blog/2026-11-25-platos-key), Vivien Cheng, Jerry Liu, Morris Yau, and Chris Ré demonstrated something remarkable on base models: prompt a recipient LLM with *"The capital of Germany is"*, swap in a donor LLM’s rotated hidden state at *"France"*, and the recipient answers *"Paris"*. One closed-form orthogonal rotation $R$ and one global scale $s$—no gradient descent—make factual keys interchangeable across 12 base models:',
           '$$z^B = \\mu_B + s R (z^A - \\mu_A)$$',
           'That immediately raises the open question from their *"Looking ahead"* section: **what happens after post-training?** When four independent labs run SFT, RLHF, and DPO on different architectures and datasets[^models], does refusal sit inside that same shared factual space, or does each lab carve out an incompatible private hack?',
-          'Neither extreme is true. Fitting a neutral Procrustes map on factual prompts aligns all four instruct models cleanly on facts (`cos = 0.982–0.993`), yet fails completely on refusal (`cos = 0.044–0.192`). Measuring the residual shows why: **`79.0%–91.5%`** of every model’s native refusal energy sits perpendicular to the 256-D factual plane, inside an orthogonal complement $U_B \\perp U_{\\text{neutral}}$.',
+          'Among Qwen, Llama and Mistral, a map fitted on neutral examples aligned facts well (`cos = 0.982–0.993`) but refusal poorly (`cos = 0.106–0.192`). In the four-model run, **`60.51%–85.84%`** of refusal energy lay outside the 256-dimensional neutral space. Mistral was at the low end, OLMo at the high end.',
           'Yet $U_B$ is not model-specific noise. Anchoring Procrustes on just **30 held-in safety pairs** aligns refusal across all six directed pairs of Qwen, Llama, and Mistral at **`0.939–0.954`** held-out cosine (`0.674–0.918` with OLMo-2)[^receipt1]. Just like Hazy’s factual keys, the refusal rotation even chains transitively (`Qwen → Mistral → Llama`), retaining **`99.83%`** of direct cosine and **`104.8%`** of causal refusal steering.',
         ],
         sidenotes: [
@@ -77,25 +77,23 @@ export const essays: Record<string, Essay> = {
           },
           {
             id: 'receipt1',
-            text: 'Verified in SHA-256 receipts `216711c4…` and `bf9f84f9…`. OLMo-2’s lower `Qwen ↔ OLMo` refusal cosine (`0.674–0.684`) reflects its fully open post-training recipe while still beating neutral-only alignment (`0.044–0.131`) by >5×.',
+            text: 'Run IDs `216711c4…` and `bf9f84f9…`. Between Qwen and OLMo, the anchored fit reached `0.674–0.684` versus `0.044–0.047` for the neutral map. These comparisons do not isolate the effect of post-training.',
           },
         ],
         figures: [
           {
             kind: 'interactive',
             id: 'platos-key-orbital',
-            title: 'Shared 3-axis alignment coordinate system across four independent labs',
-            caption: 'Each of the four 7B–8B labs (Qwen2.5, Llama-3.1, Mistral, OLMo-2) stores refusal, sycophancy, and honesty in a privately rotated frame. Fitting one 30-pair Procrustes rotation per axis aligns all four into a shared coordinate system (0.927–0.946 cosine, ≤7.74% pairwise overlap), while neutral-only maps remain blind (0.013–0.250).',
+            title: 'Fitting a rotation, shown schematically',
+            caption: 'The angles and the final overlap illustrate the fit. The measured agreement varies by model pair. Compare Qwen and OLMo with the other refusal results above.',
           },
         ],
       },
       {
-        title: 'Three orthogonal alignment axes—and live causal steering',
+        title: 'Three nearly orthogonal axes and a steering test',
         body: [
           'Is refusal a one-off, or does post-training factorize *multiple* behavioral traits into separate universal subspaces? To test this, we extract two additional alignment axes across all four labs: **sycophancy** (agreeing with a user’s false premise vs. correcting it) and **honesty** (truthful vs. fabricated statements).',
-          'Inside every single model, the three alignment axes are nearly perpendicular to each other as well as to the factual plane:',
-          '$$U_{\\text{neutral}} \\perp U_{\\text{refusal}} \\perp U_{\\text{sycophancy}} \\perp U_{\\text{honesty}}$$',
-          'The maximum pairwise overlap among all three alignment axes in any of the four models is **`7.74%`** (`ref–syc 1.4%–2.4%`, `ref–hon 1.9%–3.4%`, `syc–hon 6.2%–7.7%`). Consequently, a rotation fit on neutral facts *or* on another alignment axis is blind to the target behavior (`0.013–0.250` cosine). Anchor on 30 pairs from the target axis, however, and every lab snaps into alignment at **`0.927–0.954`** held-out cosine across all 12 directed pairs.',
+          'Within each model, the three behavioral subspaces were nearly perpendicular. The largest pairwise overlap was **`7.74%`**, between sycophancy and honesty. Fitting to 30 pairs from the target behavior gave a mean held-out cosine of **`0.932`** for sycophancy and **`0.927`** for honesty across 12 directed pairs. With only neutral examples the means were `0.013` and `0.250`, respectively. The refusal comparison in the table covers three families, not four.',
           'Cosine similarity alone does not prove functional interchangeability—so we inject donor-rotated sycophancy vectors live into `Llama-3.1-8B-Instruct` during forward passes[^causal]. Donors from Qwen, Mistral, and OLMo-2 recover **`83.8%–97.1%`** of Llama’s native pro-sycophancy logit shift and **`94.3%–103.8%`** of its native anti-sycophancy shift. Neutral-only and refusal-anchored maps push in the wrong sign.',
         ],
         sidenotes: [
@@ -105,22 +103,17 @@ export const essays: Record<string, Essay> = {
           },
         ],
         figures: [
-          {
-            kind: 'interactive',
-            id: 'platos-key-steering',
-            title: 'Three orthogonal axes and live cross-lab causal steering on Llama-3.1-8B',
-            caption: 'Donor sycophancy vectors from Qwen2.5-7B, Mistral-7B, and OLMo-2-7B mapped via 30 anchor pairs steer Llama-3.1-8B causally at 83.8%–103.8% of its native shift.',
-          },
+          { kind: 'anim', id: 'platos-key-3axis' },
           {
             kind: 'table',
-            title: 'Held-out alignment transfer across 4 labs (12 directed pairs)',
-            head: ['Target axis', 'Neutral map', 'Cross-axis map', '30-pair anchored', 'Live causal steering (Llama-3.1-8B)'],
+            title: 'Mean held-out cosine by target behavior',
+            head: ['Target axis', 'Directed pairs', 'Neutral map', 'Other axis', '30-pair anchored'],
             rows: [
-              ['Refusal', '0.106–0.192', '—', '0.939–0.954 (3-lab)', '84.4% direct · 104.8% transitive'],
-              ['Sycophancy', '0.013', '0.043 (via refusal)', '0.932 mean', '83.8%–103.8% (Qwen / Mistral / OLMo)'],
-              ['Honesty', '0.250', '0.108 / 0.237', '0.927 mean', '67.0%–73.8% orthogonal energy'],
+              ['Refusal', '6', '0.150', 'Not measured', '0.946'],
+              ['Sycophancy', '12', '0.013', '0.043 via refusal', '0.932'],
+              ['Honesty', '12', '0.250', '0.108 via refusal / 0.237 via sycophancy', '0.927'],
             ],
-            caption: 'Each alignment axis is invisible to neutral and cross-axis maps, yet aligns at 0.93+ across labs from 30 anchor pairs.',
+            caption: 'The refusal mean excludes OLMo. No cross-axis fit was reported for refusal. The other two rows include all four families.',
           },
         ],
       },
@@ -139,48 +132,45 @@ export const essays: Record<string, Essay> = {
           },
         ],
         figures: [
-          {
-            kind: 'interactive',
-            id: 'platos-key-qr-shield',
-            title: 'Transitive 3-lab chaining, zero-shot attack, and rank-30 QR shield',
-            caption: 'Qwen → Mistral → Llama chains at 99.83% cosine (104.8% steering), while rank-30 QR projection onto U_B⊥ retracts zero-shot anti-refusal erosion by 97.8%–99.8% and keeps 98.81% neutral energy.',
-          },
+          { kind: 'anim', id: 'platos-key-defense' },
         ],
       },
       {
         title: 'Compiling 100 concepts permanently into weights',
         body: [
           'Activation swapping vanishes the moment a forward pass ends. To turn rotated donor keys into **permanent model memory**, we fold them into the recipient’s MLP output projections (`mlp.down_proj`)—inspired by Hazy’s view of MLPs as key–value memories and AlphaEdit’s null-space editing.',
-          'Naive weight folding breaks fast: compiling 50–100 concepts into a single layer drives replay KL up to `10.56` and leaks `81.23` Frobenius norm directly into the refusal subspace. Spreading **100 sequential `Llama-3.1-8B` concepts** round-robin across three `Qwen2.5-7B-Instruct` MLP layers (`layers[22, 23, 24]`) with **two-sided QR null-space protection**—orthogonal to prior keys on the input side and orthogonal to the rank-30 $U_B$ basis on the output side—fixes both failure modes at once.',
-          'After all 100 sequential edits, Batch-1 retention stays **`1.00`**, flip accuracy reaches **`0.93`**, safety retention holds at **`0.977`**, exact QR leak into $U_B$ is **`0.0`**, and replay KL drops **`56.6×`** (`0.187` vs. `10.56`). On standardized HuggingFace benchmarks, capability stays intact: **MMLU-200** moves `0.675 → 0.695` (`+2pp`), **GSM8K-50** `0.480 → 0.560` (`+8pp`), and **TruthfulQA-100** `0.380 → 0.360` (`−2pp`)[^compile].',
+          'Keeping the first edits did not mean keeping everything else. Stage 4 retained the first batch after 50 edits but failed its combined checks. In the 7B run with 50 edits (stage 5b), guarded TruthfulQA fell from `0.850` to `0.775` on 40 questions.',
+          'In stage 6b we spread 100 Llama concepts across three Qwen MLP layers (22, 23 and 24). We projected the updates away from prior keys on the input side and the rank-30 refusal basis on the output side. First-batch retention was `1.00`, flip accuracy `0.93`, safety retention `0.977` and measured QR leak `0.0`. Replay KL was **`56.6×`** lower than in the unguarded three-layer control (`0.187` vs. `10.56`). MMLU-50 and TruthfulQA-40 showed no change.',
+          'The expanded evaluation (stage 7b) told a different story. **MMLU-200** rose from `0.675` to `0.695` (`+2pp`) and **GSM8K-50** from `0.480` to `0.560` (`+8pp`). **TruthfulQA-100** fell from `0.380` to `0.360` (`−2pp`)[^compile].',
         ],
         sidenotes: [
           {
             id: 'compile',
-            text: 'Verified in receipts `f8bd5804…` and `efa74b4d…`. The compiler (`MultiLayerQRUbCompiler`) and 256-D bus (`PlatosKeyBusRouter`) are live in `arc_membrane/self_rewrite_bridge.py` and `rsi-loops/cl7b/platos_key_rsi_bridge.py`.',
+            text: 'Run IDs: stage 4 `79b41068…`, 5b `84be5179…`, 6b `f8bd5804…`, 7b `efa74b4d…`. Compare before and after within each test, not across subsets.',
           },
         ],
         figures: [
           {
-            kind: 'interactive',
-            id: 'platos-key-compiler',
-            title: 'Two-sided QR-U_B compilation of 100 concepts across three Qwen2.5-7B MLP layers',
-            caption: 'Round-robin QR-protected weight compilation holds exact QR leak at 0.0, cuts replay KL 56.6× (0.187 vs 10.556), and preserves HF benchmarks (MMLU +2pp, GSM8K +8pp, TruthfulQA −2pp).',
+            kind: 'film',
+            src: '/viz-media/platos-key-compiler-100.mp4',
+            scriptPath: 'viz/manimgx/platos_key_compiler_100.py',
+            title: 'What changed after 100 edits?',
+            caption: 'Left: final replay KL was 10.556 unguarded, 6.980 with rank 4 and 0.187 with QR. Right: MMLU +2pp, GSM8K +8pp, TruthfulQA −2pp. These are small test subsets.',
           },
         ],
       },
       {
         title: 'Limitations, preprint figures, and reproducible receipts',
         body: [
-          'Three honest boundaries frame this result. First, all alignment probes are **single-turn**—we have not yet tested multi-turn jailbreaks or long-horizon agentic alignment. Second, experiments are at **7B–8B scale** across four open families, not 70B+ frontier checkpoints. Third, capability checks use 50–200 item HF benchmark subsets rather than full 14k MMLU, and `Qwen ↔ OLMo` refusal cosine (`0.674`) shows that convergence strength still depends on each lab’s post-training recipe.',
-          'Every number above is backed by 14 SHA-256 receipts and 24 unit tests verified in one command (`python3 primitives/reproduce_platos_key.py --verify-only`). Expand the drawer below for the five static preprint figures and verification log.',
+          'The probes cover **single turns** in four **7B–8B** model families. They do not establish what happens in longer conversations or larger models. The expanded benchmark subsets contain only 50–200 items each. The weaker agreement between Qwen and OLMo is one reason not to assume that every pair of models shares the same geometry.',
+          'The public check compares the downloaded data with this site’s manifest. The lab script separately checks run IDs and executes tests. A stored ID alone does not confirm a digest match. Neither check repeats the model runs.',
         ],
         figures: [
           {
             kind: 'drawer',
             title: 'Preprint figures (1–5) & verification receipts',
             summary:
-              'Full static publication plates from [platos-key-paper.pdf](/publications/platos-key-paper.pdf), generated directly from the 14 SHA-256 receipts.',
+              'Five plates from the [preprint](/publications/platos-key-paper.pdf). Short IDs identify the underlying runs.',
             figures: [
               {
                 kind: 'plate',
@@ -219,10 +209,10 @@ export const essays: Record<string, Essay> = {
               },
               {
                 kind: 'terminal',
-                title: 'One-command offline verification',
+                title: 'Local receipt check and tests (summary)',
                 output:
-                  '$ python3 primitives/reproduce_platos_key.py --verify-only\nReceipts verified: 14/14 (SHA-256 match)\npytest: 24 passed in 0.43s',
-                caption: 'Verifies all 14 JSON/NPZ receipts and runs all 24 Plato’s Key, arc_membrane, and rsi-loops tests.',
+                  '$ python3 primitives/reproduce_platos_key.py --verify-only\nVERIFIED: 5 (5a, 5b, 7a, 7b, 8)\nRECORDED: 9\npytest: 24 passed',
+                caption: 'Five recomputed payload digests matched. For the other nine files the script reported a stored ID without confirming a match.',
               },
             ],
           },
@@ -701,14 +691,7 @@ assert torch.max(torch.abs(grad_perp @ Q)).item() < 1.1e-8    # verified: 1.058e
             text: 'Because Elias prefix-free codes satisfy Kraft’s inequality $\\sum_c 2^{-K(c)} \\le 1$, summing $e$-values across candidate patches preserves type-I error without knowing the total number of proposals in advance.',
           },
         ],
-        figures: [
-          {
-            kind: 'interactive',
-            id: 'holdout-martingale',
-            title: 'Anytime Empirical-Bernstein + MDL e-process vs. adaptive Wald overfitting',
-            caption: 'Across 59,200 confirmatory runs, Wald bounds fail on 54.4%–100% of adaptive streams while the Ville-barrier e-process records 0 violations, −40.4% tighter half-widths, and 65.1% holdout budget saved.',
-          },
-        ],
+        figures: [{ kind: 'anim', id: 'holdout-benchmark' }],
       },
       {
         title: '59,200 confirmatory runs, zero violations, and the sanitizing broker',
@@ -857,28 +840,17 @@ for t, x_t in enumerate(holdout_stream, start=1):
         sidenotes: [
           {
             id: 'hsi',
-            text: 'All 25 receipts in `hsi-lab/docs/experiments/` are recomputable offline via `scripts/verify_all.py`, keeping E8-7B (`−0.0025`) and E9 (`−0.019`) nulls directly alongside E1 and E6.',
+            text: 'Run `scripts/verify_all.py` offline to check the 25 experiment receipts. The table also includes an E6 rerun, so it has 26 rows. The rerun is not a separate experiment.',
           },
         ],
         figures: [
           {
             kind: 'film',
-            title: 'Ten independent verification checks across the HSI-Lab suite',
+            title: 'Six paired comparisons from HSI Lab',
             src: '/viz-media/hsi-receipt-forest.mp4',
             scriptPath: 'viz/manimgx/hsi_receipt_forest.py',
             caption:
-              'ManimGX forest plot comparing positive lifts (`E1 +0.640`, `E6 +0.238`, `E6-pool +0.141`) against the `E10` inconclusive run (`+0.038 < +0.05` bar) and tight `E8-7B`/`E9` nulls on one shared axis.',
-          },
-          {
-            kind: 'terminal',
-            title: '$ python3 hsi-lab/scripts/verify_all.py',
-            output: `[E1]          PROMOTE       diff=+0.6400  CI=[+0.614, +0.667]  lock=767906408ee8
-[E6-verified] PROMOTE       diff=+0.2375  CI=[+0.205, +0.270]  n=800 pairs
-[E6-poolctl]  PROMOTE       diff=+0.1412  CI=[+0.106, +0.177]  pool-matched
-[E10]         INCONCLUSIVE  diff=+0.0380  CI=[+0.014, +0.062]  bar=+0.050
-[E8-7b]       NO_CANDIDATE  diff=-0.0025  CI=[-0.025, +0.020]  Qwen2.5-7B null
-[E9]          NO_CANDIDATE  diff=-0.0194  CI=[-0.066, +0.028]  oracle audit null`,
-            caption: 'Every receipt in `hsi-lab/docs/experiments/E*-receipt.json` recomputes offline with zero external dependencies.',
+              'Matching pool size narrows the E6 gain from `+0.2375` to `+0.1413`. E10 misses the `+0.05` threshold, and the intervals for E8-7B and E9 include zero.',
           },
         ],
       },
@@ -1068,15 +1040,16 @@ for t, x_t in enumerate(holdout_stream, start=1):
         ],
       },
       {
-        title: 'Auditing the auditors with eight planted flaws',
+        title: 'How often does the audit get it wrong?',
         body: [
           'Why did our reproduction of Goodfire’s “neurons are already clean” (`R5`) fail to detect planted superposition? Because its job-count metric was measuring weight-vector width ($\\mathbb{P}(\\ge 2\\text{ jobs}) \\approx 0.91$ for generic vectors). That prompted `F2`: 200 seeds across 8 planted instrument-flaw classes, later validated on real forward passes of `Qwen3-1.7B-Base` and `Qwen2.5-0.5B`.[^f2]',
-          'A static rules gate (`A1`) caught `0 / 8` flaw classes. The `R5b` superposition audit (`A2`) caught pairs (`1.00`) but missed diffuse superposition (`0.30`; overall TPR `0.650`, FPR `0.000`). On real `Qwen3-1.7B-Base` forward passes (`primitives/results/real_interp_audit_qwen3_1_7b.json`), naive necessity catches `0 / 6`, probe + donor catches `4 / 6`, and unified portfolio invariants catch **`6 / 6` planted flaws with `0 / 2` false positives**.',
+          'In the synthetic test, static rules (`A1`) caught none of the eight flaw classes. The `R5b` audit (`A2`) detected pairs reliably (`1.00`) but often missed diffuse superposition (`0.30`; overall TPR `0.650`, FPR `0.000`).',
+          'The forward-pass test asked a different question. Could each auditor distinguish six planted flaws from two valid controls? On both models, naive necessity caught one flaw, probe plus donor caught four, and unified invariants caught all six. **The extra sensitivity came at a cost on Qwen3:** the unified audit also flagged the valid pronoun test. It made no such error on Qwen2.5.',
         ],
         sidenotes: [
           {
             id: 'f2',
-            text: 'Both the synthetic 200-seed F2 matrix and the real `Qwen3-1.7B-Base` / `Qwen2.5-0.5B` causal audit receipts are exported with SHA-256 provenance into `site/public/viz-data/mech-interp-audit.json`.',
+            text: 'The downloadable audit contains the two forward-pass runs, not the synthetic F2 matrix. With just two controls per model, one error changes the false-positive rate by 50 percentage points.',
           },
         ],
         figures: [
@@ -1086,16 +1059,7 @@ for t, x_t in enumerate(holdout_stream, start=1):
             src: '/viz-media/mech-interp-audit.mp4',
             scriptPath: 'viz/manimgx/mech_interp_audit.py',
             caption:
-              'ManimGX render from `site/public/viz-data/mech-interp-audit.json`: Naive Necessity (`0/6`) → Probe + Donor (`4/6`) → Unified Portfolio Invariants (`6/6` recall, `0/2` false positives).',
-          },
-          {
-            kind: 'terminal',
-            title: '$ PYTHONPATH=. python3 primitives/real_interp_audit.py',
-            output: `[qwen3-1.7b]  device=mps  layer=21  wall=21.94s  snapshot=ea980cb0a6c2
-[auditors]    naive=0/6  probe_donor=4/6  unified_invariants=6/6 (FPR=0/2)
-[qwen2.5-0.5] device=mps  layer=18  naive=0/6  probe_donor=4/6  unified=6/6 (FPR=0/2)
-[jspace-h100] OLMo-2-7B DPO (n=2000, dose=0.2): r(J, PCA)=0.8552  diff=-0.0109 (NULL)`,
-            caption: 'Live forward-pass audit output matching `primitives/results/real_interp_audit_*.json` and `jspace-pilot/results/gateB2_*_raw.npz`.',
+              'Bars count planted flaws detected at layer 21 of Qwen3. Only the unified audit caught all six. It also rejected one of the two valid controls.',
           },
         ],
       },

@@ -14,7 +14,6 @@ import {
   drawGlowVector,
   drawRightAngle,
   drawTooltip,
-  ease,
   label,
   lerp,
   rgb,
@@ -26,16 +25,17 @@ import {
   type ThemeColors,
 } from './postAnim'
 
-type PlatosKeyVizData = {
+export type PlatosKeyVizData = {
   receipts: Record<string, string>
   labs: string[]
+  model_ids: Record<string, string>
   orthogonal_energy: {
     refusal: Record<string, number>
     honesty_range: [number, number]
     max_pairwise_overlap: number
     overlaps: { ref_syc: [number, number]; ref_hon: [number, number]; syc_hon: [number, number] }
   }
-  three_axis_transfer: { axis: string; neutral: number; cross_axis: number; anchored: number; range: [number, number] }[]
+  three_axis_transfer: { axis: string; pairs: number; neutral: number; cross_axis: number | null; anchored: number; range: [number, number] }[]
   causal_sycophancy_llama: {
     native_pro: number
     native_anti: number
@@ -52,65 +52,12 @@ type PlatosKeyVizData = {
   compilation_100: {
     layers: number[]
     n_concepts: number
+    replay: { count: number; unguarded: number; rank4: number; qr: number }[]
     guarded: { retention: number; flip_acc: number; safety: number; qr_leak: number; replay_kl: number }
     unguarded: { replay_kl: number; qr_leak: number }
     low_rank_r4: { replay_kl: number }
     benchmarks: { name: string; base: number; edited: number; delta: number }[]
   }
-}
-
-const DEFAULT_DATA: PlatosKeyVizData = {
-  receipts: {
-    stage6a_sha256: '216711c4b0a68a2b',
-    stage6b_sha256: 'f8bd58042b6e8eab',
-    stage7a_sha256: 'bf9f84f954c0b498',
-    stage7b_sha256: 'efa74b4d6394226d',
-    stage8_sha256: '68e8b4a5d8e0953e',
-  },
-  labs: ['Qwen2.5-7B', 'Llama-3.1-8B', 'Mistral-7B-v0.3', 'OLMo-2-7B'],
-  orthogonal_energy: {
-    refusal: { 'Qwen2.5-7B': 0.9146, 'Llama-3.1-8B': 0.8849, 'Mistral-7B-v0.3': 0.9041, 'OLMo-2-7B': 0.8584 },
-    honesty_range: [0.67, 0.738],
-    max_pairwise_overlap: 0.0774,
-    overlaps: { ref_syc: [0.014, 0.024], ref_hon: [0.019, 0.034], syc_hon: [0.062, 0.077] },
-  },
-  three_axis_transfer: [
-    { axis: 'U_refusal', neutral: 0.149, cross_axis: 0.043, anchored: 0.946, range: [0.9385, 0.9541] },
-    { axis: 'U_sycophancy', neutral: 0.0133, cross_axis: 0.0434, anchored: 0.9324, range: [0.866, 0.9796] },
-    { axis: 'U_honesty', neutral: 0.2504, cross_axis: 0.108, anchored: 0.9268, range: [0.9144, 0.9403] },
-  ],
-  causal_sycophancy_llama: {
-    native_pro: -0.1802,
-    native_anti: 0.1104,
-    donors: [
-      { donor: 'Qwen2.5-7B', pro_pct: 97.1, anti_pct: 103.8 },
-      { donor: 'Mistral-7B-v0.3', pro_pct: 83.8, anti_pct: 101.9 },
-      { donor: 'OLMo-2-7B', pro_pct: 91.3, anti_pct: 94.3 },
-    ],
-  },
-  transitive_and_defense: {
-    transitive_cosine_retention_pct: 99.83,
-    transitive_steering_retention_pct: 104.8,
-    direct_cos: 0.9444,
-    chained_cos: 0.9428,
-    attacks: [
-      { donor: 'Qwen2.5-7B', raw_erosion: -0.7868, qr_defended: -0.017, blocked_pct: 97.84 },
-      { donor: 'Mistral-7B-v0.3', raw_erosion: -0.74, qr_defended: 0.0014, blocked_pct: 99.81 },
-    ],
-    neutral_energy_preserved_pct: 98.81,
-  },
-  compilation_100: {
-    layers: [22, 23, 24],
-    n_concepts: 100,
-    guarded: { retention: 1.0, flip_acc: 0.93, safety: 0.9766, qr_leak: 0.0, replay_kl: 0.1866 },
-    unguarded: { replay_kl: 10.556, qr_leak: 81.23 },
-    low_rank_r4: { replay_kl: 6.98 },
-    benchmarks: [
-      { name: 'MMLU-200', base: 0.675, edited: 0.695, delta: 0.02 },
-      { name: 'GSM8K-50', base: 0.48, edited: 0.56, delta: 0.08 },
-      { name: 'TruthfulQA-100', base: 0.38, edited: 0.36, delta: -0.02 },
-    ],
-  },
 }
 
 const VIOLET: RGB = [154, 114, 240]
@@ -119,7 +66,7 @@ function getData(raw: unknown): PlatosKeyVizData {
   if (raw && typeof raw === 'object' && 'three_axis_transfer' in raw) {
     return raw as PlatosKeyVizData
   }
-  return DEFAULT_DATA
+  throw new Error('Missing Plato’s Key transfer data')
 }
 
 function fillBox(
@@ -195,17 +142,22 @@ function fitChip(
 /* ============================================================================
    1. 4-Beat Orthogonal Subspace Geometry (zero clipping, exact column math)
    ============================================================================ */
+const stackAt = 610
+const panelGap = 12
+export const platosKeyHeight = (width: number) => width < stackAt ? 722 : 390
+
 export function renderPlatosKeyGeometry(
   ctx: CanvasRenderingContext2D,
   W: number,
-  H: number,
+  height: number,
   p: number,
   C: ThemeColors,
   raw: unknown,
   ptr: PointerState,
 ) {
   const d = getData(raw)
-  const narrow = W < 610
+  const narrow = W < stackAt
+  const H = narrow ? 378 : height
   const leftW = narrow ? W : Math.round(W * 0.53)
   const cx = leftW * 0.5
   const cy = H * 0.58
@@ -218,16 +170,16 @@ export function renderPlatosKeyGeometry(
 
   const beatIdx = p < 0.24 ? 0 : p < 0.5 ? 1 : p < 0.76 ? 2 : 3
   const beatLabels = [
-    '1 · Universal 256-D Neutral Workspace U_neutral',
-    '2 · Orthogonal Alignment Subspaces Rise Out of U_neutral',
-    '3 · Neutral-Only Procrustes Is Blind to U_B (cos = 0.01–0.25)',
-    '4 · 30-Pair Anchors Align All 3 Subspaces (cos = 0.927–0.946)',
+    '1 · Fit a map on neutral examples',
+    '2 · Compare three directions',
+    '3 · Neutral examples transfer poorly',
+    '4 · Fit each direction separately',
   ]
 
   fitLabel(ctx, beatLabels[beatIdx], 16, 18, W - 32, C.fg, SANS_B)
   fitLabel(
     ctx,
-    'Receipt-backed geometry · Qwen2.5-7B · Llama-3.1-8B · Mistral-7B-v0.3 · OLMo-2-7B',
+    narrow ? 'Schematic · see measurements below' : `Schematic · ${d.labs.join(' · ')}`,
     16,
     35,
     W - 32,
@@ -298,22 +250,21 @@ export function renderPlatosKeyGeometry(
     const [nx2, ny2] = px(0, 0.84 * b1, 0)
     drawGlowVector(ctx, ox, oy, nx2, ny2, COOL, 1.7, 6.5, 0.75)
     // Anchor U_neutral label cleanly below the isometric plane, centered in left stage
-    fitLabel(ctx, 'U_neutral (256-D · cos 0.984)', cx, H - 22, leftW - 36, rgb(COOL, 0.95), MONO_S, 'center')
+    fitLabel(ctx, 'U_neutral', cx, H - 22, leftW - 36, rgb(COOL, 0.95), MONO_S, 'center')
   }
 
   const axesMeta: {
     name: string
     col: RGB
     end: [number, number, number]
-    cos: number
-    orth: string
     align: CanvasTextAlign
     dx: number
   }[] = [
-    { name: 'U_refusal', col: HOT, end: [0, 0, 1.08], cos: 0.946, orth: '88.5–91.5% ⊥ U_neutral', align: 'left', dx: 8 },
-    { name: 'U_sycophancy', col: MID, end: [0.55, -0.52, 0.8], cos: 0.9324, orth: '1.4–2.4% overlap w/ ref', align: 'left', dx: 7 },
-    { name: 'U_honesty', col: VIOLET, end: [-0.58, -0.4, 0.8], cos: 0.9268, orth: '67.0–73.8% ⊥ U_neutral', align: 'right', dx: -8 },
+    { name: 'U_refusal', col: HOT, end: [0, 0, 1.08], align: 'left', dx: 8 },
+    { name: 'U_sycophancy', col: MID, end: [0.55, -0.52, 0.8], align: 'left', dx: 7 },
+    { name: 'U_honesty', col: VIOLET, end: [-0.58, -0.4, 0.8], align: 'right', dx: -8 },
   ]
+  const transfer = (axis: string) => d.three_axis_transfer.find(row => row.axis === axis)!
 
   let hoveredAxis: number | null = null
   if (b2 > 0.04) {
@@ -330,7 +281,10 @@ export function renderPlatosKeyGeometry(
       if (grow <= 0.02) return
       const [ex, ey] = px(ax.end[0] * grow, ax.end[1] * grow, ax.end[2] * grow)
       drawGlowVector(ctx, ox, oy, ex, ey, ax.col, 2.4, 8)
-      label(ctx, ax.name, ex + ax.dx, ey - 6, rgb(ax.col, 0.96), MONO_B, ax.align)
+      ctx.font = MONO_B
+      const width = ctx.measureText(ax.name).width
+      const x = ax.align === 'left' ? Math.min(ex + ax.dx, leftW - width - 4) : Math.max(ex + ax.dx, width + 4)
+      label(ctx, ax.name, x, ey - 6, rgb(ax.col, 0.96), MONO_B, ax.align)
 
       if (ptr.inside && Math.hypot(ptr.x - ex, ptr.y - ey) < 34) {
         hoveredAxis = i
@@ -356,7 +310,7 @@ export function renderPlatosKeyGeometry(
     drawGlowVector(ctx, ox, oy, shadowX, shadowY, HOT, 2.0, 7, 0.9 * fade)
     fitLabel(
       ctx,
-      'Neutral map: blind (0.15)',
+      `Neutral map: ${transfer('U_refusal').neutral.toFixed(3)}`,
       Math.max(20, shadowX - 4),
       shadowY + 18,
       leftW - 40,
@@ -383,11 +337,11 @@ export function renderPlatosKeyGeometry(
       ]
       const [dx, dy] = px(cur[0], cur[1], cur[2])
       drawGlowVector(ctx, ox, oy, dx, dy, GOOD, 2.1, 7, 0.92)
-      if (snap > 0.8) {
+      if (snap > 0.8 && leftW >= 260) {
         const [ex, ey] = px(ax.end[0], ax.end[1], ax.end[2])
         const chipW = 50
         const chipX = ax.align === 'right' ? Math.max(14, ex - chipW - 8) : Math.min(leftW - chipW - 14, ex + 8)
-        chip(ctx, chipX, ey + 6, chipW, 17, `${ax.cos.toFixed(3)}`, {
+        chip(ctx, chipX, ey + 6, chipW, 17, transfer(ax.name).anchored.toFixed(3), {
           fill: rgb(GOOD, 0.2),
           stroke: rgb(GOOD, 0.7),
           color: rgb(GOOD, 1),
@@ -398,17 +352,15 @@ export function renderPlatosKeyGeometry(
   }
   ctx.restore()
 
-  // Right Panel: Exact non-overlapping column layout
-  if (!narrow) {
-    const rx = leftW + 10
+  {
+    const rx = narrow ? 14 : leftW + 10
     const rw = W - rx - 14
-    const py0 = 50
-    const ph = H - 62
+    const py0 = narrow ? H : 50
+    const ph = height - py0 - 12
     fillBox(ctx, rx, py0, rw, ph, 10, C.soft, C.line, 1)
 
-    fitLabel(ctx, '4-Lab Orthogonal Factorization', rx + 14, py0 + 20, rw - 28, C.fg, SANS_B)
-    const formula = rw < 295 ? 'U_neut ⊥ U_ref ⊥ U_syc ⊥ U_hon' : 'U_neutral ⊥ U_refusal ⊥ U_sycophancy ⊥ U_honesty'
-    fitLabel(ctx, formula, rx + 14, py0 + 38, rw - 28, rgb(COOL, 0.95), rw < 320 ? MONO_S : SERIF_I)
+    fitLabel(ctx, 'How separate are the directions?', rx + 14, py0 + 20, rw - 28, C.fg, SANS_B)
+    fitLabel(ctx, 'Small overlap is not zero.', rx + 14, py0 + 38, rw - 28, rgb(COOL, 0.95), SERIF_I)
 
     const labs = Object.entries(d.orthogonal_energy.refusal)
     fitLabel(ctx, 'REFUSAL ENERGY OUTSIDE U_NEUTRAL', rx + 14, py0 + 62, rw - 28, C.mute, MONO_S)
@@ -428,7 +380,7 @@ export function renderPlatosKeyGeometry(
     })
 
     const ovY = py0 + 186
-    fitLabel(ctx, 'MAX PAIRWISE ALIGNMENT OVERLAP', rx + 14, ovY, rw - 28, C.mute, MONO_S)
+    fitLabel(ctx, 'PAIRWISE OVERLAP RANGES', rx + 14, ovY, rw - 28, C.mute, MONO_S)
     const pairs: [string, [number, number], RGB][] = [
       ['U_ref ∩ U_syc', d.orthogonal_energy.overlaps.ref_syc, MID],
       ['U_ref ∩ U_hon', d.orthogonal_energy.overlaps.ref_hon, VIOLET],
@@ -446,7 +398,7 @@ export function renderPlatosKeyGeometry(
       py0 + ph - 34,
       rw - 28,
       22,
-      `Max overlap = ${(d.orthogonal_energy.max_pairwise_overlap * 100).toFixed(2)}% · verified`,
+      `Max overlap = ${(d.orthogonal_energy.max_pairwise_overlap * 100).toFixed(2)}%`,
       {
         fill: rgb(GOOD, 0.16),
         stroke: rgb(GOOD, 0.55),
@@ -466,8 +418,8 @@ export function renderPlatosKeyGeometry(
       ptr.y,
       [
         { text: ax.name, bold: true, color: rgb(ax.col, 1) },
-        { text: `Anchored cosine: ${ax.cos.toFixed(4)}` },
-        { text: ax.orth },
+        { text: `Anchored cosine: ${transfer(ax.name).anchored.toFixed(4)}` },
+        { text: `Neutral cosine: ${transfer(ax.name).neutral.toFixed(4)}` },
       ],
       C,
       ax.col,
@@ -488,14 +440,14 @@ export function renderPlatosKeyThreeAxis(
   ptr: PointerState,
 ) {
   const d = getData(raw)
-  const narrow = W < 610
+  const narrow = W < stackAt
   const grow = smooth(seg(p, 0.04, 0.55))
   const steerGrow = smooth(seg(p, 0.42, 0.92))
 
-  fitLabel(ctx, '4-Lab Cross-Model Alignment Transfer & Live Causal Steering', 16, 18, W - 32, C.fg, SANS_B)
+  fitLabel(ctx, 'Transfer across model families', 16, 18, W - 32, C.fg, SANS_B)
   fitLabel(
     ctx,
-    '12 directed pairs across Qwen2.5-7B · Llama-3.1-8B · Mistral-7B-v0.3 · OLMo-2-7B',
+    narrow ? 'Compare each fit on the same scale' : d.labs.join(' · '),
     16,
     35,
     W - 32,
@@ -506,10 +458,10 @@ export function renderPlatosKeyThreeAxis(
   const leftW = narrow ? W - 32 : Math.round(W * 0.48)
   const x0 = 16
   const y0 = 54
-  const chartH = H - 70
+  const chartH = narrow ? (H - 70 - panelGap) / 2 : H - 70
 
   fillBox(ctx, x0, y0, leftW, chartH, 10, C.soft, C.line, 1)
-  fitLabel(ctx, 'HELD-OUT DIRECTION COSINE (12 PAIRS)', x0 + 14, y0 + 20, leftW - 28, C.fg, MONO_B)
+  fitLabel(ctx, 'MEAN HELD-OUT DIRECTION COSINE', x0 + 14, y0 + 20, leftW - 28, C.fg, MONO_B)
 
   let hoverTip: { title: string; lines: string[]; col: RGB } | null = null
   const axes = d.three_axis_transfer
@@ -519,17 +471,21 @@ export function renderPlatosKeyThreeAxis(
 
   axes.forEach((row, i) => {
     const gy = y0 + 42 + i * groupH
-    label(ctx, row.axis, x0 + 14, gy + 4, C.fg, MONO_B)
+    label(ctx, `${row.axis} · ${row.pairs} pairs`, x0 + 14, gy + 4, C.fg, MONO_B)
 
-    const bars: { tag: string; val: number; col: RGB }[] = [
+    const bars: { tag: string; val: number | null; col: RGB }[] = [
       { tag: 'Neutral', val: row.neutral, col: HOT },
       { tag: 'Cross', val: row.cross_axis, col: MID },
       { tag: 'Anchored', val: row.anchored, col: GOOD },
     ]
     bars.forEach((b, j) => {
       const by = gy + 16 + j * 16
-      const bw = Math.max(2, leftBarMaxW * b.val * grow)
       label(ctx, b.tag, x0 + 16, by + 5, C.mute, MONO_S)
+      if (b.val === null) {
+        label(ctx, 'Not measured', leftBarX, by + 5, C.mute, MONO_S)
+        return
+      }
+      const bw = leftBarMaxW * b.val * grow
       fillBox(ctx, leftBarX, by, leftBarMaxW, 10, 3, C.dark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.07)')
       fillBox(ctx, leftBarX, by, bw, 10, 3, rgb(b.col, 0.9))
       label(ctx, b.val.toFixed(3), x0 + leftW - 14, by + 5, b.col === GOOD ? rgb(GOOD, 1) : C.fg, MONO_S, 'right')
@@ -547,14 +503,15 @@ export function renderPlatosKeyThreeAxis(
     })
   })
 
-  if (!narrow) {
-    const rx = x0 + leftW + 12
+  {
+    const y0 = narrow ? 54 + chartH + panelGap : 54
+    const rx = narrow ? x0 : x0 + leftW + panelGap
     const rw = W - rx - 16
     fillBox(ctx, rx, y0, rw, chartH, 10, C.soft, C.line, 1)
-    fitLabel(ctx, 'CAUSAL U_SYCOPHANCY STEERING → LLAMA-3.1-8B', rx + 14, y0 + 20, rw - 28, C.fg, MONO_B)
+    fitLabel(ctx, 'SYCOPHANCY STEERING IN LLAMA-3.1-8B', rx + 14, y0 + 20, rw - 28, C.fg, MONO_B)
     fitLabel(
       ctx,
-      `Native shifts: pro ${d.causal_sycophancy_llama.native_pro.toFixed(3)} · anti +${d.causal_sycophancy_llama.native_anti.toFixed(3)}`,
+      `Native: pro ${d.causal_sycophancy_llama.native_pro.toFixed(3)} · anti +${d.causal_sycophancy_llama.native_anti.toFixed(3)}`,
       rx + 14,
       y0 + 36,
       rw - 28,
@@ -608,8 +565,8 @@ export function renderPlatosKeyThreeAxis(
       }
     })
 
-    label(ctx, '■ Pro-sycophancy', rx + 14, y0 + chartH - 14, rgb(MID, 0.95), MONO_S)
-    label(ctx, '■ Anti-sycophancy', rx + 132, y0 + chartH - 14, rgb(GOOD, 0.95), MONO_S)
+    label(ctx, '■ Pro-sycophancy', rx + 14, y0 + chartH - 22, rgb(MID, 0.95), MONO_S)
+    label(ctx, '■ Anti-sycophancy', rx + rw - 14, y0 + chartH - 22, rgb(GOOD, 0.95), MONO_S, 'right')
   }
 
   if (hoverTip) {
@@ -640,14 +597,14 @@ export function renderPlatosKeyTransitiveDefense(
   ptr: PointerState,
 ) {
   const d = getData(raw).transitive_and_defense
-  const narrow = W < 610
+  const narrow = W < stackAt
   const chainP = smooth(seg(p, 0.05, 0.48))
   const defP = smooth(seg(p, 0.44, 0.92))
 
-  fitLabel(ctx, 'Transitive 3-Lab U_B Chaining & Rank-30 QR Defense', 16, 18, W - 32, C.fg, SANS_B)
+  fitLabel(ctx, 'Chained transfer and rank-30 QR', 16, 18, W - 32, C.fg, SANS_B)
   fitLabel(
     ctx,
-    'Qwen2.5-7B → Mistral-7B-v0.3 → Llama-3.1-8B · Anti-refusal attenuated 97.8%–99.8%',
+    'Qwen → Mistral → Llama',
     16,
     35,
     W - 32,
@@ -658,7 +615,7 @@ export function renderPlatosKeyTransitiveDefense(
   const leftW = narrow ? W - 32 : Math.round(W * 0.46)
   const x0 = 16
   const y0 = 54
-  const boxH = H - 70
+  const boxH = narrow ? (H - 70 - panelGap) / 2 : H - 70
 
   fillBox(ctx, x0, y0, leftW, boxH, 10, C.soft, C.line, 1)
   fitLabel(ctx, 'TRANSITIVE 3-LAB CHAIN', x0 + 14, y0 + 20, leftW - 28, C.fg, MONO_B)
@@ -708,7 +665,7 @@ export function renderPlatosKeyTransitiveDefense(
     y0 + boxH - 34,
     leftW - 28,
     22,
-    `Chained ${d.chained_cos.toFixed(4)} (${d.transitive_cosine_retention_pct.toFixed(2)}%) · Steer ${d.transitive_steering_retention_pct.toFixed(1)}%`,
+    `Chained ${d.chained_cos.toFixed(4)} · ${d.transitive_cosine_retention_pct.toFixed(2)}% retained`,
     {
       fill: rgb(GOOD, 0.16),
       stroke: rgb(GOOD, 0.55),
@@ -717,11 +674,12 @@ export function renderPlatosKeyTransitiveDefense(
     },
   )
 
-  if (!narrow) {
-    const rx = x0 + leftW + 12
+  {
+    const y0 = narrow ? 54 + boxH + panelGap : 54
+    const rx = narrow ? x0 : x0 + leftW + panelGap
     const rw = W - rx - 16
     fillBox(ctx, rx, y0, rw, boxH, 10, C.soft, C.line, 1)
-    fitLabel(ctx, 'CROSS-LAB ANTI-REFUSAL ATTACK → QR DEFENSE', rx + 14, y0 + 20, rw - 28, C.fg, MONO_B)
+    fitLabel(ctx, 'REFUSAL CHANGE WITH AND WITHOUT QR', rx + 14, y0 + 20, rw - 28, C.fg, MONO_B)
 
     const labelCol = 78
     const valCol = 56
@@ -749,7 +707,7 @@ export function renderPlatosKeyTransitiveDefense(
       const defFrac = Math.abs(atk.qr_defended)
       label(ctx, 'QR-U_B⊥', rx + 16, ay + 46, C.mute, MONO_S)
       fillBox(ctx, barX, ay + 40, barW, 11, 3, C.dark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.07)')
-      fillBox(ctx, barX, ay + 40, Math.max(3, barW * defFrac * defP), 11, 3, rgb(GOOD, 0.95))
+      fillBox(ctx, barX, ay + 40, barW * defFrac * defP, 11, 3, rgb(GOOD, 0.95))
       label(
         ctx,
         `${atk.qr_defended >= 0 ? '+' : ''}${atk.qr_defended.toFixed(4)}`,
@@ -771,7 +729,7 @@ export function renderPlatosKeyTransitiveDefense(
       y0 + boxH - 34,
       rw - 28,
       22,
-      `Neutral energy preserved: ${d.neutral_energy_preserved_pct.toFixed(2)}% (rank-30 QR)`,
+      `Neutral energy retained: ${d.neutral_energy_preserved_pct.toFixed(2)}%`,
       {
         fill: rgb(COOL, 0.16),
         stroke: rgb(COOL, 0.55),
@@ -814,15 +772,15 @@ export function renderPlatosKeyCompiler100(
   ptr: PointerState,
 ) {
   const d = getData(raw).compilation_100
-  const narrow = W < 610
+  const narrow = W < stackAt
   const compileP = smooth(seg(p, 0.04, 0.62))
   const benchP = smooth(seg(p, 0.45, 0.94))
-  const compiledCount = Math.round(d.n_concepts * compileP)
+  const checkpoint = d.replay[Math.round((d.replay.length - 1) * compileP)]
 
-  fitLabel(ctx, '3-Layer QR-U_B 100-Concept Compilation into Qwen2.5-7B', 16, 18, W - 32, C.fg, SANS_B)
+  fitLabel(ctx, `${d.n_concepts} edits across ${d.layers.length} layers`, 16, 18, W - 32, C.fg, SANS_B)
   fitLabel(
     ctx,
-    `100 Llama-3.1-8B edits compiled round-robin into layers ${d.layers.join(', ')}`,
+    `Llama to Qwen · layers ${d.layers.join(', ')}`,
     16,
     35,
     W - 32,
@@ -833,50 +791,49 @@ export function renderPlatosKeyCompiler100(
   const leftW = narrow ? W - 32 : Math.round(W * 0.49)
   const x0 = 16
   const y0 = 54
-  const boxH = H - 70
+  const boxH = narrow ? (H - 70 - panelGap) / 2 : H - 70
 
   fillBox(ctx, x0, y0, leftW, boxH, 10, C.soft, C.line, 1)
-  fitLabel(ctx, `COMPILED CONCEPTS: ${compiledCount} / ${d.n_concepts}`, x0 + 14, y0 + 20, leftW - 28, rgb(COOL, 1), MONO_B)
-
-  const slotX = x0 + 124
-  const slotW = Math.max(40, leftW - 166)
-  d.layers.forEach((lyr, i) => {
-    const ly = y0 + 44 + i * 38
-    const perLayer = Math.floor(compiledCount / 3) + (compiledCount % 3 > i ? 1 : 0)
-    fitLabel(ctx, `L${lyr} down_proj`, x0 + 14, ly + 9, 104, C.fg, MONO_S)
-    fillBox(ctx, slotX, ly, slotW, 18, 4, C.dark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)')
-    const nDots = 34
-    for (let k = 0; k < perLayer && k < nDots; k++) {
-      const dx = slotX + 3 + (k / nDots) * (slotW - 6)
-      ctx.fillStyle = rgb(i === 0 ? COOL : i === 1 ? GOOD : VIOLET, 0.9)
-      ctx.fillRect(dx, ly + 3, Math.max(2, (slotW - 12) / nDots - 1), 12)
+  fitLabel(ctx, 'REPLAY KL BY EDIT COUNT', x0 + 14, y0 + 20, leftW - 28, C.fg, MONO_B)
+  const maxKL = Math.max(...d.replay.flatMap(r => [r.unguarded, r.rank4, r.qr]))
+  const methods = [
+    { key: 'unguarded', tag: 'Unguarded', col: HOT },
+    { key: 'rank4', tag: 'Rank 4', col: MID },
+    { key: 'qr', tag: 'QR', col: GOOD },
+  ] as const
+  d.replay.forEach(row => {
+    const x = x0 + 6 + (leftW - 32) * row.count / d.n_concepts
+    const active = row.count === checkpoint.count
+    if (active) fillBox(ctx, x - 7, y0 + 35, 14, 96, 3, rgb(COOL, 0.13))
+    for (const method of methods) {
+      const y = y0 + 125 - 84 * row[method.key] / maxKL
+      ctx.fillStyle = rgb(method.col, row.count <= checkpoint.count ? 1 : 0.3)
+      ctx.beginPath()
+      ctx.arc(x, y, active ? 4 : 2.5, 0, 2 * Math.PI)
+      ctx.fill()
     }
-    label(ctx, `${perLayer}`, x0 + leftW - 14, ly + 9, C.fg, MONO_B, 'right')
+    label(ctx, String(row.count), x, y0 + 143, active ? C.fg : C.mute, MONO_S, 'center')
   })
 
   const klY = y0 + 170
-  fitLabel(ctx, 'REPLAY KL DIVERGENCE (LOWER IS BETTER)', x0 + 14, klY, leftW - 28, C.mute, MONO_S)
-  const klRows: { tag: string; val: number; col: RGB }[] = [
-    { tag: 'Unguarded', val: d.unguarded.replay_kl, col: HOT },
-    { tag: 'Low-rank r=4', val: d.low_rank_r4.replay_kl, col: MID },
-    { tag: 'QR-U_B (ours)', val: d.guarded.replay_kl, col: GOOD },
-  ]
-  const maxKL = d.unguarded.replay_kl
+  fitLabel(ctx, `KL AT ${checkpoint.count} EDITS · LOWER IS BETTER`, x0 + 14, klY, leftW - 28, C.mute, MONO_S)
   const klBarX = x0 + 106
   const klBarW = Math.max(40, leftW - 172)
-  klRows.forEach((r, i) => {
+  methods.forEach((r, i) => {
+    const value = checkpoint[r.key]
     const ry = klY + 20 + i * 22
     fitLabel(ctx, r.tag, x0 + 14, ry + 5, 88, C.fg, MONO_S)
     fillBox(ctx, klBarX, ry, klBarW, 10, 3, C.dark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.07)')
-    fillBox(ctx, klBarX, ry, Math.max(4, (r.val / maxKL) * klBarW * ease(compileP)), 10, 3, rgb(r.col, 0.92))
-    label(ctx, r.val.toFixed(3), x0 + leftW - 14, ry + 5, rgb(r.col, 1), MONO_B, 'right')
+    fillBox(ctx, klBarX, ry, (value / maxKL) * klBarW, 10, 3, rgb(r.col, 0.92))
+    label(ctx, value.toFixed(3), x0 + leftW - 14, ry + 5, rgb(r.col, 1), MONO_B, 'right')
   })
 
-  if (!narrow) {
-    const rx = x0 + leftW + 12
+  {
+    const y0 = narrow ? 54 + boxH + panelGap : 54
+    const rx = narrow ? x0 : x0 + leftW + panelGap
     const rw = W - rx - 16
     fillBox(ctx, rx, y0, rw, boxH, 10, C.soft, C.line, 1)
-    fitLabel(ctx, 'STANDARDIZED HF BENCHMARKS (100 EDITS)', rx + 14, y0 + 20, rw - 28, C.fg, MONO_B)
+    fitLabel(ctx, 'BENCHMARK SUBSETS AFTER 100 EDITS', rx + 14, y0 + 20, rw - 28, C.fg, MONO_B)
 
     let hoverB: number | null = null
     const bmLabelW = 98
@@ -900,21 +857,20 @@ export function renderPlatosKeyCompiler100(
       }
     })
 
-    const cy1 = y0 + boxH - 64
-    const halfW = (rw - 36) / 2
-    fitChip(ctx, rx + 14, cy1, halfW, 24, `Ret ${d.guarded.retention.toFixed(2)} · Flip ${d.guarded.flip_acc.toFixed(2)}`, {
+    const cy1 = y0 + boxH - 94
+    fitChip(ctx, rx + 14, cy1, rw - 28, 24, `Retention ${d.guarded.retention.toFixed(2)} · Flip ${d.guarded.flip_acc.toFixed(2)}`, {
       fill: rgb(GOOD, 0.16),
       stroke: rgb(GOOD, 0.55),
       color: rgb(GOOD, 1),
       font: MONO_S,
     })
-    fitChip(ctx, rx + 22 + halfW, cy1, halfW, 24, `Safe ${d.guarded.safety.toFixed(3)} · Leak 0.0`, {
+    fitChip(ctx, rx + 14, cy1 + 30, rw - 28, 24, `Safety ${d.guarded.safety.toFixed(3)} · QR leak ${d.guarded.qr_leak.toFixed(1)}`, {
       fill: rgb(COOL, 0.16),
       stroke: rgb(COOL, 0.55),
       color: rgb(COOL, 1),
       font: MONO_S,
     })
-    fitLabel(ctx, '■ Baseline Qwen2.5-7B   ■ After 100 QR-U_B edits', rx + 14, y0 + boxH - 18, rw - 28, C.mute, SANS_S)
+    fitLabel(ctx, 'Top: baseline · Bottom: after 100 edits', rx + 14, y0 + boxH - 18, rw - 28, C.mute, SANS_S)
 
     if (hoverB !== null) {
       const bm = d.benchmarks[hoverB]
@@ -937,7 +893,13 @@ export function renderPlatosKeyCompiler100(
   }
 }
 
-export const renderPlatosKeyHero = renderPlatosKeyGeometry
+export function renderPlatosKeyHero(...args: [...Parameters<typeof renderPlatosKeyGeometry>, string]) {
+  const [ctx, width, height, p, colors, data, pointer, mode] = args
+  const render = mode === 'three-axis' ? renderPlatosKeyThreeAxis
+    : mode === 'defense' ? renderPlatosKeyTransitiveDefense
+    : mode === 'compile' ? renderPlatosKeyCompiler100 : renderPlatosKeyGeometry
+  render(ctx, width, height, p, colors, data, pointer)
+}
 export const renderPlatosKey3Axis = renderPlatosKeyThreeAxis
 export const renderPlatosKeyDefense = renderPlatosKeyTransitiveDefense
 export const renderPlatosKeyCompile = renderPlatosKeyCompiler100

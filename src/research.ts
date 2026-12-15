@@ -112,6 +112,63 @@ export const researchRepos: ResearchRepo[] = [
     ],
   },
   {
+    slug: 'neo',
+    category: 'evaluation',
+    name: 'Neo — Certified Continual Learning Across Byzantine Spot Meshes',
+    repo: 'neo',
+    releaseLabel: 'v0.7.0 · 18-epoch WAN campaign · Epoch 624 matched-dollar',
+    tagline:
+      'Verifiable continual post-training on cheap preemptible spot GPUs, with every promotion certified zero-regression by a Rust governor anyone can re-run.',
+    question:
+      'At a fixed dollar budget, can a decentralized mesh of preemptible spot GPUs certify a continual-learning capability gain that centralized training cannot—because centralized runs blow through the KL trust region even when explicitly KL-regularized?',
+    headline:
+      'At $3.50 per arm (Epoch 624, pre-registered), Neo’s 4× L40S spot mesh was the only arm to certify: +8.575 pp raw MATH lift with an anytime-valid lower bound of +2.74 pp, cumulative KL 0.0139, and 2.78 certified pp/$, while both centralized H100 controls—unconstrained and KL-regularized (β=0.04)—were rejected for trust-region violations and certify 0.00 pp/$. At the smaller $1.00 cap both arms failed to certify at all, an honest falsification we publish alongside the positive.',
+    notShown:
+      'One budget point ($3.50/arm), one model scale (8B), one continual task pair (MATH onto GSM8K), and a single-owner same-provider spot mesh rather than independent operators; Arm B’s raw lift-per-dollar lead over the KL-regularized control is only 1.11×, so the decisive separation is certification itself, not throughput.',
+    results: [
+      { value: '2.78 vs 0.00', label: 'certified zero-regression lift per dollar, Neo spot mesh vs both centralized H100 controls (Epoch 624)' },
+      { value: '0.0139 vs 0.077 / 0.209', label: 'cumulative KL inside the ≤ 0.05 trust region: Neo vs KL-regularized / unconstrained centralized' },
+      { value: '5.6×–15×', label: 'lower cumulative KL than the centralized arms at matched raw MATH lift (+8.575 vs +8.75 pp)' },
+      { value: '3/3 + 1', label: 'honest workers admitted by live 36-layer Freivalds TCP under 25% preemption; the layer-17 Byzantine poison worker was never admitted' },
+    ],
+    install: [
+      {
+        label: 'Git',
+        note: 'Rust workspace (neo_node, neo_verify) + Python benchmarks; Modal for the GPU mesh',
+        command: `git clone ${GH}/neo.git && cd neo && cargo build --release`,
+      },
+      {
+        label: 'Source',
+        command: `curl -L ${GH}/neo/archive/refs/tags/v0.7.0.tar.gz | tar xz`,
+      },
+    ],
+    reproduce: './replication/verify_replication.sh',
+    usage: [
+      {
+        title: 'Re-verify every governor verdict offline',
+        note: 'One command re-checks Epochs 616–624 including both matched-dollar arms and the live Base Sepolia settlement receipts.',
+        code: './replication/verify_replication.sh',
+      },
+      {
+        title: 'Certify a single epoch through the Rust gate',
+        note: 'Covariate-adjusted anytime EB+MDL lower confidence bounds plus the cumulative-KL trust region decide Promote or Reject.',
+        code: 'cargo run --release -p neo-cli --bin neo_verify -- replication/artifacts/canonical_epoch_bundle.json',
+      },
+    ],
+    limits: [
+      'At the $1.00/arm budget cap neither arm certifies (Epoch 623): the nullspace path is safety-faithful but needs enough rollout budget to clear the EB+MDL lower confidence bound.',
+      'Single-owner, single-provider spot mesh; multi-operator trust across independent owners is demonstrated at smaller scale (Epoch 617) but not in the matched-dollar head-to-head.',
+      'The certification win holds at one budget point; nothing yet shows the advantage survives at 70B scale or across continual chains longer than the two-epoch chain demonstrated so far.',
+    ],
+    docs: [
+      { label: 'Preprint PDF', path: 'blob/main/paper/neo_preprint.pdf' },
+      { label: 'B7b pre-registration', path: 'blob/main/benchmarks/b7_matched_dollar/PREREGISTRATION_B7B.md' },
+      { label: 'Epoch 624 receipt', path: 'blob/main/benchmarks/b7_matched_dollar/b7b_epoch624_matched_dollar_receipt.json' },
+      { label: 'Spend ledger', path: 'blob/main/docs/spend-ledger.md' },
+      { label: 'README', path: '#readme' },
+    ],
+  },
+  {
     slug: 'abzu-substrate',
     category: 'security',
     name: 'Abzu — Verifiable Distributed Operating Substrate',

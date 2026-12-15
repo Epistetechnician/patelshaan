@@ -144,6 +144,32 @@ export const archs: Record<string, MermaidArchSpec> = {
       'Skill promotions pass provenance, 12 active deterministic lanes, Landlock sandboxing, and paired cluster bootstrap evaluation into an append-only Merkle ledger; the noisy authority lane stays visibly off.',
   },
 
+  neo: {
+    title: 'Neo — Certified Continual RLVR Across a Preemptible Spot Mesh',
+    diagram: `flowchart TB
+    W(["W&#8326;&#8321;&#8328; checkpoint<br/>GSM8K-promoted Qwen3-8B"]) ==> SHARD["Frontier-band curriculum<br/>disjoint shards · p &#8712; [0.1, 0.6]"]
+
+    subgraph MESH["4× L40S spot mesh · 25% preemption"]
+        direction TB
+        W0["Worker 0<br/>Dr. GRPO · rank-288 nullspace"]
+        W1["Worker 1<br/>Dr. GRPO · rank-288 nullspace"]
+        W2["Worker 2<br/>Dr. GRPO · rank-288 nullspace"]
+        W3["Worker 3<br/>preempted · $0.44 counted"]
+    end
+
+    SHARD ==> MESH
+    W0 & W1 & W2 ==> TCP["36-layer MultiLayerFreivaldsProof<br/>live TCP admission · TLS + PQ auth"]
+    W3 -. "never rejoined" .-> TCP
+    POISON["Byzantine lane<br/>layer-17 poison"] -. "never admitted<br/>fails proof construction" .-> TCP
+
+    TCP ==> AGG["ClippedGossip aggregation<br/>arrival-order invariant · leak 6.2e-34"]
+    AGG ==> GOV{"Shared H100 dual-domain governor<br/>EB+MDL LCB > 0.02 · core LCB > 0<br/>cum KL ≤ 0.05 · safety ≥ 0.99"}
+    GOV == "+8.575 pp MATH · +0.83 pp GSM8K<br/>cum KL 0.0139 · 2.78 certified pp/$" ==> PROMOTE[("PROMOTE<br/>SHA-256 receipt · Base Sepolia")]
+    GOV -. "trust-region violation<br/>A1 4.19× · A2 1.55× over" .-> REJ["REJECT<br/>both centralized H100 controls<br/>certified 0.00 pp/$"]`,
+    caption:
+      'Every weight delta is nullspace-projected before training and proof-verified before aggregation; the governor — not the trainer — decides promotion, and the same gate that promoted the mesh rejected both centralized controls at matched dollars.',
+  },
+
   'hsi-lab': {
     title: 'Frozen Experiment Packets (E1–E10) & Receipt Recompute',
     diagram: `flowchart TB

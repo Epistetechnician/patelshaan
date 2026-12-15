@@ -18,6 +18,11 @@
     "finding": "Every time a model asks whether it improved, it learns something about the test. Charging for those answers kept the ledger from certifying a false gain in 59,200 simulated runs.",
     "limit": "The proposals were scripted. A live coding agent might use the feedback differently."
   },
+  "neo": {
+    "question": "Can cheap spot GPUs certify what centralized training cannot?",
+    "finding": "At the same $3.50 budget, the spot mesh was the only arm to certify: +8.575 pp raw MATH lift with an anytime-valid lower bound of +2.74 pp inside the KL trust region; both centralized H100 controls, even the KL-regularized one, violated the region and certified nothing.",
+    "limit": "One budget point, one 8B model, one task pair, and a single-owner mesh."
+  },
   "sacred-geography-kailas": {
     "question": "Does a pilgrimage follow a clock or a route?",
     "finding": "In accounts of the walk around Mount Kailash, the meaning of a ritual tracked where the walker stood more closely than when they arrived.",

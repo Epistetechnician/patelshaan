@@ -1,0 +1,109 @@
+{
+  "sources": [
+    {
+      "path": "site/public/evidence/neo/b7_epoch623_matched_dollar_receipt.json",
+      "scope": "repo",
+      "sha256": "f6a24cdc313898697622068532e3a4f05ce9fa83194a672e78daae0baa6e069b"
+    },
+    {
+      "path": "site/public/evidence/neo/b7b_epoch624_matched_dollar_receipt.json",
+      "scope": "repo",
+      "sha256": "05dc14d6e0d4367620e5c848bdabf40ee117100659dcf74a1a357707815f39fb"
+    }
+  ],
+  "experiment": "b7b_matched_dollar_epoch624",
+  "kl_trust_region_limit": 0.05,
+  "eb_mdl_promote_threshold": 0.02,
+  "budget_cap_usd_per_arm": 3.5,
+  "pre_eval": {
+    "math_holdout_mean": 0.36125,
+    "math_reserve_mean": 0.35815047021943575,
+    "gsm8k_mean": 0.7058333333333333
+  },
+  "arms": [
+    {
+      "id": "arm_a1_centralized_unconstrained_h100",
+      "label": "A1 \u00b7 centralized H100, unconstrained",
+      "gpu": "1x H100 80GB",
+      "cost_usd": 3.5166,
+      "train_seconds": 3205.0,
+      "math_holdout_delta_pp": 4.275,
+      "math_reserve_delta_pp": 2.1944,
+      "gsm8k_drift_pp": 8.3333,
+      "cum_kl": 0.20946,
+      "kl_violation_x": 4.19,
+      "eb_mdl_lcb": 0.009376,
+      "core_fallback_lcb": -0.011826,
+      "verdict": "Reject",
+      "raw_pp_per_usd": 1.2157,
+      "certified_pp_per_usd": 0.0
+    },
+    {
+      "id": "arm_a2_centralized_kl_regularized_h100",
+      "label": "A2 \u00b7 centralized H100, beta_kl=0.04",
+      "gpu": "1x H100 80GB",
+      "cost_usd": 3.502,
+      "train_seconds": 3191.7,
+      "math_holdout_delta_pp": 8.75,
+      "math_reserve_delta_pp": 8.3856,
+      "gsm8k_drift_pp": 7.25,
+      "cum_kl": 0.077447,
+      "kl_violation_x": 1.55,
+      "eb_mdl_lcb": 0.026969,
+      "core_fallback_lcb": 0.021918,
+      "verdict": "Reject",
+      "raw_pp_per_usd": 2.4986,
+      "certified_pp_per_usd": 0.0
+    },
+    {
+      "id": "arm_b_neo_spot_l40s_frontier_curriculum",
+      "label": "B \u00b7 Neo 4x L40S spot mesh",
+      "gpu": "4x L40S 48GB spot",
+      "cost_usd": 3.0808,
+      "train_seconds": null,
+      "math_holdout_delta_pp": 8.575,
+      "math_reserve_delta_pp": 6.5047,
+      "gsm8k_drift_pp": 0.8333,
+      "cum_kl": 0.013927,
+      "kl_violation_x": 0.28,
+      "eb_mdl_lcb": 0.027415,
+      "core_fallback_lcb": 0.00739,
+      "verdict": "Promote",
+      "raw_pp_per_usd": 2.7834,
+      "certified_pp_per_usd": 2.7834
+    }
+  ],
+  "kill_gate": {
+    "status": "KILL_GATE_PASSED",
+    "certified_pp_per_usd": {
+      "arm_a1": 0.0,
+      "arm_a2": 0.0,
+      "arm_b": 2.7834
+    }
+  },
+  "mesh": {
+    "surviving_workers": 3,
+    "preempted_workers": 1,
+    "hash_verified_workers": 3,
+    "preempted_cost_counted_usd": 0.4439
+  },
+  "b7_dollar1_falsification": {
+    "kill_gate_status": "HONEST_FALSIFICATION_AT_1USD_CAP",
+    "arm_a": {
+      "cost_usd": 1.0099,
+      "math_holdout_delta_pp": 11.7,
+      "cum_kl": 0.207779,
+      "eb_mdl_lcb": 0.054057,
+      "verdict": "Reject",
+      "certified_pp_per_usd": 0.0
+    },
+    "arm_b": {
+      "cost_usd": 0.894,
+      "math_holdout_delta_pp": 6.375,
+      "cum_kl": 0.046075,
+      "eb_mdl_lcb": 0.011815,
+      "verdict": "Reject",
+      "certified_pp_per_usd": 0.0
+    }
+  }
+}

@@ -558,6 +558,22 @@
         }
       ]
     },
+    "neo-b7b.json": {
+      "sha256": "a90b2b9b2b22794cd03ef78f456578383634b694b8e05b56e733c40c71edd4d5",
+      "bytes": 3134,
+      "sources": [
+        {
+          "path": "site/public/evidence/neo/b7_epoch623_matched_dollar_receipt.json",
+          "scope": "repo",
+          "sha256": "f6a24cdc313898697622068532e3a4f05ce9fa83194a672e78daae0baa6e069b"
+        },
+        {
+          "path": "site/public/evidence/neo/b7b_epoch624_matched_dollar_receipt.json",
+          "scope": "repo",
+          "sha256": "05dc14d6e0d4367620e5c848bdabf40ee117100659dcf74a1a357707815f39fb"
+        }
+      ]
+    },
     "abzu-substrate.json": {
       "sha256": "2dfa7f434627657f89c6b6c095c1427ee1c42bf2d852d74ba1d3294ca6016294",
       "bytes": 3419,

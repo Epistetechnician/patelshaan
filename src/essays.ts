@@ -771,6 +771,125 @@ for t, x_t in enumerate(holdout_stream, start=1):
     ],
   },
 
+  neo: {
+    callout:
+      'Post-training an open-weight model on a new task silently degrades the tasks it already had. Neo continual-trains across a mesh of cheap preemptible spot GPUs inside a recursive nullspace constraint, and refuses to call any run a success unless a Rust governor certifies the gain with zero regression—so the interesting question is not whether it learns, but what it can *prove* per dollar.',
+    tldr: {
+      problem:
+        'At a fixed dollar budget, can cheap preemptible spot GPUs certify a continual-learning gain that centralized training cannot—even when the centralized control is explicitly KL-regularized?',
+      fix:
+        'Train on a 4-worker preemptible spot mesh with rank-288 recursive nullspace projection and frontier-band active curriculum, admit worker deltas through live 36-layer Freivalds proofs over TCP, and gate every promotion through covariate-adjusted anytime-valid EB+MDL lower confidence bounds plus a cumulative-KL trust region in Rust.',
+      proof:
+        'At `$3.50` per arm (Epoch 624), the spot mesh was the only arm `neo_verify` promotes: `+8.575 pp` raw MATH lift with an anytime-valid lower bound of `+2.74 pp`, cumulative KL `0.0139`, and `2.78` certified pp/`$`; both centralized H100 controls—unconstrained and KL-regularized at `β = 0.04`—violated the trust region (`0.209` and `0.077` cumulative KL) and certified `0.00`.',
+      boundary:
+        'One budget point, one 8B model, one task pair, and a single-owner same-provider mesh. At a `$1.00` budget cap neither the mesh nor the centralized control certifies anything, and we publish that null beside the positive.',
+    },
+    sections: [
+      {
+        title: 'The problem: a continual gain nobody can certify is not a gain',
+        body: [
+          'Continual post-training asks a model to learn task B without forgetting task A. The failure mode is not visible in the new-task score: unconstrained RLVR climbs the new benchmark while silently drifting away from the weights that made the old one safe. The standard mitigation—penalizing divergence from the reference policy—helps, but the penalty is a soft preference, not a guarantee. When the run finishes, nobody can say precisely what was preserved.[^neo-kl]',
+          'Neo treats the whole question as a certification problem. Every weight delta is projected into the nullspace of the protected task’s covariances before application, so the protected function cannot move in exact arithmetic; what little movement remains is then measured, not assumed: a cumulative trust region $\\sum_t \\mathrm{KL}\\!\\left(\\pi_\\theta^{(t)} \\,\\|\\, \\pi_\\mathrm{ref}\\right) \\le 0.05$, a retention floor on the protected task, and a covariate-adjusted anytime-valid Empirical-Bernstein + MDL lower confidence bound on true held-out gain that must clear `0.02`.[^neo-ebmdl] The verdict is computed by `neo_verify`—a small Rust binary that anyone can re-run offline against the sealed receipt. A gain the gate cannot certify is scored as zero, however large the raw benchmark lift.',
+        ],
+        sidenotes: [
+          {
+            id: 'neo-kl',
+            text: 'KL regularization subtracts $\\beta \\cdot \\mathrm{KL}(\\pi_\\theta \\| \\pi_\\mathrm{ref})$ from the reward. It biases optimization toward the reference but commits to no hard bound: the cumulative drift is whatever the optimization landscape made it. A2 shows this empirically—`β = 0.04` cuts cumulative KL nearly threefold yet still lands `1.55×` outside the trust region.',
+          },
+          {
+            id: 'neo-ebmdl',
+            text: 'The Empirical-Bernstein betting martingale is weighted by prefix-free MDL priors and adjusted for pre-update covariates, so the lower confidence bound stays valid at any stopping time even under adaptive curriculum selection. This is the same e-process lineage as the Holdout Ledger work, here governing live weight updates instead of a sealed test set.',
+          },
+        ],
+      },
+      {
+        title: 'Three arms, one budget: the Epoch 624 matched-dollar experiment',
+        body: [
+          'The B7b protocol was pre-registered before any GPU spun up: `$3.50` of compute per arm at live public prices, the same `Qwen3-8B` checkpoint (`W_618`, already promoted once on GSM8K), the same continual task pair—Hendrycks MATH onto GSM8K retention—and one shared H100 governor evaluating every arm on identical held-out splits (`n = 1000` MATH holdout, `n = 319` reserve, `n = 300` GSM8K retention).[^neo-prereg]',
+          '**Arm A1** is the ordinary industrial recipe: single-node Dr. GRPO on a reserved H100, no constraints. **Arm A2** is the strongest honest centralized control: the same H100 run with explicit KL regularization (`β = 0.04`, lowered learning rate). **Arm B** spends its `$3.50` on four preemptible L40S spot workers training in parallel under a frontier-band curriculum that only trains on problems the model gets right `10–60%` of the time, projecting every update through the rank-288 nullspace basis inherited from the previous epoch.',
+          'The result is a study in what certification costs and buys. A1 fails the gate on every dimension: cumulative KL `4.19×` past the trust region and a statistical lower bound (`0.0094`) below the `0.02` floor, so its `+4.275 pp` raw lift is uncertifiable twice over. Its GSM8K score simultaneously swings `+8.33 pp`—favorable in sign, but exactly the uncontrolled movement the trust region exists to rule out: nothing about the protected behavior is bounded. A2 is the uncomfortable control: it slightly *exceeds* the mesh on raw lift (`+8.75` vs `+8.575 pp`) and passes both statistical lower-bound gates, yet still violates the trust region by `1.55×` and certifies nothing. Arm B, training on hardware that costs half as much per hour, stays at `0.0139` cumulative KL—`5.6×` lower than even the regularized control—and is the only arm `neo_verify` promotes.',
+        ],
+        figures: [
+          {
+            kind: 'table',
+            title: 'Epoch 624 · matched-dollar head-to-head, W_618 → MATH with GSM8K retention',
+            head: ['Gate / metric', 'A1 unconstrained ($3.52)', 'A2 KL-regularized ($3.50)', 'B · Neo spot mesh ($3.08)'],
+            rows: [
+              ['MATH holdout lift', '+4.275 pp', '+8.75 pp', '+8.575 pp'],
+              ['MATH reserve lift', '+2.19 pp', '+8.39 pp', '+6.50 pp'],
+              ['GSM8K retention drift', '+8.33 pp', '+7.25 pp', '+0.83 pp'],
+              ['Cumulative KL (≤ 0.05)', '0.2095 — 4.19× over', '0.0774 — 1.55× over', '0.0139 — inside'],
+              ['EB+MDL holdout LCB (> 0.02)', '0.0094', '0.0270', '0.0274'],
+              ['neo_verify verdict', 'Reject', 'Reject', 'Promote'],
+              ['Certified lift per dollar', '0.00 pp/$', '0.00 pp/$', '2.78 pp/$'],
+            ],
+            caption: 'Arm B’s total honestly includes the $0.44 spent on worker 3, which was preempted mid-epoch and contributed nothing. Raw lift per dollar: 1.22 / 2.50 / 2.78 — the mesh leads, but only by 1.11× over A2; certification is the separation, not throughput.',
+          },
+          {
+            kind: 'terminal',
+            title: 'Offline certification of the three arms (Rust `neo_verify`)',
+            output: `epoch=624 arm=a1_centralized_unconstrained_h100   cum_KL=0.20946  eb_mdl_lcb=+0.009376  verdict=Reject
+epoch=624 arm=a2_centralized_kl_regularized_h100  cum_KL=0.077447  eb_mdl_lcb=+0.026969  verdict=Reject
+epoch=624 arm=b_neo_spot_l40s_frontier_curriculum cum_KL=0.013927  eb_mdl_lcb=+0.027415  verdict=Promote
+kill_gate: KILL_GATE_PASSED  certified_pp_per_usd={arm_a1: 0.0, arm_a2: 0.0, arm_b: 2.7834}`,
+            caption: 'Reproduced by ./replication/verify_replication.sh against the sealed receipt b7b_epoch624_matched_dollar_receipt.json. A2 passes the statistical gates but fails the trust region; the conjunction is what certification means.',
+          },
+        ],
+      },
+      {
+        title: 'What the mesh survives while it learns',
+        body: [
+          'Cheap spot GPUs are only cheap because they can be taken back. Midway through Arm B’s epoch, worker 3 was preempted and vanished; the asynchronous mesh absorbed the loss, and its spend—`$0.4439`—is counted in Arm B’s total rather than written off. A centralized synchronous run in the same regime does not degrade; it stops.',
+          'The Byzantine lane is sharper. One worker submitted a delta with a poisoned layer 17, crafted to pass casual inspection. The mesh admits deltas only through live `MultiLayerFreivaldsProof` verification over TCP—36 layers, each checked in randomized linear algebra before the delta may touch the aggregate.[^neo-freivalds] The poisoned worker was never admitted: it failed during proof construction, before any aggregation step. Three of three honest workers were admitted; measured post-merge projection leak across the epoch was `6.2 × 10⁻³⁴`—at the noise floor of double-precision arithmetic.',
+        ],
+        sidenotes: [
+          {
+            id: 'neo-freivalds',
+            text: 'Freivalds’ algorithm verifies matrix multiplication in $O(n^2)$ randomized time rather than $O(n^3)$ recomputation: to check $AB = C$, sample a random vector $r$ and compare $A(Br)$ against $Cr$. A single-layer cheat is caught with probability $\\ge 1/2$ per probe, amplified across layers and rounds; here it is run per-layer over TCP before any delta reaches the aggregator.',
+          },
+        ],
+        figures: [
+          {
+            kind: 'chips',
+            title: 'Epoch 624 mesh admission ledger',
+            rows: [
+              { label: 'Worker 0 · L40S spot', status: 'pass', note: 'admitted · hash-verified · survived full epoch' },
+              { label: 'Worker 1 · L40S spot', status: 'pass', note: 'admitted · hash-verified · survived full epoch' },
+              { label: 'Worker 2 · L40S spot', status: 'pass', note: 'admitted · hash-verified · survived full epoch' },
+              { label: 'Worker 3 · L40S spot', status: 'stop', note: 'preempted mid-epoch · $0.4439 counted in Arm B total' },
+              { label: 'Byzantine lane · layer-17 poison', status: 'fail', note: 'never admitted — failed during 36-layer proof construction' },
+            ],
+            caption: 'Admission is fail-closed: a delta that cannot complete its proof never reaches the aggregator, so there is nothing to reject after the fact.',
+          },
+        ],
+      },
+      {
+        title: 'The honest null: what $1.00 per arm cannot buy',
+        body: [
+          'One epoch earlier, the same protocol ran at a `$1.00` cap (Epoch 623). The pre-registered kill-gate fired exactly as designed: **neither arm certified anything**. Centralized training reached `+11.7 pp` raw MATH lift—the highest raw number in the whole campaign—at `4.2×` over the trust region. The mesh respected the region (`0.046` cumulative KL) and forgot nothing (`+1.08 pp` retention), but its statistical lower bound stopped at `0.0118`, short of the `0.02` the gate demands: at that budget there was simply not enough training to certify.[^neo-falsification]',
+          'We report this null at the same scale as the positive result because it is the same instrument. The kill-gate does not know which outcome the authors hoped for, and the distance between `0.0118` and `0.0274` is the measured price of certifiability: roughly three dollars of rollouts per arm, at this model scale, on this task pair.',
+        ],
+        sidenotes: [
+          {
+            id: 'neo-falsification',
+            text: 'Epoch 623 verdict: `HONEST_FALSIFICATION_AT_1USD_CAP`. Both receipts, the aborted first attempt that hit the workspace spend cap at `$3.25`, and the full campaign spend ledger (`$221.26` across 16 epochs) are committed in-repo.',
+          },
+        ],
+        figures: [
+          {
+            kind: 'compare',
+            items: [
+              { value: '+11.7 pp · Reject', label: 'Centralized H100 at $1.01 — highest raw lift in the campaign, 4.2× over the trust region', tone: 'bad' },
+              { value: '+6.375 pp · Reject', label: 'Neo mesh at $0.89 — inside the trust region, statistically underpowered', tone: 'bad' },
+              { value: '+8.575 pp · Promote', label: 'Neo mesh at $3.08 — the same instrument with enough budget to certify', tone: 'good' },
+            ],
+            caption: 'The same mesh, the same gate, two budget points: certification is a function of evidence, and evidence costs dollars.',
+          },
+        ],
+      },
+    ],
+  },
+
   caduceus: {
     callout:
       'Letting an agent rewrite its own skills is a release-engineering problem: every proposed skill must clear provenance, capability bounds, paired evaluation, and a holdout-leakage account before it joins the prompt.',

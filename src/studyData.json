@@ -36,6 +36,10 @@
     "file": "holdout-eprocess.json",
     "label": "238 Gemma-4 SWE trajectories + 59,200 confirmatory runs"
   },
+  "neo": {
+    "file": "neo-b7b.json",
+    "label": "Epoch 623/624 matched-dollar receipts: 3-arm KL–lift frontier, preemption and certified pp/$"
+  },
   "mech-interp-unified": {
     "file": "mech-interp-audit.json",
     "label": "Forward-pass audit of 16 claims"

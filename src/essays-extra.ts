@@ -71,6 +71,69 @@ const extras: Record<string, Extra> = {
       caption: 'The local check passed 24 tests. Five of 14 payload digests matched. The other nine IDs were recorded, not verified.',
     },
   },
+  neo: {
+    voice: [
+      'The continual-learning literature is full of methods that report the new task’s score and bury the regression in an appendix. I wanted the opposite instrumentation: a system that cannot declare victory at all unless a small Rust binary—one anyone can re-run against the sealed receipt—certifies that the gain is real, the protected task survived, and the weights stayed inside a hard trust region. Once the gate is that honest, the economics become interesting: whatever passes it has actually been proven, dollar for dollar.',
+      'The surprise of the campaign was not that the spot mesh won. It was *why* the strong baseline lost. The KL-regularized centralized control is exactly what a careful industrial lab would run, and at raw-lift parity it still drifted five and a half times further from its own reference policy than the geometrically constrained mesh. Penalties negotiate; constraints enforce. And the null result matters as much as the win: at one dollar per arm, the same mesh respecting the same trust region simply had not gathered enough evidence, and the gate said so. That is what it means for the certificate to be load-bearing.',
+    ],
+    sources: [
+      {
+        label: 'Liu et al. (2025), Understanding R1-Zero-Like Training: A Critical Perspective (Dr. GRPO)',
+        url: arxiv('2503.20783'),
+        why: 'The RLVR algorithm every arm in the matched-dollar head-to-head runs—both centralized controls and the Neo mesh workers use identical Dr. GRPO hyperparameters so certification, not the optimizer, is the separating variable.',
+      },
+      {
+        label: 'Waudby-Smith & Ramdas (2024), Estimating Means of Bounded Random Variables by Betting',
+        url: arxiv('2010.08115'),
+        why: 'The Empirical-Bernstein betting martingale underlying the anytime-valid lower confidence bounds in neo_verify’s certification gate.',
+      },
+      {
+        label: 'Howard, Ramdas, McAuliffe, & Sekhon (2021), Time-Uniform, Nonparametric, Nonasymptotic Confidence Sequences',
+        url: arxiv('1810.08240'),
+        why: 'Time-uniform validity theory: the guarantee that the certification gate cannot be gamed by adaptive stopping or sequential peeking across epochs.',
+      },
+      {
+        label: 'Douillard et al. (2023), DiLoCo: Distributed Low-Communication Training of Language Models',
+        url: arxiv('2311.08105'),
+        why: 'The distributed-training lineage Neo extends: DiLoCo assumes honest workers and fixed evaluation, while Neo adds Byzantine-resistant admission, churn tolerance, and per-epoch statistical certification.',
+      },
+      {
+        label: 'Fang et al. (2024), AlphaEdit: Null-Space Constrained Knowledge Editing for Language Models',
+        url: arxiv('2410.02355'),
+        why: 'Null-space constrained weight editing at the single-edit scale; Neo generalizes the geometric constraint to recursive multi-epoch RLVR deltas verified over a wide-area mesh.',
+      },
+      {
+        label: 'Cobbe et al. (2021), Training Verifiers to Solve Math Word Problems (GSM8K)',
+        url: arxiv('2110.14168'),
+        why: 'The protected task: GSM8K retention is the continual-learning canary every promotion must preserve.',
+      },
+    ],
+    context: {
+      title: 'How Neo plugs into the sovereign agent stack',
+      body: [
+        'Neo is the weight-update half of the same certification philosophy as the Holdout Ledger: where the ledger prices information leaking out of a sealed evaluation set, Neo prices drift leaking into a protected weight subspace—and both are enforced by Rust e-process gates rather than convention. The sandbox adapters that grade RLVR rollouts (`SandboxRunner`, RFC-003) come from the `abzu` substrate’s verified-process-runner lineage, and the settlement lane pays operators in Bitcoin-denominated payout shares on Base Sepolia, closing the loop from verifiable work to verifiable compensation.',
+      ],
+    },
+    roadmap: {
+      kind: 'roadmap',
+      title: 'Where Neo stands after the matched-dollar result',
+      done: [
+        '18-epoch real-weight WAN campaign (Epochs 607–624) on Qwen3-8B across GSM8K, MATH, and MBPP/HumanEval, with twelve negative or falsifying runs preserved beside four certified Promote milestones.',
+        'First certified matched-dollar intelligence-per-dollar win: 2.78 certified pp/$ on the spot mesh against 0.00 for both centralized H100 controls at $3.50 per arm (Epoch 624).',
+        'Live 36-layer MultiLayerFreivaldsProof TCP admission under 25% preemption; Byzantine layer-17 poison never admitted; measured post-merge projection leak 6.2e-34.',
+        'Permissionless settlement on Base Sepolia and a one-command offline audit of every epoch (./replication/verify_replication.sh).',
+      ],
+      next: [
+        'Multi-budget dose-response: the $1 null and the $3.50 certification are two points on one curve—mapping where certifiability becomes affordable is the sharpest next experiment.',
+        'Scale the head-to-head beyond 8B and across longer continual chains, where the recursive nullspace basis eventually saturates rank.',
+        'Independent external operators in the matched-dollar protocol itself, moving from single-owner spot mesh to genuinely multi-operator economics.',
+      ],
+      blocked: [
+        'Large-budget centralized equivalence classes: nothing yet rules out that a sufficiently throttled centralized run matches Neo certified-pp/$ at much higher spend—the Pareto frontier above $3.50/arm is unmapped.',
+      ],
+      caption: 'v0.7.0 is tagged and every claim above re-verifies offline; the open questions are about scale, not about the receipts.',
+    },
+  },
   'abzu-substrate': {
     voice: [
       'Most agent frameworks treat security, durability, post-quantum cryptography, and continual self-improvement as separate afterthoughts bolted onto a chat loop. Abzu starts from the opposite premise: all four belong in one minimal `#![forbid(unsafe_code)]` Rust + Lean 4 substrate.',

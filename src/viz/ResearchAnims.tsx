@@ -5002,9 +5002,356 @@ function renderAbzuHero(
 }
 
 /* ============================================================================
+   NEO B7/B7B MATCHED-DOLLAR: KL–lift certification plane, honest $1 falsification
+   ============================================================================ */
+type NeoArm = {
+  id: string
+  label: string
+  gpu: string
+  cost_usd: number
+  math_holdout_delta_pp: number
+  gsm8k_drift_pp: number
+  cum_kl: number
+  kl_violation_x: number
+  eb_mdl_lcb: number
+  verdict: string
+  raw_pp_per_usd: number
+  certified_pp_per_usd: number
+}
+type NeoFlat = {
+  cost_usd: number
+  math_holdout_delta_pp: number
+  cum_kl: number
+  eb_mdl_lcb: number
+  verdict: string
+}
+type NeoJson = {
+  kl_trust_region_limit: number
+  eb_mdl_promote_threshold: number
+  budget_cap_usd_per_arm: number
+  arms: NeoArm[]
+  mesh: { surviving_workers: number; preempted_workers: number; preempted_cost_counted_usd: number }
+  b7_dollar1_falsification: { arm_a: NeoFlat; arm_b: NeoFlat }
+}
+
+function neoPlaneFrame(ctx: CanvasRenderingContext2D, W: number, H: number, C: ThemeColors, klCap: number) {
+  const padL = W < 520 ? 34 : 56
+  const padR = 20
+  const topY = 40
+  const botY = H - 52
+  const plotW = W - padL - padR
+  const plotH = botY - topY
+  const maxKL = 0.23
+  const maxLift = 13
+  const mapX = (kl: number) => padL + (clamp(kl, 0, maxKL) / maxKL) * plotW
+  const mapY = (lift: number) => botY - (clamp(lift, 0, maxLift) / maxLift) * plotH
+
+  // Certifiable zone (left of the trust region) in faint COOL
+  ctx.fillStyle = rgb(COOL, 0.055)
+  ctx.fillRect(padL, topY, mapX(klCap) - padL, plotH)
+
+  ctx.strokeStyle = C.line
+  ctx.lineWidth = 1
+  for (const kl of [0, 0.05, 0.1, 0.15, 0.2]) {
+    const xx = mapX(kl)
+    ctx.beginPath()
+    ctx.moveTo(xx, topY)
+    ctx.lineTo(xx, botY)
+    ctx.stroke()
+    label(ctx, kl.toFixed(2), xx, botY + 14, C.mute, MONO_S, 'center')
+  }
+  for (const lift of [0, 4, 8, 12]) {
+    const yy = mapY(lift)
+    ctx.beginPath()
+    ctx.moveTo(padL, yy)
+    ctx.lineTo(W - padR, yy)
+    ctx.stroke()
+    label(ctx, `+${lift}`, padL - 8, yy, C.mute, MONO_S, 'right')
+  }
+  label(ctx, 'cumulative KL drift', W / 2, botY + 32, C.mute, MONO_S, 'center')
+  label(ctx, 'MATH holdout lift (pp)', padL, topY - 13, C.mute, MONO_S)
+
+  // Trust-region boundary: dashed statistical-barrier amber
+  ctx.save()
+  ctx.setLineDash([5, 4])
+  ctx.strokeStyle = rgb(MID, 0.95)
+  ctx.lineWidth = 1.6
+  ctx.beginPath()
+  ctx.moveTo(mapX(klCap), topY)
+  ctx.lineTo(mapX(klCap), botY)
+  ctx.stroke()
+  ctx.restore()
+  label(ctx, `trust region ≤ ${klCap}`, mapX(klCap) + 6, topY + 4, rgb(MID), MONO_B)
+
+  return { padL, padR, topY, botY, plotW, plotH, mapX, mapY }
+}
+
+function neoArmPoint(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  col: RGB,
+  r: number,
+  alpha: number,
+) {
+  ctx.save()
+  ctx.globalAlpha = alpha
+  ctx.fillStyle = rgb(col, 0.22)
+  ctx.beginPath()
+  ctx.arc(x, y, r + 7, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.fillStyle = rgb(col)
+  ctx.beginPath()
+  ctx.arc(x, y, r, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.strokeStyle = rgb(col, 0.9)
+  ctx.lineWidth = 1.4
+  ctx.beginPath()
+  ctx.arc(x, y, r + 3.5, 0, Math.PI * 2)
+  ctx.stroke()
+  ctx.restore()
+}
+
+function renderNeoHero(
+  ctx: CanvasRenderingContext2D,
+  W: number,
+  H: number,
+  p: number,
+  C: ThemeColors,
+  raw: unknown,
+  ptr: PointerState,
+  mode: string,
+) {
+  const d = raw as NeoJson
+  if (!d?.arms) return
+  const klCap = d.kl_trust_region_limit
+
+  if (mode === 'dollar') {
+    // Certified vs raw lift-per-dollar: hollow bars raw, solid bars certified
+    const padL = W < 520 ? 40 : 64
+    const padR = 24
+    const topY = 46
+    const botY = H - 66
+    const plotW = W - padL - padR
+    const plotH = botY - topY
+    const maxV = 3.0
+    label(ctx, 'Zero-regression lift per dollar, Epoch 624 · $3.50 per arm', padL, 18, C.mute, MONO_B)
+    ctx.strokeStyle = C.line
+    ctx.lineWidth = 1
+    for (const v of [0, 1, 2, 3]) {
+      const yy = botY - (v / maxV) * plotH
+      ctx.beginPath()
+      ctx.moveTo(padL, yy)
+      ctx.lineTo(W - padR, yy)
+      ctx.stroke()
+      label(ctx, `${v}`, padL - 8, yy, C.mute, MONO_S, 'right')
+    }
+    label(ctx, 'pp / $', padL, topY - 13, C.mute, MONO_S)
+
+    const groups = d.arms
+    const gw = plotW / groups.length
+    const bw = Math.min(34, gw / 4)
+    const reveal = ease(seg(p, 0.05, 0.8))
+    let hoverIdx = -1
+    groups.forEach((arm, gi) => {
+      const gx = padL + gi * gw + gw / 2
+      const col = arm.verdict === 'Promote' ? COOL : HOT
+      const ga = clamp(reveal * groups.length - gi, 0, 1)
+      // hollow raw bar
+      const rawH = (arm.raw_pp_per_usd / maxV) * plotH * ga
+      ctx.strokeStyle = rgb(col, 0.75)
+      ctx.lineWidth = 1.6
+      ctx.strokeRect(gx - bw - 3, botY - rawH, bw, rawH)
+      // solid certified bar
+      const certH = (arm.certified_pp_per_usd / maxV) * plotH * ga
+      ctx.fillStyle = rgb(col, 0.85)
+      if (certH > 0.5) ctx.fillRect(gx + 3, botY - certH, bw, certH)
+      else {
+        ctx.strokeStyle = rgb(col, 0.4)
+        ctx.setLineDash([3, 3])
+        ctx.strokeRect(gx + 3, botY - Math.max(certH, 2.5), bw, Math.max(certH, 2.5))
+        ctx.setLineDash([])
+      }
+      if (ga > 0.6) {
+        ctx.save()
+        ctx.globalAlpha = clamp((ga - 0.6) / 0.4, 0, 1)
+        label(ctx, arm.raw_pp_per_usd.toFixed(2), gx - bw / 2 - 3, botY - rawH - 8, C.mute, MONO_S, 'center')
+        label(ctx, arm.certified_pp_per_usd.toFixed(2), gx + bw / 2 + 3, botY - Math.max(certH, 2.5) - 8, arm.certified_pp_per_usd > 0 ? rgb(col) : rgb(HOT, 0.85), MONO_B, 'center')
+        ctx.restore()
+      }
+      const short = arm.id.startsWith('arm_a1') ? 'A1 unconstr.' : arm.id.startsWith('arm_a2') ? 'A2 KL-reg.' : 'B · Neo mesh'
+      label(ctx, short, gx, botY + 14, C.fg, MONO_S, 'center')
+      label(ctx, arm.verdict, gx, botY + 28, arm.verdict === 'Promote' ? rgb(COOL) : rgb(HOT), MONO_B, 'center')
+      if (ptr.inside && Math.abs(ptr.x - gx) < gw / 2 && ptr.y >= topY && ptr.y <= botY) hoverIdx = gi
+    })
+    if (hoverIdx >= 0) {
+      const arm = groups[hoverIdx]
+      const gx = padL + hoverIdx * gw + gw / 2
+      drawTooltip(ctx, W, H, gx, topY + 30, [
+        { text: arm.label, bold: true },
+        { text: `raw ${arm.raw_pp_per_usd.toFixed(2)} pp/$ · certified ${arm.certified_pp_per_usd.toFixed(2)} pp/$`, color: rgb(arm.verdict === 'Promote' ? COOL : HOT) },
+        { text: `cost $${arm.cost_usd.toFixed(2)} · cum_KL ${arm.cum_kl.toFixed(4)}` },
+        { text: `neo_verify: ${arm.verdict}` },
+      ], C, arm.verdict === 'Promote' ? COOL : HOT)
+    }
+    legend(ctx, [
+      { label: 'raw lift/$ (uncertifiable counts as zero)', c: C.mute, outline: true },
+      { label: 'certified lift/$', c: rgb(COOL) },
+    ], W / 2, H - 12, C)
+    return
+  }
+
+  const falsification = mode === 'falsification'
+  const frame = neoPlaneFrame(ctx, W, H, C, klCap)
+  const { mapX, mapY, botY, padL, padR, topY } = frame
+
+  type Pt = {
+    x: number; y: number; col: RGB
+    name: string; verdict: string; note: string
+    cost: string; tip: { text: string; bold?: boolean; color?: string }[]
+  }
+
+  let pts: Pt[]
+  if (falsification) {
+    const f = d.b7_dollar1_falsification
+    label(ctx, 'Epoch 623 · the honest null at the $1.00 cap', padL, 18, C.mute, MONO_B)
+    pts = [
+      {
+        x: mapX(f.arm_a.cum_kl), y: mapY(f.arm_a.math_holdout_delta_pp), col: HOT,
+        name: 'A · centralized H100', verdict: 'Reject', note: 'KL 4.2× over',
+        cost: `$${f.arm_a.cost_usd.toFixed(2)}`,
+        tip: [
+          { text: 'Arm A · centralized H100, $1.00 cap', bold: true },
+          { text: `+${f.arm_a.math_holdout_delta_pp.toFixed(2)} pp MATH at $${f.arm_a.cost_usd.toFixed(2)}` },
+          { text: `cum_KL ${f.arm_a.cum_kl.toFixed(4)} — 4.2× over the trust region`, color: rgb(HOT) },
+          { text: 'Highest raw lift in the campaign. Certifies nothing.', color: rgb(HOT) },
+        ],
+      },
+      {
+        x: mapX(f.arm_b.cum_kl), y: mapY(f.arm_b.math_holdout_delta_pp), col: MID,
+        name: 'B · Neo spot mesh', verdict: 'Reject', note: 'inside KL · short of the statistical gate',
+        cost: `$${f.arm_b.cost_usd.toFixed(2)}`,
+        tip: [
+          { text: 'Arm B · Neo 4× L40S spot mesh, $1.00 cap', bold: true },
+          { text: `+${f.arm_b.math_holdout_delta_pp.toFixed(2)} pp MATH at $${f.arm_b.cost_usd.toFixed(2)} · GSM8K +1.08 pp` },
+          { text: `cum_KL ${f.arm_b.cum_kl.toFixed(4)} — inside the trust region`, color: rgb(COOL) },
+          { text: `eb_mdl_lcb ${f.arm_b.eb_mdl_lcb.toFixed(4)} < ${d.eb_mdl_promote_threshold} — too little budget to certify`, color: rgb(MID) },
+        ],
+      },
+    ]
+  } else {
+    label(ctx, 'Epoch 624 · three arms, one budget · $3.50 per arm', padL, 18, C.mute, MONO_B)
+    const [a1, a2, b] = d.arms
+    pts = [
+      {
+        x: mapX(a1.cum_kl), y: mapY(a1.math_holdout_delta_pp), col: HOT,
+        name: 'A1 · centralized, unconstrained', verdict: 'Reject', note: `KL ${a1.kl_violation_x.toFixed(1)}× over`,
+        cost: `$${a1.cost_usd.toFixed(2)}`,
+        tip: [
+          { text: 'A1 · centralized H100, unconstrained', bold: true },
+          { text: `+${a1.math_holdout_delta_pp.toFixed(2)} pp MATH at $${a1.cost_usd.toFixed(2)}` },
+          { text: `cum_KL ${a1.cum_kl.toFixed(4)} — ${a1.kl_violation_x.toFixed(1)}× over the trust region`, color: rgb(HOT) },
+          { text: `GSM8K retention drift +${a1.gsm8k_drift_pp.toFixed(1)} pp · neo_verify: Reject`, color: rgb(HOT) },
+        ],
+      },
+      {
+        x: mapX(a2.cum_kl), y: mapY(a2.math_holdout_delta_pp), col: HOT,
+        name: 'A2 · centralized, KL-regularized', verdict: 'Reject', note: `KL ${a2.kl_violation_x.toFixed(1)}× over`,
+        cost: `$${a2.cost_usd.toFixed(2)}`,
+        tip: [
+          { text: 'A2 · centralized H100, β_kl = 0.04', bold: true },
+          { text: `+${a2.math_holdout_delta_pp.toFixed(2)} pp MATH at $${a2.cost_usd.toFixed(2)} — the strongest raw control` },
+          { text: `cum_KL ${a2.cum_kl.toFixed(4)} — still ${a2.kl_violation_x.toFixed(2)}× over`, color: rgb(HOT) },
+          { text: 'Passes the statistical gates yet certifies nothing.', color: rgb(HOT) },
+        ],
+      },
+      {
+        x: mapX(b.cum_kl), y: mapY(b.math_holdout_delta_pp), col: COOL,
+        name: 'B · Neo 4× L40S spot mesh', verdict: 'Promote', note: 'certified 2.78 pp/$',
+        cost: `$${b.cost_usd.toFixed(2)}`,
+        tip: [
+          { text: 'B · Neo 4× L40S spot mesh, rank-288 nullspace', bold: true },
+          { text: `+${b.math_holdout_delta_pp.toFixed(2)} pp MATH at $${b.cost_usd.toFixed(2)} · GSM8K +${b.gsm8k_drift_pp.toFixed(2)} pp` },
+          { text: `cum_KL ${b.cum_kl.toFixed(4)} — inside the trust region`, color: rgb(COOL) },
+          { text: `1 worker preempted ($${d.mesh.preempted_cost_counted_usd.toFixed(2)} counted) · Byzantine layer-17 poison never admitted` },
+          { text: 'neo_verify: Promote · certified 2.78 pp/$', color: rgb(COOL) },
+        ],
+      },
+    ]
+  }
+
+  // Animated reveal: trust line first, then points in order
+  const revealT = [0.14, 0.34, 0.54]
+  const alphas = pts.map((_, i) => ease(seg(p, revealT[i] ?? 0.5, (revealT[i] ?? 0.5) + 0.14)))
+  const chipsIn = ease(seg(p, 0.78, 0.92))
+
+  let hit: { pt: Pt; dist: number } | null = null
+  for (const [i, pt] of pts.entries()) {
+    if (alphas[i] <= 0) continue
+    neoArmPoint(ctx, pt.x, pt.y, pt.col, 5, alphas[i])
+    if (ptr.inside) {
+      const dist = Math.hypot(ptr.x - pt.x, ptr.y - pt.y)
+      if (dist < 18 && (!hit || dist < hit.dist)) hit = { pt, dist }
+    }
+  }
+
+  // Verdict chips next to points
+  if (chipsIn > 0) {
+    ctx.save()
+    ctx.globalAlpha = chipsIn
+    pts.forEach((pt) => {
+      const wLabel = W < 520 ? pt.verdict : `${pt.verdict} · ${pt.note}`
+      const tw = Math.min(wLabel.length * 5.6 + 16, 200)
+      const cx = clamp(pt.x + 12, padL + 2, W - padR - tw - 4)
+      const cy = clamp(pt.y - 30, topY + 2, botY - 26)
+      chip(ctx, cx, cy, tw, 20, wLabel, {
+        fill: rgb(pt.col, 0.12),
+        stroke: rgb(pt.col, 0.6),
+        color: rgb(pt.col),
+        font: MONO_B,
+      })
+    })
+    ctx.restore()
+  }
+
+  if (hit) {
+    drawTooltip(ctx, W, H, hit.pt.x, hit.pt.y, hit.pt.tip, C, hit.pt.col)
+  }
+
+  const lg = falsification
+    ? [
+        { label: 'rejected — KL violation', c: rgb(HOT) },
+        { label: 'rejected — statistical gate', c: rgb(MID) },
+      ]
+    : [
+        { label: 'neo_verify: Reject', c: rgb(HOT) },
+        { label: 'neo_verify: Promote', c: rgb(COOL) },
+      ]
+  legend(ctx, lg, W / 2, H - 12, C)
+}
+
+/* ============================================================================
    ANIMATION REGISTRY
    ============================================================================ */
 const RESEARCH_ANIMS: Record<string, AnimDef> = {
+  neo: {
+    dataFile: 'neo-b7b.json',
+    cycleMs: 5200,
+    height: (W) => (W < 520 ? 275 : 305),
+    ariaLabel:
+      'Cumulative KL drift against MATH holdout lift for three matched-dollar training arms. The Neo spot mesh sits inside the trust region and is promoted; both centralized arms violate it and are rejected. Exact values in the table.',
+    caption:
+      'Each point is one pre-registered `$3.50` training arm evaluated by the same H100 governor. Left of the amber trust-region line, a promotion can be certified; right of it, raw lift counts for nothing. Switch to **per dollar** for the certified-lift gap and to **$1 falsification** for the smaller-budget null result on the same scale.',
+    provenance: 'neo v0.7.0 · benchmarks/b7_matched_dollar · Epoch 624 (Epoch 623 null)',
+    reproCmd: './replication/verify_replication.sh  # in github.com/Epistetechnician/neo',
+    hoverHint: 'Point to an arm for exact cost, drift and verdict.',
+    modes: [
+      { id: 'plane', label: 'KL–lift plane' },
+      { id: 'dollar', label: 'Per dollar' },
+      { id: 'falsification', label: '$1 falsification' },
+    ],
+    render: renderNeoHero,
+  },
   'agent-memory': {
     dataFile: 'agent-memory.json', cycleMs: 2300, height: () => 245, render: renderPublication,
     ariaLabel: 'Correct answers by retrieval method. Switch between coding environments or read the table.',

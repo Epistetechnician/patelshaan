@@ -82,7 +82,7 @@ const FILM_RATE_PROFILES: Record<string, RateKeyframe[]> = {
   // Cinematic cross-scale KV transfer story: thesis -> hub -> compression/fanout -> rollback gate
   'verified-coordination': [
     { at: 0.0, rate: 0.9, phase: 'Thesis' },
-    { at: 0.2, rate: 0.68, phase: 'Bit-transparent transport' },
+    { at: 0.2, rate: 0.68, phase: 'No measured transport loss' },
     { at: 0.38, rate: 0.58, phase: 'The needle crisis' },
     { at: 0.52, rate: 0.6, phase: 'Diagnosis' },
     { at: 0.62, rate: 0.62, phase: 'Needle-aware fix' },

@@ -18,6 +18,8 @@ export type ManimFilmSpec = {
   aspect?: string
   /** Optional custom variable-speed curve (all rates strictly > 0.50) */
   rateCurve?: RateKeyframe[]
+  /** Set false for a single cinematic master rather than paired light/dark renders. */
+  themeVariants?: boolean
 }
 
 const MIN_RATE = 0.55
@@ -75,6 +77,17 @@ const FILM_RATE_PROFILES: Record<string, RateKeyframe[]> = {
     { at: 0.0, rate: 0.9, phase: 'Cubic polish cliff' },
     { at: 0.3, rate: 0.62, phase: '3-seed MoE Pareto' },
     { at: 0.82, rate: 0.76, phase: 'Summary' },
+    { at: 1.0, rate: 0.82, phase: 'End' },
+  ],
+  // Cinematic cross-scale KV transfer story: thesis -> hub -> compression/fanout -> rollback gate
+  'verified-coordination': [
+    { at: 0.0, rate: 0.9, phase: 'Thesis' },
+    { at: 0.2, rate: 0.68, phase: 'Bit-transparent transport' },
+    { at: 0.38, rate: 0.58, phase: 'The needle crisis' },
+    { at: 0.52, rate: 0.6, phase: 'Diagnosis' },
+    { at: 0.62, rate: 0.62, phase: 'Needle-aware fix' },
+    { at: 0.74, rate: 0.66, phase: 'Cryptographic control plane' },
+    { at: 0.9, rate: 0.78, phase: 'Verified coordination per dollar' },
     { at: 1.0, rate: 0.82, phase: 'End' },
   ],
   // 3D geometric & algebraic derivations
@@ -175,8 +188,8 @@ function useIsDarkTheme(): boolean {
   return dark
 }
 
-function themedSrc(src: string, dark: boolean): string {
-  if (!dark) return src
+function themedSrc(src: string, dark: boolean, themeVariants = true): string {
+  if (!dark || !themeVariants) return src
   if (src.endsWith('-dark.mp4')) return src
   if (src.endsWith('.mp4')) return src.replace(/\.mp4$/, '-dark.mp4')
   return src
@@ -187,7 +200,7 @@ export function ManimFilm({ film }: { film: ManimFilmSpec }) {
   const endedRef = useRef(false)
   const userPausedRef = useRef(false)
   const dark = useIsDarkTheme()
-  const activeSrc = themedSrc(film.src, dark)
+  const activeSrc = themedSrc(film.src, dark, film.themeVariants !== false)
   const curve = useMemo(() => resolveRateCurve(film), [film])
 
   const [playing, setPlaying] = useState(false)
@@ -211,14 +224,15 @@ export function ManimFilm({ film }: { film: ManimFilmSpec }) {
   useEffect(() => {
     const v = videoRef.current
     if (!v) return
-    const reducedMotion =
-      typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const stopMotion = () => { if (motion.matches) v.pause() }
+    motion.addEventListener('change', stopMotion)
 
     applyProgressRate(v, 0)
     const io = new IntersectionObserver(
       ([entry]) => {
         if (entry.intersectionRatio >= 0.3) {
-          if (reducedMotion || userPausedRef.current) return
+          if (motion.matches || userPausedRef.current) return
           if (endedRef.current || v.ended) return
           const d = v.duration || 1
           applyProgressRate(v, v.currentTime / d)
@@ -240,7 +254,10 @@ export function ManimFilm({ film }: { film: ManimFilmSpec }) {
       { threshold: [0.05, 0.3] },
     )
     io.observe(v)
-    return () => io.disconnect()
+    return () => {
+      io.disconnect()
+      motion.removeEventListener('change', stopMotion)
+    }
   }, [activeSrc, applyProgressRate])
 
   const togglePlay = () => {
@@ -292,6 +309,7 @@ export function ManimFilm({ film }: { film: ManimFilmSpec }) {
 
   return (
     <figure className="post-film">
+      <div className="plate-label">Film</div>
       <div className="post-film__stage">
         <div className="post-film__frame" style={{ aspectRatio: film.aspect ?? '16 / 9' }}>
           <video
@@ -330,7 +348,7 @@ export function ManimFilm({ film }: { film: ManimFilmSpec }) {
           />
         </div>
 
-        <div className="post-film__overlay" role="toolbar" aria-label={`${film.title} playback controls`}>
+        <div className="post-film__overlay" role="group" aria-label={`${film.title} playback controls`}>
           <button
             type="button"
             onClick={togglePlay}
@@ -342,6 +360,7 @@ export function ManimFilm({ film }: { film: ManimFilmSpec }) {
           <button type="button" onClick={replay} aria-label="Replay film" title="Replay">
             ↻
           </button>
+          <span>{sampleCurve(curve, progress / 100).phase}</span>
         </div>
 
         <input

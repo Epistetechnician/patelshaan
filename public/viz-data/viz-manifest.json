@@ -558,6 +558,67 @@
         }
       ]
     },
+    "verified-coordination.json": {
+      "sha256": "43a642be86854bd912ee5c4285a574736258faf73b3e20a6d76c3356ce9d2f89",
+      "bytes": 12325,
+      "sources": [
+        {
+          "path": "../playbox/steer/results/telepathy/l4_echelon_8b_32b_runpod_receipt.json",
+          "scope": "sibling",
+          "sha256": "31caac6598e352c4a4e8125ba998b99cab0e00e1714fdab52f67b6ab1d1f2f6a"
+        },
+        {
+          "path": "../playbox/steer/results/telepathy/l4_echelon_e2e_room_and_chain_receipt.json",
+          "scope": "sibling",
+          "sha256": "e6af4278ecb06ada7de3cfc5177f3dcd7afdf39401340021681e5941ec6d9f04"
+        },
+        {
+          "path": "../playbox/steer/results/telepathy/l4_echelon_shifted_chain_local_receipt.json",
+          "scope": "sibling",
+          "sha256": "e36d1a8305f42abd6758c0a3e3bbb0f1f21f59beb7f72027987448f5dc0e3144"
+        },
+        {
+          "path": "../neo-overnight-sovereign/evidence/sovereign_echelon_swarm/needle_utility_local_20261216T200545Z.json",
+          "scope": "sibling",
+          "sha256": "cebbaa3ecfb0c88d3a479deab6ab17c1c63d6bf1bdbcfaa277584e0280300d67"
+        },
+        {
+          "path": "../neo-overnight-sovereign/evidence/sovereign_echelon_swarm/needle_utility_local_20261216T202344Z_khub1024_n48_distill120.json",
+          "scope": "sibling",
+          "sha256": "50f82e5a00daa83e7bb176cb980384b6fe3cb0b0c0f76122c44b40d196b73f84"
+        },
+        {
+          "path": "../neo-overnight-sovereign/evidence/sovereign_echelon_swarm/needle_utility_local_20261216T203039Z_khub1024_n48_distill120aug.json",
+          "scope": "sibling",
+          "sha256": "9ac2211d42b8207d6472df132a860ae43f1529c7d166163e1befb7282f4147ac"
+        },
+        {
+          "path": "../neo-overnight-sovereign/evidence/sovereign_echelon_swarm/needle_utility_local_20261216T204226Z_khub1024_n48_distill120div.json",
+          "scope": "sibling",
+          "sha256": "043925eb45948ee405a4c371355caef0019d7319e582e540b40fd75ad01a2c31"
+        },
+        {
+          "path": "../neo-overnight-sovereign/evidence/sovereign_echelon_swarm/needle_utility_local_20261216T204710Z_khub1024_n48_s619noaug.json",
+          "scope": "sibling",
+          "sha256": "6f77b236b8b42a5b5c42e063f6f4339246ecc66c74abf65b1d2f3463d2352779"
+        },
+        {
+          "path": "../neo-overnight-sovereign/evidence/sovereign_echelon_swarm/needle_utility_local_20261216T205436Z_khub1024_n48_s619aug.json",
+          "scope": "sibling",
+          "sha256": "65eb46e7af6d08ff34f0989a93242c9086007816ec94be8c786e786a88da0668"
+        },
+        {
+          "path": "../neo-overnight-sovereign/evidence/sovereign_echelon_swarm/needle_utility_local_20261216T205104Z_khub2048_n48_distill120divK512.json",
+          "scope": "sibling",
+          "sha256": "47414d8a3882e1557d51e0fbe1ed9c3f042809a0da35418f1a2f7a7a21a9d808"
+        },
+        {
+          "path": "../neo-overnight-sovereign/evidence/sovereign_echelon_swarm/needle_utility_local_20261216T205856Z_khub2048_n48_distill120divK512s619.json",
+          "scope": "sibling",
+          "sha256": "b9a8e25f0ec45e8eb0749b6fe110a102e16d91bace8631ffbda7aba7a69b7404"
+        }
+      ]
+    },
     "neo-b7b.json": {
       "sha256": "a90b2b9b2b22794cd03ef78f456578383634b694b8e05b56e733c40c71edd4d5",
       "bytes": 3134,

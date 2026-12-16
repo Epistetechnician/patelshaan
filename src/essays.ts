@@ -11,7 +11,7 @@ export type Figure =
   | { kind: 'ladder'; title: string; levels: string[]; at: number; caption: string }
   | { kind: 'demo'; id: string }
   | { kind: 'anim'; id: string }
-  | { kind: 'film'; title: string; src: string; caption: string; scriptPath?: string }
+  | { kind: 'film'; title: string; src: string; caption: string; scriptPath?: string; themeVariants?: boolean }
   | { kind: 'stepper'; id: StepperId; title: string; caption: string }
   | { kind: 'interactive'; id: InteractiveFigureId; title: string; caption: string }
   | { kind: 'drawer'; title: string; summary?: string; figures: Figure[] }
@@ -147,6 +147,10 @@ export const essays: Record<string, Essay> = {
           {
             id: 'compile',
             text: 'Run IDs: stage 4 `79b41068…`, 5b `84be5179…`, 6b `f8bd5804…`, 7b `efa74b4d…`. Compare before and after within each test, not across subsets.',
+          },
+          {
+            id: 'vc-needle',
+            text: 'Pilot scale honestly scoped: two seeds, $n=48$ documents per arm, one local model pair (Qwen2.5-0.5B to 1.5B), fixed short context. Eval needle values are disjoint random codes in every run, so exact-answer memorization is impossible; single-template training still generalized across eval templates, evidencing fact-content capacity rather than template memorization. The decisive test is the pre-registered GPU-scale experiment wired into the Modal harness.',
           },
         ],
         figures: [
@@ -1036,6 +1040,36 @@ kill_gate: KILL_GATE_PASSED  certified_pp_per_usd={arm_a1: 0.0, arm_a2: 0.0, arm
           'Then we ran the control that most latent-communication papers omit: sending the topic word as plain text. Plain text scored 71–77% against 61–68% for the latent vector on the matched split. A vector crosses model families, which is real; it is not better than a word, and our README states that plainly.',
         ],
         aside: 'A documentation self-audit (`docs/audit-claims.md`) reviewed 79 claims across the repo, retracting an early KV-hybrid throughput benchmark that failed its control and documenting a git 2.43.0 hostile-bundle import bug.',
+      },
+      {
+        title: 'Compressed KV coordination across scale — the gap that closed, and the one that mattered',
+        body: [
+          'The newer Echelon experiment asks a sharper question: can a small model hand a much larger model a compressed key–value state it can continue from? In the tuned in-process H100 run, a shared $k=4096$ hub with separate 512-dimensional K/V bands was fitted on 512 documents. On held-out WikiText, mapping Hermes-3-Llama-3.1-8B into Qwen2.5-32B retained 88.4% of the full-context advantage; a Qwen2.5-0.5B sidecar retained 90.7% while reducing 335.5 MB of raw 32B bf16 KV to 5.25 MB ($63.9\\times$). The 4,096-token fanout benchmark reached 20 workers in 1.46 s versus 10.19 s for text re-prefill ($6.99\\times$ pristine, $3.59\\times$ after five accumulated domain adaptations).[^vc-hub]',
+          'The overnight sovereign-echelon campaign closed both gaps on a single H100 in 484 seconds for $0.53. In the signed PKV1 QUIC room — encode, int8 quantize, Ed25519-sign, relay, verify, decode — live-wire retention now equals in-process retention exactly, in all three replication seeds (0.8658, 0.7837, 0.8674): transport contributes zero measurable loss, and tampered, replayed, wrong-signer, poisoned-norm, and malformed-scale packets are rejected 5/5. The 32B continual chain over five shifted domains — rust systems code, formal math, clinical medicine, constitutional law, quant finance — promotes 5/5 hops with max replay-KL proxy 0.0122, protected-subspace leak below $10^{-6}$, and adversarial rollback weight drift of exactly 0.0.[^vc-wire]',
+          'Then a harsher test nearly broke the result. Retention had been measured as continuation NLL on natural prose; a causal forced-choice needle bench — random per-doc values like “the verification code is QXKP-4482”, chance-level floor by construction — showed the mapped wire barely above floor (0.625 vs 0.583) while native KV injection scored 1.000 and plain text 0.938. The transfer carried the gist and lost the exact facts; the aggregate metric had been hiding the loss. Systematic elimination exonerated every systems explanation: int8 quantization cost exactly zero (wire outcomes bitwise-identical to unquantized), ridge capacity flat under $16\\times$ width, and same-model roundtrip — no cross-model translation at all — collapsed just the same.',
+          'The bottleneck was the optimization target, not the channel. Reconstruction MSE does not select for high-entropy facts, so the optimizer never allocated capacity to them. Adding random-code needle sentences to the distillation training data — values disjoint from eval, templates mismatched — lifted mapped-wire accuracy from 0.625 to 0.792, replicating exactly on an independent seed: 8/0 discordant pairs on seed 619, 9/1 on seed 618, pooled McNemar $p=0.000145$. Widening the bottleneck to $k=2048$ with template-diverse fact-bearing data then hit the ceiling: 48/48 exact-fact accuracy over the signed wire on both seeds, matching the native upper bound and exceeding the text ceiling — though with weaker margin, so no parity claim. The deployment recipe at pilot scale: wide bottleneck plus fact-aware distillation.[^vc-needle]',
+        ],
+        sidenotes: [
+          {
+            id: 'vc-hub',
+            text: 'Retention means the fraction of the full-context NLL advantage recovered by mapped KV: $(\\mathrm{NLL}_{\\mathrm{no\\ context}}-\\mathrm{NLL}_{\\mathrm{mapped}})/(\\mathrm{NLL}_{\\mathrm{no\\ context}}-\\mathrm{NLL}_{\\mathrm{full}})$. Evaluation used 20 held-out WikiText documents, 64 context tokens, 44 continuation tokens, and edge rank 4.',
+          },
+          {
+            id: 'vc-wire',
+            text: 'The live-room receipt used 16 documents and verified 16/16 anchor reveals over 4,207,968 wire bytes. Small-model rollback is a local CPU result on Qwen2.5-0.5B; it is not evidence that the 32B rollback problem is solved.',
+          },
+        ],
+        figures: [
+          {
+            kind: 'film',
+            title: 'Verified coordination: signed compressed context across model scale',
+            src: '/viz-media/verified-coordination.mp4',
+            scriptPath: 'viz/motion-canvas-verified-coordination/src/scenes/verifiedCoordination.tsx',
+            themeVariants: false,
+            caption:
+              'A Motion Canvas reconstruction of the receipt-backed campaign: exact wire transparency at 63.9× compression, the needle crisis that nearly broke it, the optimization-target diagnosis, and the fact-aware fix — 0.625 → 0.792 replicated across seeds, then 48/48 at the wide bottleneck — closing on cryptography as the AI control plane.',
+          },
+        ],
       },
     ],
   },

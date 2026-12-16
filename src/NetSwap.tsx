@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   COOL,
-  GOOD,
   HOT,
   MID,
   MONO_B,
   MONO_S,
   colors,
   label,
+  prefersReducedMotion,
   rgb,
   rrect,
 } from './viz/postAnim'
@@ -111,7 +111,7 @@ function solveRidge(X: number[][], Y: number[][], lam = 1e-3) {
   return M.map((row) => row.slice(p))
 }
 
-function cosine(a: number[], b: number[]): number {
+function cosine(a: number[], b: number[]): number | null {
   let dot = 0
   let na = 0
   let nb = 0
@@ -121,7 +121,7 @@ function cosine(a: number[], b: number[]): number {
     na += a[i] * a[i]
     nb += b[i] * b[i]
   }
-  return na > 1e-12 && nb > 1e-12 ? dot / Math.sqrt(na * nb) : 0
+  return na > 1e-12 && nb > 1e-12 ? dot / Math.sqrt(na * nb) : null
 }
 
 type Step = {
@@ -142,7 +142,7 @@ const STEPS: Step[] = [
     status: 'note',
     title: 'Baseline residual network (5 MLP blocks)',
     facts: [{ value: '0.0e0', label: 'reference logit delta' }],
-    caption: 'Real live forward pass through 5 residual MLP blocks. Select any intervention below to compare exact logits and hidden-state geometry against this reference.',
+    caption: 'A live forward pass through five residual MLP blocks. Select an intervention to compare logits and hidden states against this reference.',
   },
   {
     block: 1,
@@ -256,25 +256,31 @@ export function NetSwap() {
   }, [ref])
 
   const [idx, setIdx] = useState(1) // Start directly on GPT-2 permutation
-  const [playing, setPlaying] = useState(true)
+  const [playing, setPlaying] = useState(() => !prefersReducedMotion())
+  const [visible, setVisible] = useState(false)
+  const running = playing && visible
   const canvas = useRef<HTMLCanvasElement>(null)
-  const playingRef = useRef(true)
-  const idxRef = useRef(1)
+  const telemetry = useRef<HTMLOutputElement>(null)
 
   useEffect(() => {
-    playingRef.current = playing
-  }, [playing])
-  useEffect(() => {
-    idxRef.current = idx
-  }, [idx])
+    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting))
+    if (canvas.current) observer.observe(canvas.current)
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const stop = () => { if (motion.matches) setPlaying(false) }
+    motion.addEventListener('change', stop)
+    return () => {
+      observer.disconnect()
+      motion.removeEventListener('change', stop)
+    }
+  }, [])
 
   useEffect(() => {
+    if (!running) return
     const id = window.setInterval(() => {
-      if (!playingRef.current) return
       setIdx((i) => (i + 1) % STEPS.length)
     }, 5500)
     return () => window.clearInterval(id)
-  }, [])
+  }, [running])
 
   useEffect(() => {
     const cv = canvas.current
@@ -290,9 +296,9 @@ export function NetSwap() {
     const colX = (c: number) => 36 + (c / (2 * NB)) * (W - 72)
     const nodeY = (i: number, n: number) => 42 + ((i + 0.5) / n) * (HGT - 76)
 
-    const draw = (now: number) => {
-      const C = colors(cv)
-      const si = idxRef.current
+    const draw = (now: number, print = false) => {
+      const C = print ? { mute: '#394955', line: '#bfc6cc' } : colors(cv)
+      const si = idx
       const step = STEPS[si]
       const n = nets[si]
       const sample = Math.floor(now / 1800) % xs.length
@@ -301,27 +307,17 @@ export function NetSwap() {
       const fRef = forward(ref, xs[sample])
       const fCur = forward(n, xs[sample])
       const maxLogitDiff = Math.max(...fRef.logits.map((v, k) => Math.abs(v - fCur.logits[k])))
-      const hCos =
-        step.block >= 0 && fCur.hidden[step.block].length === fRef.hidden[step.block].length
-          ? cosine(fRef.hidden[step.block], fCur.hidden[step.block])
-          : step.op === 'split'
-            ? 1.0
-            : cosine(fRef.stream[NB], fCur.stream[NB])
+      const sameWidth = step.block >= 0 && fCur.hidden[step.block].length === fRef.hidden[step.block].length
+      const similarity = sameWidth
+        ? cosine(fRef.hidden[step.block], fCur.hidden[step.block])
+        : cosine(fRef.stream[NB], fCur.stream[NB])
 
       ctx.clearRect(0, 0, W, HGT)
 
-      // Live computed telemetry header (honest IEEE-754 numbers from actual forward pass)
       const statusCol = step.status === 'fail' ? HOT : step.status === 'pass' ? COOL : MID
-      label(ctx, `LIVE FORWARD PASS · ${step.tag.toUpperCase()}`, 18, 18, C.mute, MONO_B)
-      label(
-        ctx,
-        `max |Δ logit| = ${maxLogitDiff < 1e-12 ? '0.00e+00' : maxLogitDiff.toExponential(2)}   ·   same-index cos = ${hCos.toFixed(3)}`,
-        W - 18,
-        18,
-        maxLogitDiff < 1e-6 ? rgb(GOOD) : rgb(HOT),
-        MONO_B,
-        'right',
-      )
+      const metric = sameWidth ? 'same-index hidden' : 'final residual'
+      const reading = `Toy network · max |Δ logit| = ${maxLogitDiff.toExponential(2)} · ${metric} cos = ${similarity?.toFixed(3) ?? 'undefined'}`
+      if (telemetry.current && telemetry.current.value !== reading) telemetry.current.value = reading
 
       const wave = (c: number) => Math.max(0, 1 - Math.abs(phase * (2 * NB + 2) - c - 0.8) / 1.8)
 
@@ -419,11 +415,28 @@ export function NetSwap() {
         }
       }
 
-      raf = requestAnimationFrame(draw)
+      if (running && !print) raf = requestAnimationFrame(draw)
     }
-    raf = requestAnimationFrame(draw)
-    return () => cancelAnimationFrame(raf)
-  }, [nets, ref, xs])
+    const redraw = () => {
+      cancelAnimationFrame(raf)
+      draw(running ? performance.now() : 0)
+    }
+    const print = () => {
+      cancelAnimationFrame(raf)
+      draw(0, true)
+    }
+    const theme = new MutationObserver(redraw)
+    theme.observe(document.documentElement, { attributeFilter: ['class'] })
+    window.addEventListener('beforeprint', print)
+    window.addEventListener('afterprint', redraw)
+    redraw()
+    return () => {
+      cancelAnimationFrame(raf)
+      theme.disconnect()
+      window.removeEventListener('beforeprint', print)
+      window.removeEventListener('afterprint', redraw)
+    }
+  }, [nets, ref, xs, idx, running])
 
   const step = STEPS[idx]
   return (
@@ -437,12 +450,11 @@ export function NetSwap() {
           {playing ? 'Pause cycle' : 'Resume cycle'}
         </button>
       </div>
-      <div className="demo-tabs" role="tablist" aria-label="Replacement interventions">
+      <div className="demo-tabs" role="group" aria-label="Replacement interventions">
         {STEPS.map((s, i) => (
           <button
             key={s.tag}
             type="button"
-            role="tab"
             aria-pressed={i === idx}
             onClick={() => {
               setIdx(i)
@@ -453,7 +465,8 @@ export function NetSwap() {
           </button>
         ))}
       </div>
-      <canvas ref={canvas} className="post-anim-canvas" style={{ width: '100%', height: 'auto', aspectRatio: `${W} / ${HGT}` }} />
+      <output ref={telemetry} className="netswap-reading" aria-live="off" />
+      <canvas ref={canvas} className="post-anim-canvas" role="img" aria-label={`Toy network forward pass: ${step.title}`} style={{ width: '100%', height: 'auto', aspectRatio: `${W} / ${HGT}` }} />
       {step.facts.length ? (
         <div className="ef-compare" style={{ marginTop: '0.75rem' }}>
           {step.facts.map((f) => (

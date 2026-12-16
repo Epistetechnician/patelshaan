@@ -41,6 +41,7 @@ import {
 import { RichText } from '../components/RichText'
 import { loadFigure } from './bundles'
 import { Measurements } from './Measurements'
+import { EvidencePlate } from './EvidencePlate'
 import { renderIdiolect } from './idiolectChart'
 import { renderPublication } from './publicationChart'
 import {
@@ -5355,8 +5356,8 @@ const RESEARCH_ANIMS: Record<string, AnimDef> = {
   'agent-memory': {
     dataFile: 'agent-memory.json', cycleMs: 2300, height: () => 245, render: renderPublication,
     ariaLabel: 'Correct answers by retrieval method. Switch between coding environments or read the table.',
-    modes: [{id: 'Devin', label: 'Devin'}, {id: 'Claude Code', label: 'Claude Code'}],
-    caption: 'Each dot counts correct answers out of 100. Native search uses a full-text index on Devin and a log scan on Claude Code. The mirror indexes extracted messages.',
+    modes: [{id: 'both', label: 'Both environments'}, {id: 'Devin', label: 'Devin'}, {id: 'Claude Code', label: 'Claude Code'}],
+    caption: 'Each dot shows model-judged accuracy. Native search uses a full-text index on Devin and a log scan on Claude Code. The mirror indexes extracted messages. Compare methods within each environment: the tasks differ.',
     provenance: 'Agent Memory · aggregate judgments',
   },
   'a2a-frontier': {
@@ -5981,7 +5982,16 @@ export function PostAnimCanvas({
       },
     )
     ctrlRef.current = ctrl
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const stopMotion = () => {
+      if (!motion.matches) return
+      ctrl.setPlaying(false)
+      ctrl.seekProgress(1)
+      setPlaying(false)
+    }
+    motion.addEventListener('change', stopMotion)
     return () => {
+      motion.removeEventListener('change', stopMotion)
       ctrl.destroy()
       ctrlRef.current = null
     }
@@ -6078,6 +6088,7 @@ export function PostAnimCanvas({
 
   return (
     <div className={variant === 'hero' ? 'post-hero-anim' : 'ef post-inline-anim'}>
+      <div className="plate-label">Interactive</div>
       {def.modes?.length ? (
         <div className="post-anim-modes" role="group" aria-label="Dataset selector">
           {def.modes.map((m) => (
@@ -6102,6 +6113,7 @@ export function PostAnimCanvas({
               <button
                 key={b.label}
                 type="button"
+                aria-pressed={i === activeBeat}
                 className={i === activeBeat ? 'post-anim-beat is-active' : 'post-anim-beat'}
                 onClick={() => {
                   setProgress(b.target)
@@ -6181,6 +6193,8 @@ export function PostAnimCanvas({
         <figcaption><RichText text={selected?.caption ?? figure.caption} /></figcaption>
       </figure>
       {data != null && <Measurements id={id} mode={mode} data={data} />}
+      {variant === 'hero' && data != null && def.dataFile &&
+        <EvidencePlate id={id} file={def.dataFile} data={data} />}
       {(hoverHint || figure.provenance) ? (
         <div className="post-anim-meta">
           {hoverHint ? <span className="post-anim-hint">{hoverHint}</span> : <span />}

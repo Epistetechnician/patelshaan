@@ -30,23 +30,34 @@ export function ReceiptVerifier({ slug }: { slug: string }) {
   return (
     <div className="receipt-verifier">
       <div className="receipt-verifier__head">
-        <strong>Dataset integrity</strong>
+        <div>
+          <strong>Dataset integrity</strong>
+          <div className="receipt-verifier__sub">{entry.label}</div>
+        </div>
         <button type="button" onClick={verify} disabled={state.status === 'running'}>
           {state.status === 'running' ? 'Checking…' : state.status === 'ok' ? 'Check again' : 'Check SHA-256'}
         </button>
       </div>
-      <div className="receipt-verifier__sub">{entry.label}</div>
-      <div className="receipt-verifier__meta" role="status">
+      <div className="receipt-verifier__meta">
         <a href={`/viz-data/${entry.file}`} download>Download {entry.file}</a>
         <a href="/viz-data/viz-manifest.json">View manifest</a>
         {entry.ed25519 ? <code>Key ID (not checked): {entry.ed25519}…</code> : null}
+      </div>
+      <div className="receipt-verifier__result" role="status">
+        {state.status === 'running' && 'Checking the extract and available source files…'}
         {state.status === 'ok' ? (
           <div>
             <span className="receipt-verifier__ok">SHA-256 matched · {state.result.entry.bytes.toLocaleString()} bytes · {state.elapsed} ms including download</span>
             <div>Bundle: <code>{state.result.entry.sha256}</code></div>
             {state.result.entry.sources.length ? <details>
               <summary>Source files: {state.result.publicCount} checked here, {state.result.entry.sources.length - state.result.publicCount} listed only</summary>
-              {state.result.entry.sources.map((s, i) => <p key={i}>{s.path}<br/><code>{s.sha256}</code></p>)}
+              {state.result.entry.sources.map((s, i) => {
+                const published = s.path.startsWith('site/public/evidence/')
+                return <p key={i}>
+                  {published ? <>Checked: <a href={s.path.slice('site/public'.length)}>{s.path.slice('site/public/evidence/'.length)}</a></> : <>Listed only: {s.path}</>}
+                  <br/><code>{s.sha256}</code>
+                </p>
+              })}
             </details> : <div>No source hashes published for this extract.</div>}
           </div>
         ) : state.status === 'error' ? (

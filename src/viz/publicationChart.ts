@@ -22,6 +22,22 @@ type Comparison = {
 export function comparison(raw: unknown, mode: string): Comparison {
   const data = raw as Trial
   if ('harnesses' in data) {
+    if (mode === 'both') {
+      const series = Object.keys(data.harnesses)
+      const arms = Object.values(data.harnesses)
+      return {
+        title: 'Model-judged correct answers / tasks. Each environment has a different task set.',
+        series, unit: '%', max: 100,
+        rows: [['none'], ['fts', 'scan'], ['mirror']].map((keys, i) => {
+          const results = arms.map(rows => rows.find(row => keys.includes(row.arm))!)
+          return {
+            name: ['No memory', 'Native', 'Mirror'][i],
+            values: results.map(r => 100 * r.correct / r.total),
+            annotations: results.map(r => `${r.correct} / ${r.total}`),
+          }
+        }),
+      }
+    }
     const rows = data.harnesses[mode]
     return {
       title: `${mode}: model-judged correct answers`, series: ['Accuracy'], unit: '%', max: 100,
@@ -65,7 +81,8 @@ export function renderPublication(ctx: CanvasRenderingContext2D, w: number, h: n
   const right = w - 12
   const pitch = (h - 66) / rows.length
   const x = (v: number) => left + (right - left) * (log ? Math.log10(v) / Math.log10(max) : v / max)
-  legend(ctx, series.map((name, j) => ({ label: name, c: rgb(palette[j]) })), w / 2, 16, colors)
+  const color = (j: number) => mode === 'both' && !j ? colors.mute : rgb(palette[j])
+  legend(ctx, series.map((name, j) => ({ label: name, c: color(j) })), w / 2, 16, colors)
   for (const tick of log ? [1, 1000, 1000000] : [0, max / 2, max]) {
     ctx.fillStyle = colors.line
     ctx.fillRect(x(tick), 38, 1, h - 65)
@@ -78,12 +95,12 @@ export function renderPublication(ctx: CanvasRenderingContext2D, w: number, h: n
     row.values.forEach((v, j) => {
       const cy = y + (paired ? (j ? 10 : -10) : 0)
       const end = x(v)
-      const text = v.toLocaleString('en-US', { maximumFractionDigits: 4 }) + unit
+      const text = mode === 'both' ? row.annotations![j] : v.toLocaleString('en-US', { maximumFractionDigits: 4 }) + unit
       ctx.font = MONO_S
       const inside = end + 10 + ctx.measureText(text).width > right
       ctx.save()
       ctx.globalAlpha = 0.25 + 0.75 * smooth(Math.max(0, Math.min(1, p * 2 - i * 0.25)))
-      ctx.fillStyle = rgb(palette[j])
+      ctx.fillStyle = color(j)
       ctx.fillRect(left, cy - 1, end - left, 2)
       ctx.beginPath()
       ctx.arc(end, cy, 4, 0, 2 * Math.PI)

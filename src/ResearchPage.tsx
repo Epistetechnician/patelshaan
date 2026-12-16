@@ -161,7 +161,7 @@ function TopBar() {
     document.documentElement.classList.toggle('light-mode', light)
     const themeMeta = document.getElementById('theme-color-meta')
     if (themeMeta) {
-      themeMeta.setAttribute('content', light ? '#ffffff' : '#141414')
+      themeMeta.setAttribute('content', light ? '#fdfcfa' : '#14171c')
     }
     try {
       localStorage.setItem('rp-theme-v2', light ? 'light' : 'dark')
@@ -209,6 +209,8 @@ function StudyHeading({ study, limitsId }: { study: FieldStrand | ResearchRepo; 
   const repo = 'repo' in study ? study : null
   const restricted = repo?.repo === 'patelshaan-lab' || ('restricted' in study && study.restricted)
   const primary = 'primary' in study && study.primary
+  const question = brief?.question ?? study.question
+  const boundary = brief?.limit ?? study.notShown
   return (
     <header className="post-masthead">
       <div className="post-byline">
@@ -217,11 +219,11 @@ function StudyHeading({ study, limitsId }: { study: FieldStrand | ResearchRepo; 
         <span>{topics[study.category ?? 'humanities']}</span>
       </div>
       <h1>{study.name}</h1>
-      <p className="post-description">
-        {(brief || ('format' in study && study.format)) && <><em>{brief?.question ?? study.question}</em>{' '}</>}
-        <RichText text={brief?.finding ?? study.tagline} />
-      </p>
-      {brief?.limit && <p className="study-boundary">{brief.limit}</p>}
+      <p className="post-question"><RichText text={question} /></p>
+      <div className="study-brief">
+        <p><span>Finding</span><RichText text={brief?.finding ?? study.tagline} /></p>
+        <p><span>Scope</span><RichText text={boundary} /></p>
+      </div>
       <div className="study-links">
         {primary && <a href={primary.url} target="_blank" rel="noreferrer">{primary.label} ↗</a>}
         {!repo && restricted && <span>Restricted code</span>}
@@ -231,7 +233,7 @@ function StudyHeading({ study, limitsId }: { study: FieldStrand | ResearchRepo; 
           <a href={d.path} key={d.path}>{d.label}</a>)}
         {repo && (restricted ? <span>Restricted code</span> :
           <a href={repoUrl(repo.repo)} target="_blank" rel="noreferrer">Code ↗</a>)}
-        {!brief?.limit && <a href={`#/research/${study.slug}?section=${limitsId}`}>Limitations ↓</a>}
+        <a href={`#/research/${study.slug}?section=${limitsId}`}>Limitations ↓</a>
         <a href={`#/research/${study.slug}?section=evidence`}>
           {studyData[study.slug] ? 'Data & verification' : 'Sources'} ↓
         </a>
@@ -456,8 +458,8 @@ const entries = [...researchRepos, ...fieldStrands].map((study) => {
   return { study, topic, text, year }
 })
 
-const featured = ['platos-key', 'echelon-nullspace', 'arc-membrane', 'holdout-ledger',
-  'mech-interp-unified', 'temporal-grid-safety', 'sacred-geography-kailas']
+const featured = ['platos-key', 'echelon-nullspace', 'agent-memory', 'idiolect', 'arc-membrane', 'holdout-ledger',
+  'neo', 'mech-interp-unified', 'temporal-grid-safety', 'sacred-geography-kailas']
 const econHub = 'https://github.com/Epistetechnician/EconHub/blob/gh-pages'
 const earlierResearch = [
   { year: '2024', title: 'Environmental Economics Research Thesis', url: 'https://epistetechnician.github.io/EconHub/econtheses.html',
@@ -563,9 +565,11 @@ export function ResearchIndex({ thread }: { thread?: string }) {
                       {items.map(({ study, year }, i) => (
                         <li key={study.slug}>
                           <span className="block-year">{items[i-1]?.year !== year && year}</span>
-                          <div>
-                            <a className="block-entry" href={`#/research/${study.slug}`}>{study.name}</a>
-                            {'format' in study && study.format && <span className="entry-format">{study.format}</span>}
+                          <div className="catalog-row">
+                            <div>
+                              <a className="block-entry" href={`#/research/${study.slug}`}>{study.name}</a>
+                              {'format' in study && study.format && <span className="entry-format">{study.format}</span>}
+                            </div>
                             {studyData[study.slug] && (
                               <a className="catalog-data" aria-label={`Check data for ${study.name}`} href={`#/research/${study.slug}?section=evidence`}>Data ↗</a>
                             )}

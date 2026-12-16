@@ -74,6 +74,30 @@
 .post-anim-status { overflow-wrap: anywhere; margin-inline: auto; max-width: 44rem; }
 .receipt-verifier__meta > div { min-width: 0; }
 .receipt-verifier__meta code { white-space: normal; }
+.evidence-plate { max-width: 60rem; margin: 0 auto 1rem; }
+.evidence-plate button {
+  background: transparent;
+  color: var(--link);
+  border: 0;
+  font: 0.95rem/1.45 var(--font-serif);
+  padding: 0.5rem 0;
+  cursor: pointer;
+}
+.evidence-plate > button {
+  display: block;
+  width: min(100%, 45rem);
+  margin: auto;
+  text-align: left;
+}
+.evidence-plate > button::before { content: '+ '; font-family: var(--font-mono); }
+.evidence-plate > button[aria-expanded=true]::before { content: '- '; }
+.evidence-plate button:hover { text-decoration: underline; }
+.plate-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 1.25rem; }
+.plate-preview { overflow: auto; }
+.plate-preview svg { display: block; width: 100%; height: auto; min-width: 45rem; }
+@media screen {
+  .evidence-plate > [aria-expanded=false] + .plate-editions { display: none; }
+}
 .rp :focus-visible, .selections a:focus-visible { outline: 2px solid var(--link, var(--accent)); outline-offset: 3px; }
 @media (max-width: 1100px) {
   .mobile-toc { display: block; border-block: 1px solid var(--rule); padding: 0.8rem 0; margin-bottom: 1.5rem; }
@@ -93,4 +117,65 @@
   .post-anim-overlay { position: static; justify-content: flex-end; }
   .post-anim-overlay button, .post-film__overlay button, .post-anim-modes button { min-width: 40px; min-height: 40px; }
   .post-anim-hint { display: none; }
+}
+
+.site-post-page .netswap-reading { display: block; font: 0.8rem/1.6 Menlo, Consolas, monospace; }
+.site-post-page .netswap-lab button { min-height: 40px; }
+.site-post-page .rv-head code { margin-left: 0.75rem; overflow-wrap: anywhere; }
+.site-post-page .rv-stat { margin-block: 0.6rem; }
+.site-post-page .rv-progress { color: #b9c5cd; }
+.site-post-page .rv-grid { display: grid; gap: 2px; margin-block: 0.5rem; }
+.site-post-page .rv-grid i { height: 5px; background: #38414a; }
+.site-post-page .rv-grid i.on { background: #5b8aa6; }
+.site-post-page .rv-grid i.hl { background: #e0a83f; }
+.site-post-page .rv-term { max-height: 16rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+.site-post-page .rv button { color: inherit; background: transparent; border: 1px solid #53616c; padding: 0.6rem; }
+.site-post-page .rv button[aria-pressed="true"] { background: #394955; }
+
+@media print {
+  html.paper:has(.site-post-page), html.paper:has(.site-post-page) :is(body, #root) {
+    background: white;
+    color-scheme: light;
+  }
+  html.paper .rp.site-modern.site-post-page {
+    --body-background: white;
+    --body-font-color: #14171c;
+    --color-link: #394955;
+    --gray-100: #f4f5f4;
+    --gray-200: #bfc6cc;
+    --link: #285f80;
+    --good: #286444;
+    --bad: #a13e29;
+    --warn: #805609;
+    overflow: visible;
+  }
+  .site-post-page :is(.site-top-nav, .post-toc, .post-sidenotes, .mobile-toc, .post-back-link,
+    .study-links, .post-playback, .post-film__stage, .post-anim-modes, .post-anim-beats,
+    .post-anim-gamma, .post-anim-receipt-actions, .post-anim-hint, .plot-guide, .plate-actions, button, summary),
+  .post-hero-anim:has(.evidence-plate) > :not(.evidence-plate) { display: none; }
+  .site-post-page :is(.post-reading-grid, .post-hero, .post-masthead) {
+    display: block;
+    width: 100%;
+    max-width: none;
+    padding: 0;
+    margin: 0 auto 1rem;
+  }
+  .site-post-page .post-masthead h1 { font-size: 26pt; }
+  .site-post-page .post-question { font-size: 15pt; }
+  .site-post-page :is(.book-post-content, .study-brief p) { font-size: 11pt; line-height: 1.45; }
+  .site-post-page :is(.post-aside-mobile, .post-footnotes-mobile) { display: block; font-size: 10pt; color: var(--mute); }
+  .site-post-page :is(h2, h3, .plate-label) { break-after: avoid; }
+  .site-post-page :is(figure, .study-brief, .evidence-plate, .post-metrics, tr) { break-inside: avoid; }
+  .site-post-page :is(.post-plot, .measurement-scroll, .plate-preview) { overflow: visible; max-height: none; }
+  .site-post-page .plate-preview svg, .site-post-page canvas.post-anim-canvas {
+    min-width: 0 !important;
+    width: 100%;
+    height: auto !important;
+  }
+  .site-post-page .post-section { margin-top: 1.5rem; }
+  .site-post-page .win { break-inside: avoid; background: white; }
+  .site-post-page .win .rv { color: var(--body-font-color); }
+  .site-post-page :is(.win-bar, .rv-term, .rv-grid, .rv-progress) { display: none; }
+  .site-post-page .post-film .plate-label::after { content: "Online"; background: none; height: auto; }
+  .site-post-page .receipt-verifier a[href^="/"]::after { content: " (shaan4d.xyz" attr(href) ")"; }
 }

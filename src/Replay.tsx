@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import replays from './replays.json'
+import { prefersReducedMotion } from './viz/postAnim'
 
 type TestData = { lines: string[]; highlight: string }
 type AhclData = {
@@ -32,14 +33,14 @@ const SUMMARY: Record<string, string> = {
 }
 
 function useRun(total: number, durationMs: number) {
-  const [n, setN] = useState(0)
+  const [n, setN] = useState(() => prefersReducedMotion() ? total : 0)
   const [run, setRun] = useState(0)
   const ref = useRef<HTMLDivElement>(null)
   const [started, setStarted] = useState(false)
 
   useEffect(() => {
     const el = ref.current
-    if (!el || started) return
+    if (!el || started || prefersReducedMotion()) return
     const io = new IntersectionObserver(([e]) => {
       if (e.isIntersecting) setStarted(true)
     })
@@ -48,17 +49,26 @@ function useRun(total: number, durationMs: number) {
   }, [started])
 
   useEffect(() => {
-    if (!started) return
-    const begin = performance.now()
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
     let raf = 0
+    const finish = () => {
+      if (!motion.matches) return
+      cancelAnimationFrame(raf)
+      setN(total)
+    }
+    motion.addEventListener('change', finish)
+    const begin = performance.now()
     const tick = (now: number) => {
       const p = Math.min(1, (now - begin) / durationMs)
       setN(Math.floor(p * total))
       if (p < 1) raf = requestAnimationFrame(tick)
       else setN(total)
     }
-    raf = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(raf)
+    if (started && (!motion.matches || run > 0)) raf = requestAnimationFrame(tick)
+    return () => {
+      cancelAnimationFrame(raf)
+      motion.removeEventListener('change', finish)
+    }
   }, [started, run, total, durationMs])
 
   return {
@@ -89,14 +99,11 @@ function TestReplay({ slug, data }: { slug: string; data: TestData }) {
           <code>{COMMANDS[slug]}</code>
         </div>
         <div className="rv-stat">
-          <strong>
-            {n} / {total}
-          </strong>{' '}
-          {SUMMARY[slug]} · <span className="rv-hl">{flags.slice(0, n).filter(Boolean).length}</span> of{' '}
-          {hl} with {HL[slug]} in the name
+          <strong>{total} {SUMMARY[slug]}</strong> · {hl} with {HL[slug]} in the name
         </div>
       </div>
       <div className="rv-body">
+        <div className="rv-progress">Replay: {n} / {total}</div>
         <div className="rv-grid" style={{ gridTemplateColumns: `repeat(${cols}, 1fr)` }} aria-hidden="true">
           {data.lines.map((_, i) => (
             <i key={i} className={i < n ? (flags[i] ? 'on hl' : 'on') : ''} />

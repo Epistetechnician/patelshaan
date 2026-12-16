@@ -545,6 +545,7 @@ export function runCanvas(
   let W = 0
   let H = 0
   let visible = false
+  let printing = false
   let playing = !prefersReducedMotion()
   let elapsed = playing ? 0 : cycleMs
   let lastNow = performance.now()
@@ -558,15 +559,36 @@ export function runCanvas(
 
   function resize() {
     if (!ctx) return
-    const dpr = Math.min(window.devicePixelRatio || 1, 2)
-    W = Math.max(240, canvas.clientWidth || canvas.getBoundingClientRect().width || 640)
+    const dpr = printing ? 2 : Math.min(window.devicePixelRatio || 1, 2)
+    W = printing
+      ? Math.max(704, parseFloat(canvas.style.minWidth) || 0)
+      : Math.max(240, canvas.clientWidth || canvas.getBoundingClientRect().width || 640)
     H = heightFor(W, ctx)
     canvas.style.height = `${H}px`
     canvas.width = Math.round(W * dpr)
     canvas.height = Math.round(H * dpr)
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    // Printing cannot wait for intersection or an animation frame below the fold.
+    if (printing) {
+      render(ctx, W, H, cycleMs, {
+        dark: false, bg: '#ffffff', fg: '#14171c', mute: '#53616c',
+        line: '#c7cdd0', soft: '#f4f5f4', link: '#285f80',
+      }, { x: -1, y: -1, inside: false })
+      return
+    }
     redraw()
   }
+
+  function beforePrint() {
+    printing = true
+    resize()
+  }
+  function afterPrint() {
+    printing = false
+    resize()
+  }
+  window.addEventListener('beforeprint', beforePrint)
+  window.addEventListener('afterprint', afterPrint)
 
   function onPointerMove(e: PointerEvent) {
     const rect = canvas.getBoundingClientRect()
@@ -609,7 +631,7 @@ export function runCanvas(
 
   function frame(now: number) {
     raf = 0
-    if (dead || !ctx || !visible) return
+    if (dead || !ctx || !visible || printing) return
     const dt = Math.min(100, Math.max(0, now - lastNow))
     lastNow = now
     if (visible && playing) {
@@ -655,6 +677,8 @@ export function runCanvas(
     destroy() {
       dead = true
       cancelAnimationFrame(raf)
+      window.removeEventListener('beforeprint', beforePrint)
+      window.removeEventListener('afterprint', afterPrint)
       canvas.removeEventListener('pointermove', onPointerMove)
       canvas.removeEventListener('pointerdown', onPointerMove)
       canvas.removeEventListener('pointerleave', onPointerLeave)

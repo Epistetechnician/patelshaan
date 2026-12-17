@@ -559,8 +559,8 @@
       ]
     },
     "verified-coordination.json": {
-      "sha256": "558ac89d36144cfcb04f781b671746ade555c74377a5a613faa4e0b262e88220",
-      "bytes": 39133,
+      "sha256": "e8d9542ae9cfaff9252300b6714257699882f7c2a43b362713a77a9c363eb889",
+      "bytes": 40523,
       "sources": [
         {
           "path": "../playbox/steer/results/telepathy/l4_echelon_8b_32b_runpod_receipt.json",

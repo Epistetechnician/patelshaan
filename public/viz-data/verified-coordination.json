@@ -174,7 +174,40 @@
         "min_mean_flat_cosine": 0.99995543,
         "max_abs_error": 0.035637
       },
-      "boundary": "these same-endpoint comparisons show no decision-level cost in the pilot, but do not isolate quantization from mapping error; the dedicated quantization-isolation probe remains pending",
+      "isolation_probe": {
+        "n_measurements": 2,
+        "powered": {
+          "file": "quantization_isolation_local_20261217T001625Z.json",
+          "n_eval_docs": 40,
+          "seed": 618,
+          "retention_unquantized": 0.2985,
+          "retention_int8_wire": 0.2989,
+          "quantization_retention_delta": 0.0004,
+          "receipt_sha256": "5ffa2a8bca0c78d52e088fa49e3a8b44c3bac9a67cc3f4c54b1fce520baf4208"
+        },
+        "verdict": "int8 numerically free at retention level; ceiling is fit/data generalization; int4 not dead on arrival",
+        "measurements": [
+          {
+            "file": "quantization_isolation_local_20261217T001415Z.json",
+            "n_eval_docs": 7,
+            "seed": 618,
+            "retention_unquantized": 0.4373,
+            "retention_int8_wire": 0.4387,
+            "quantization_retention_delta": 0.0014,
+            "receipt_sha256": "dd8429eb7a71d7887b33df30d3a14ccde6dcf6cb0f2c7e4d7e7a5b7c9235a2bd"
+          },
+          {
+            "file": "quantization_isolation_local_20261217T001625Z.json",
+            "n_eval_docs": 40,
+            "seed": 618,
+            "retention_unquantized": 0.2985,
+            "retention_int8_wire": 0.2989,
+            "quantization_retention_delta": 0.0004,
+            "receipt_sha256": "5ffa2a8bca0c78d52e088fa49e3a8b44c3bac9a67cc3f4c54b1fce520baf4208"
+          }
+        ]
+      },
+      "boundary": "these same-endpoint comparisons show no decision-level cost; the dedicated single-variable isolation probe separately confirms the pure int8 retention cost is numerically negligible",
       "receipt_rows": [
         {
           "file": "needle_utility_local_20261216T194707Z.json",

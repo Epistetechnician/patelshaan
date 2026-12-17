@@ -559,8 +559,8 @@
       ]
     },
     "verified-coordination.json": {
-      "sha256": "4e0d0b1f183cdbff5b8f43af7f10be6f23bfe79871fc66d8e904774e43047012",
-      "bytes": 64519,
+      "sha256": "2b9526b2f023a06a533f9fc896ae2a1f59a3953be81f04564a56a6f150d8607a",
+      "bytes": 68703,
       "sources": [
         {
           "path": "../playbox/steer/results/telepathy/l4_echelon_8b_32b_runpod_receipt.json",
@@ -756,6 +756,16 @@
           "path": "../neo-overnight-sovereign/evidence/sovereign_echelon_swarm/needle_utility_local_20261217T013011Z_khub1024_n48_s621bw.json",
           "scope": "sibling",
           "sha256": "d59643b7ad6fa0167c0b0dd7646d304d18f81beee70b5a22ea6fc21ab4695fc3"
+        },
+        {
+          "path": "../neo-overnight-sovereign/evidence/sovereign_echelon_swarm/needle_utility_local_20261217T013940Z_khub2048_n48_s621k2048noaug.json",
+          "scope": "sibling",
+          "sha256": "bf0d1f345b08c7f4c7d9a9f91c53126818124c70c7d8e8d369defb1b4404643a"
+        },
+        {
+          "path": "../neo-overnight-sovereign/evidence/sovereign_echelon_swarm/needle_utility_local_20261217T014348Z_khub2048_n48_s621k2048aug.json",
+          "scope": "sibling",
+          "sha256": "b86f4f701e576731d82ce9744093e5edd36a1f2aacd5ab95584d620da0aa28ab"
         }
       ]
     },

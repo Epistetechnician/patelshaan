@@ -194,6 +194,16 @@
       "path": "../neo-overnight-sovereign/evidence/sovereign_echelon_swarm/needle_utility_local_20261217T013011Z_khub1024_n48_s621bw.json",
       "scope": "sibling",
       "sha256": "d59643b7ad6fa0167c0b0dd7646d304d18f81beee70b5a22ea6fc21ab4695fc3"
+    },
+    {
+      "path": "../neo-overnight-sovereign/evidence/sovereign_echelon_swarm/needle_utility_local_20261217T013940Z_khub2048_n48_s621k2048noaug.json",
+      "scope": "sibling",
+      "sha256": "bf0d1f345b08c7f4c7d9a9f91c53126818124c70c7d8e8d369defb1b4404643a"
+    },
+    {
+      "path": "../neo-overnight-sovereign/evidence/sovereign_echelon_swarm/needle_utility_local_20261217T014348Z_khub2048_n48_s621k2048aug.json",
+      "scope": "sibling",
+      "sha256": "b86f4f701e576731d82ce9744093e5edd36a1f2aacd5ab95584d620da0aa28ab"
     }
   ],
   "claim_ceiling": "machine_attested_internal_receipts",
@@ -209,14 +219,14 @@
   },
   "film": {
     "path": "site/public/viz-media/verified-coordination.mp4",
-    "sha256": "b3f9728bfed60e483a830b8dd4853daa00a9da7b5de1f9f6a8e72de48d7e07bb",
-    "bytes": 3624945,
+    "sha256": "6d89804e1b22acf524ac0133bbc2215bd62f1470a6b1a79ef3b450c7c260205d",
+    "bytes": 3895593,
     "codec": "h264",
     "width": 1920,
     "height": 1080,
     "fps": 30,
-    "duration_seconds": 71.17,
-    "frames": 2135,
+    "duration_seconds": 76.466667,
+    "frames": 2294,
     "audio": false
   },
   "needle_exact_fact": {
@@ -224,22 +234,22 @@
     "model_pair": "qwen2.5-0.5b-instruct sender -> qwen2.5-1.5b-instruct receiver (local pilot)",
     "quantization_cost": {
       "summary": "no measured forced-choice accuracy cost in current pilot receipts; margin perturbations are small but nonzero",
-      "n_receipts": 36,
-      "n_receipts_with_per_doc": 33,
-      "identical_accuracy_receipts": 35,
-      "n_doc_pairs": 1584,
-      "both_correct": 1238,
-      "neither_correct": 345,
+      "n_receipts": 38,
+      "n_receipts_with_per_doc": 35,
+      "identical_accuracy_receipts": 37,
+      "n_doc_pairs": 1680,
+      "both_correct": 1322,
+      "neither_correct": 357,
       "unquantized_only_correct": 1,
       "wire_only_correct": 0,
       "mcnemar_exact_p": 1.0,
-      "mean_margin_delta_nll": -0.000231,
-      "mean_abs_doc_margin_delta_nll": 0.00235,
+      "mean_margin_delta_nll": -0.000207,
+      "mean_abs_doc_margin_delta_nll": 0.002345,
       "max_abs_doc_margin_delta_nll": 0.050231,
       "max_abs_receipt_mean_margin_shift_nll": 0.0012,
       "latent_roundtrip": {
-        "n_receipts": 32,
-        "mean_relative_fro_error_avg": 0.008516,
+        "n_receipts": 34,
+        "mean_relative_fro_error_avg": 0.008559,
         "max_mean_relative_fro_error": 0.009441,
         "min_mean_flat_cosine": 0.99995543,
         "max_abs_error": 0.035637
@@ -295,12 +305,12 @@
         ]
       },
       "simulated_int4_needle_scan": {
-        "n_receipts": 5,
-        "n_doc_pairs": 240,
-        "int4_only_correct": 6,
+        "n_receipts": 6,
+        "n_doc_pairs": 288,
+        "int4_only_correct": 7,
         "int8_only_correct": 2,
-        "mcnemar_exact_p": 0.2890625,
-        "mean_margin_delta_nll": -0.001695,
+        "mcnemar_exact_p": 0.1796875,
+        "mean_margin_delta_nll": -0.001457,
         "max_abs_doc_margin_delta_nll": 0.236747,
         "note": "simulated int4 isolates quantization fidelity from bit-packing format; paired within receipt against the exact int8 wire arm; canonical replicate per (seed, config)",
         "receipt_rows": [
@@ -342,6 +352,14 @@
             "int4_accuracy": 0.7292,
             "int8_accuracy": 0.6667,
             "int4_only_correct": 3,
+            "int8_only_correct": 0
+          },
+          {
+            "file": "needle_utility_local_20261217T013940Z_khub2048_n48_s621k2048noaug.json",
+            "seed": 621,
+            "int4_accuracy": 0.8125,
+            "int8_accuracy": 0.7917,
+            "int4_only_correct": 1,
             "int8_only_correct": 0
           }
         ]
@@ -409,6 +427,29 @@
             "floor_accuracy": 0.6875
           },
           {
+            "file": "needle_utility_local_20261217T014348Z_khub2048_n48_s621k2048aug.json",
+            "seed": 621,
+            "k_hub": 2048,
+            "diverse": false,
+            "int8_accuracy": 0.9583,
+            "int4_accuracy": 0.9583,
+            "int4_mean_margin": 0.4768,
+            "int4_only_correct": 1,
+            "int8_only_correct_vs_int4": 1,
+            "int4_mean_margin_delta": -0.001077,
+            "int3_accuracy": 0.9792,
+            "int3_mean_margin": 0.501,
+            "int3_only_correct": 1,
+            "int8_only_correct_vs_int3": 0,
+            "int3_mean_margin_delta": 0.023178,
+            "int2_accuracy": 0.7292,
+            "int2_mean_margin": 0.1618,
+            "int2_only_correct": 1,
+            "int8_only_correct_vs_int2": 12,
+            "int2_mean_margin_delta": -0.316038,
+            "floor_accuracy": 0.6875
+          },
+          {
             "file": "needle_utility_local_20261217T010619Z_khub2048_n48_s622divK512.json",
             "seed": 622,
             "k_hub": 2048,
@@ -437,25 +478,25 @@
         ],
         "pooled_vs_int8": {
           "int2": {
-            "bitwidth_only_correct": 1,
-            "int8_only_correct": 19,
-            "mcnemar_exact_p": 4.00543212890625e-05,
-            "mean_margin_delta_nll": -0.17869,
-            "n_doc_pairs": 96
+            "bitwidth_only_correct": 2,
+            "int8_only_correct": 31,
+            "mcnemar_exact_p": 1.3085082173347473e-07,
+            "mean_margin_delta_nll": -0.224473,
+            "n_doc_pairs": 144
           },
           "int3": {
-            "bitwidth_only_correct": 4,
+            "bitwidth_only_correct": 5,
             "int8_only_correct": 3,
-            "mcnemar_exact_p": 1.0,
-            "mean_margin_delta_nll": 0.024724,
-            "n_doc_pairs": 96
+            "mcnemar_exact_p": 0.7265625,
+            "mean_margin_delta_nll": 0.024209,
+            "n_doc_pairs": 144
           },
           "int4": {
-            "bitwidth_only_correct": 5,
-            "int8_only_correct": 2,
-            "mcnemar_exact_p": 0.453125,
-            "mean_margin_delta_nll": -0.001568,
-            "n_doc_pairs": 240
+            "bitwidth_only_correct": 6,
+            "int8_only_correct": 3,
+            "mcnemar_exact_p": 0.5078125,
+            "mean_margin_delta_nll": -0.001486,
+            "n_doc_pairs": 288
           }
         }
       },
@@ -712,6 +753,20 @@
           "k_hub": 1024,
           "accuracy_delta": 0.0,
           "mean_margin_delta_nll": -0.0011000000000000454
+        },
+        {
+          "file": "needle_utility_local_20261217T013940Z_khub2048_n48_s621k2048noaug.json",
+          "seed": 621,
+          "k_hub": 2048,
+          "accuracy_delta": 0.0,
+          "mean_margin_delta_nll": 0.00029999999999996696
+        },
+        {
+          "file": "needle_utility_local_20261217T014348Z_khub2048_n48_s621k2048aug.json",
+          "seed": 621,
+          "k_hub": 2048,
+          "accuracy_delta": 0.0,
+          "mean_margin_delta_nll": 0.0
         }
       ]
     },
@@ -753,6 +808,18 @@
         "noaug_only_correct": 1,
         "mcnemar_exact_p": 4.0745362639427185e-09,
         "margin_lift_mean_of_seed_means": 0.16605746354166667
+      },
+      "khub2048_kband512_diversefalse_grid32": {
+        "seeds": [
+          620,
+          621
+        ],
+        "n_seeds": 2,
+        "n_eval_per_seed": 48,
+        "aug_only_correct": 18,
+        "noaug_only_correct": 2,
+        "mcnemar_exact_p": 0.0004024505615234375,
+        "margin_lift_mean_of_seed_means": 0.21368689583333333
       }
     },
     "experiment_ladder_s618": [
@@ -1410,6 +1477,34 @@
         "mapped_wire_acc": 0.875,
         "mapped_wire_margin": 0.346,
         "receipt_sha256": "bc67083923cd006f20079687e564e8406a600901db03a3a1e462ea41cfa56a46"
+      },
+      {
+        "file": "needle_utility_local_20261217T013940Z_khub2048_n48_s621k2048noaug.json",
+        "seed": 621,
+        "n_eval": 48,
+        "n_grid": 32,
+        "k_hub": 2048,
+        "k_band": 512,
+        "kl_steps": 120,
+        "augmented": false,
+        "diverse": false,
+        "mapped_wire_acc": 0.7917,
+        "mapped_wire_margin": 0.2511,
+        "receipt_sha256": "092f925cedef74b90b80bd464cfb1ff47313395e26b2d1698685d4543ff73bc1"
+      },
+      {
+        "file": "needle_utility_local_20261217T014348Z_khub2048_n48_s621k2048aug.json",
+        "seed": 621,
+        "n_eval": 48,
+        "n_grid": 32,
+        "k_hub": 2048,
+        "k_band": 512,
+        "kl_steps": 120,
+        "augmented": true,
+        "diverse": false,
+        "mapped_wire_acc": 0.9583,
+        "mapped_wire_margin": 0.4778,
+        "receipt_sha256": "8878073e51bdcfd22359cbb8758f0a37777a20fa3b30cdadc6f90a3c0f50619b"
       }
     ],
     "paired_by_width_seed": [
@@ -1592,6 +1687,26 @@
         "aug_file": "needle_utility_local_20261217T000317Z_khub1024_n48_s621k1024aug.json",
         "noaug_acc": 0.7292,
         "aug_acc": 0.875
+      },
+      {
+        "both_correct": 38,
+        "neither_correct": 2,
+        "aug_only_correct": 8,
+        "noaug_only_correct": 0,
+        "mcnemar_exact_p": 0.0078125,
+        "margin_lift_mean": 0.22674618749999997,
+        "margin_lift_se": 0.02873572693840845,
+        "margin_lift_t": 7.890741305622891,
+        "seed": 621,
+        "n_eval": 48,
+        "n_grid": 32,
+        "k_hub": 2048,
+        "k_band": 512,
+        "diverse": false,
+        "noaug_file": "needle_utility_local_20261217T013940Z_khub2048_n48_s621k2048noaug.json",
+        "aug_file": "needle_utility_local_20261217T014348Z_khub2048_n48_s621k2048aug.json",
+        "noaug_acc": 0.7917,
+        "aug_acc": 0.9583
       }
     ],
     "capacity_ceiling_replications": [

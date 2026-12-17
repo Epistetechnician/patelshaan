@@ -164,6 +164,26 @@
       "path": "../neo-overnight-sovereign/evidence/sovereign_echelon_swarm/needle_utility_local_20261217T005515Z_khub1024_n48_s621k1024int4.json",
       "scope": "sibling",
       "sha256": "2de5ebdfb93f8307b076c34dc52c4f4aea52e1541b130115fc3accb1e697653f"
+    },
+    {
+      "path": "../neo-overnight-sovereign/evidence/sovereign_echelon_swarm/needle_utility_local_20261217T010619Z_khub2048_n48_s622divK512.json",
+      "scope": "sibling",
+      "sha256": "9943b02d8fbc3773d994da32ec916ece49ef52bca903e7b6eb5ec26e190e5136"
+    },
+    {
+      "path": "../neo-overnight-sovereign/evidence/sovereign_echelon_swarm/needle_utility_local_20261217T011022Z_khub2048_n48_s623divK512.json",
+      "scope": "sibling",
+      "sha256": "4ca496d8995eb997ecac542bce02586bdcb6ed4ddff12b4eb3d542eea6622394"
+    },
+    {
+      "path": "../neo-overnight-sovereign/evidence/sovereign_echelon_swarm/needle_utility_local_20261217T011418Z_khub2048_n48_s620k2048noaug.json",
+      "scope": "sibling",
+      "sha256": "77d196e019bb1a0470586301a8cd4817aa797bb10f04887c1ab8611e886ee922"
+    },
+    {
+      "path": "../neo-overnight-sovereign/evidence/sovereign_echelon_swarm/needle_utility_local_20261217T011809Z_khub2048_n48_s620k2048aug.json",
+      "scope": "sibling",
+      "sha256": "c95c7150a7adf3fbaff4298258c6eea984814901465e82f08569ec4296ce5c4d"
     }
   ],
   "claim_ceiling": "machine_attested_internal_receipts",
@@ -194,22 +214,22 @@
     "model_pair": "qwen2.5-0.5b-instruct sender -> qwen2.5-1.5b-instruct receiver (local pilot)",
     "quantization_cost": {
       "summary": "no measured forced-choice accuracy cost in current pilot receipts; margin perturbations are small but nonzero",
-      "n_receipts": 30,
-      "n_receipts_with_per_doc": 27,
-      "identical_accuracy_receipts": 30,
-      "n_doc_pairs": 1296,
-      "both_correct": 993,
-      "neither_correct": 303,
-      "unquantized_only_correct": 0,
+      "n_receipts": 34,
+      "n_receipts_with_per_doc": 31,
+      "identical_accuracy_receipts": 33,
+      "n_doc_pairs": 1488,
+      "both_correct": 1160,
+      "neither_correct": 327,
+      "unquantized_only_correct": 1,
       "wire_only_correct": 0,
       "mcnemar_exact_p": 1.0,
-      "mean_margin_delta_nll": -0.000243,
-      "mean_abs_doc_margin_delta_nll": 0.00228,
+      "mean_margin_delta_nll": -0.000191,
+      "mean_abs_doc_margin_delta_nll": 0.002353,
       "max_abs_doc_margin_delta_nll": 0.050231,
       "max_abs_receipt_mean_margin_shift_nll": 0.0012,
       "latent_roundtrip": {
-        "n_receipts": 26,
-        "mean_relative_fro_error_avg": 0.008409,
+        "n_receipts": 30,
+        "mean_relative_fro_error_avg": 0.008526,
         "max_mean_relative_fro_error": 0.009441,
         "min_mean_flat_cosine": 0.99995543,
         "max_abs_error": 0.035637
@@ -265,13 +285,13 @@
         ]
       },
       "simulated_int4_needle_scan": {
-        "n_receipts": 2,
-        "n_doc_pairs": 96,
-        "int4_only_correct": 3,
+        "n_receipts": 6,
+        "n_doc_pairs": 288,
+        "int4_only_correct": 8,
         "int8_only_correct": 2,
-        "mcnemar_exact_p": 1.0,
-        "mean_margin_delta_nll": 0.001242,
-        "max_abs_doc_margin_delta_nll": 0.131206,
+        "mcnemar_exact_p": 0.109375,
+        "mean_margin_delta_nll": 0.000197,
+        "max_abs_doc_margin_delta_nll": 0.236747,
         "note": "simulated int4 isolates quantization fidelity from bit-packing format; paired within receipt against the exact int8 wire arm",
         "receipt_rows": [
           {
@@ -289,6 +309,38 @@
             "int8_accuracy": 0.875,
             "int4_only_correct": 1,
             "int8_only_correct": 1
+          },
+          {
+            "file": "needle_utility_local_20261217T010619Z_khub2048_n48_s622divK512.json",
+            "seed": 622,
+            "int4_accuracy": 0.9792,
+            "int8_accuracy": 0.9792,
+            "int4_only_correct": 0,
+            "int8_only_correct": 0
+          },
+          {
+            "file": "needle_utility_local_20261217T011022Z_khub2048_n48_s623divK512.json",
+            "seed": 623,
+            "int4_accuracy": 1.0,
+            "int8_accuracy": 1.0,
+            "int4_only_correct": 0,
+            "int8_only_correct": 0
+          },
+          {
+            "file": "needle_utility_local_20261217T011418Z_khub2048_n48_s620k2048noaug.json",
+            "seed": 620,
+            "int4_accuracy": 0.7292,
+            "int8_accuracy": 0.6667,
+            "int4_only_correct": 3,
+            "int8_only_correct": 0
+          },
+          {
+            "file": "needle_utility_local_20261217T011809Z_khub2048_n48_s620k2048aug.json",
+            "seed": 620,
+            "int4_accuracy": 0.875,
+            "int8_accuracy": 0.8333,
+            "int4_only_correct": 2,
+            "int8_only_correct": 0
           }
         ]
       },
@@ -503,6 +555,34 @@
           "k_hub": 1024,
           "accuracy_delta": 0.0,
           "mean_margin_delta_nll": -0.0011000000000000454
+        },
+        {
+          "file": "needle_utility_local_20261217T010619Z_khub2048_n48_s622divK512.json",
+          "seed": 622,
+          "k_hub": 2048,
+          "accuracy_delta": 0.0,
+          "mean_margin_delta_nll": -0.0004999999999999449
+        },
+        {
+          "file": "needle_utility_local_20261217T011022Z_khub2048_n48_s623divK512.json",
+          "seed": 623,
+          "k_hub": 2048,
+          "accuracy_delta": 0.0,
+          "mean_margin_delta_nll": 0.00029999999999996696
+        },
+        {
+          "file": "needle_utility_local_20261217T011418Z_khub2048_n48_s620k2048noaug.json",
+          "seed": 620,
+          "k_hub": 2048,
+          "accuracy_delta": 0.0,
+          "mean_margin_delta_nll": 0.0
+        },
+        {
+          "file": "needle_utility_local_20261217T011809Z_khub2048_n48_s620k2048aug.json",
+          "seed": 620,
+          "k_hub": 2048,
+          "accuracy_delta": -0.02089999999999992,
+          "mean_margin_delta_nll": 0.0009000000000000119
         }
       ]
     },
@@ -1117,6 +1197,62 @@
         "mapped_wire_acc": 0.875,
         "mapped_wire_margin": 0.346,
         "receipt_sha256": "c948d3119b1d420396115833fa9daaa8fce7e31908c5aaedd774cdd0a8f543c5"
+      },
+      {
+        "file": "needle_utility_local_20261217T010619Z_khub2048_n48_s622divK512.json",
+        "seed": 622,
+        "n_eval": 48,
+        "n_grid": 32,
+        "k_hub": 2048,
+        "k_band": 512,
+        "kl_steps": 120,
+        "augmented": true,
+        "diverse": true,
+        "mapped_wire_acc": 0.9792,
+        "mapped_wire_margin": 0.7315,
+        "receipt_sha256": "8da1610f842630f1045098e0ce4ce77fddc6236a97db84f74271cc4a76d52b95"
+      },
+      {
+        "file": "needle_utility_local_20261217T011022Z_khub2048_n48_s623divK512.json",
+        "seed": 623,
+        "n_eval": 48,
+        "n_grid": 32,
+        "k_hub": 2048,
+        "k_band": 512,
+        "kl_steps": 120,
+        "augmented": true,
+        "diverse": true,
+        "mapped_wire_acc": 1.0,
+        "mapped_wire_margin": 0.8499,
+        "receipt_sha256": "40b7e9e553e31ad329628ebcaf948e231e1ce42f66f926cdcd5e86c7e7084746"
+      },
+      {
+        "file": "needle_utility_local_20261217T011418Z_khub2048_n48_s620k2048noaug.json",
+        "seed": 620,
+        "n_eval": 48,
+        "n_grid": 32,
+        "k_hub": 2048,
+        "k_band": 512,
+        "kl_steps": 120,
+        "augmented": false,
+        "diverse": false,
+        "mapped_wire_acc": 0.6667,
+        "mapped_wire_margin": 0.2142,
+        "receipt_sha256": "06da903b35912a13848e9e572510db95fcaa3e66ad24cc733ffacc27bd4bfea0"
+      },
+      {
+        "file": "needle_utility_local_20261217T011809Z_khub2048_n48_s620k2048aug.json",
+        "seed": 620,
+        "n_eval": 48,
+        "n_grid": 32,
+        "k_hub": 2048,
+        "k_band": 512,
+        "kl_steps": 120,
+        "augmented": true,
+        "diverse": false,
+        "mapped_wire_acc": 0.8333,
+        "mapped_wire_margin": 0.4148,
+        "receipt_sha256": "d5c2b36434b10d778915df80860b9299a0547c8b91578e0c0bb3cfa703a4878e"
       }
     ],
     "paired_by_width_seed": [
@@ -1216,9 +1352,29 @@
         "k_band": 256,
         "diverse": false,
         "noaug_file": "needle_utility_local_20261216T234905Z_khub1024_n48_s620k1024noaug.json",
-        "aug_file": "needle_utility_local_20261217T005137Z_khub1024_n48_s620k1024int4.json",
+        "aug_file": "needle_utility_local_20261216T235231Z_khub1024_n48_s620k1024aug.json",
         "noaug_acc": 0.5625,
         "aug_acc": 0.75
+      },
+      {
+        "both_correct": 30,
+        "neither_correct": 6,
+        "aug_only_correct": 10,
+        "noaug_only_correct": 2,
+        "mcnemar_exact_p": 0.03857421875,
+        "margin_lift_mean": 0.20062760416666667,
+        "margin_lift_se": 0.022143376827230134,
+        "margin_lift_t": 9.06038883464021,
+        "seed": 620,
+        "n_eval": 48,
+        "n_grid": 32,
+        "k_hub": 2048,
+        "k_band": 512,
+        "diverse": false,
+        "noaug_file": "needle_utility_local_20261217T011418Z_khub2048_n48_s620k2048noaug.json",
+        "aug_file": "needle_utility_local_20261217T011809Z_khub2048_n48_s620k2048aug.json",
+        "noaug_acc": 0.6667,
+        "aug_acc": 0.8333
       },
       {
         "both_correct": 27,
@@ -1276,7 +1432,7 @@
         "k_band": 256,
         "diverse": false,
         "noaug_file": "needle_utility_local_20261216T235959Z_khub1024_n48_s621k1024noaug.json",
-        "aug_file": "needle_utility_local_20261217T005515Z_khub1024_n48_s621k1024int4.json",
+        "aug_file": "needle_utility_local_20261217T000317Z_khub1024_n48_s621k1024aug.json",
         "noaug_acc": 0.7292,
         "aug_acc": 0.875
       }
@@ -1337,6 +1493,34 @@
         "mapped_wire_acc": 1.0,
         "mapped_wire_margin": 0.7699,
         "receipt_sha256": "256a374c1e61d4bda62a91534b3406659aee60f035dd7e1fbaf225413137d118"
+      },
+      {
+        "file": "needle_utility_local_20261217T010619Z_khub2048_n48_s622divK512.json",
+        "seed": 622,
+        "n_eval": 48,
+        "n_grid": 32,
+        "k_hub": 2048,
+        "k_band": 512,
+        "kl_steps": 120,
+        "augmented": true,
+        "diverse": true,
+        "mapped_wire_acc": 0.9792,
+        "mapped_wire_margin": 0.7315,
+        "receipt_sha256": "8da1610f842630f1045098e0ce4ce77fddc6236a97db84f74271cc4a76d52b95"
+      },
+      {
+        "file": "needle_utility_local_20261217T011022Z_khub2048_n48_s623divK512.json",
+        "seed": 623,
+        "n_eval": 48,
+        "n_grid": 32,
+        "k_hub": 2048,
+        "k_band": 512,
+        "kl_steps": 120,
+        "augmented": true,
+        "diverse": true,
+        "mapped_wire_acc": 1.0,
+        "mapped_wire_margin": 0.8499,
+        "receipt_sha256": "40b7e9e553e31ad329628ebcaf948e231e1ce42f66f926cdcd5e86c7e7084746"
       }
     ],
     "replication_pooled": {

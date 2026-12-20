@@ -22,13 +22,13 @@ Personal site and interactive research monograph for **Shaan Patel**, built with
    - **Socio-Cultural Inquiry & Computational Humanities** — `kailas-corpus` 15-language passage test, 195-episode pilgrimage `kime` coding, and blinded Tibetan/Sanskrit scholar handoff
 
 2. **Research Monograph (`#/research` and `#/research/<slug>`, lazy-loaded via [`src/ResearchPage.tsx`](src/ResearchPage.tsx))**
-   Twelve full repository studies plus the Mount Kailas field study, with copyable reproduction commands, SVG architecture diagrams ([`src/arch.ts`](src/arch.ts)), interactive browser simulations ([`src/Demos.tsx`](src/Demos.tsx)), captured test replays ([`src/Replay.tsx`](src/Replay.tsx)), and a 7-thread humanistic commonplace book ([`src/humanities.ts`](src/humanities.ts), [`src/lineage.ts`](src/lineage.ts)).
+   17 evidence-bounded repository studies plus the Mount Kailas field study, with copyable reproduction commands, SVG architecture diagrams ([`src/arch.ts`](src/arch.ts)), interactive browser simulations ([`src/Demos.tsx`](src/Demos.tsx)), captured test replays ([`src/Replay.tsx`](src/Replay.tsx)), and a 7-thread humanistic commonplace book ([`src/humanities.ts`](src/humanities.ts), [`src/lineage.ts`](src/lineage.ts)).
 
-3. **Systems & Publications (`#systems`)**
-   Flagship essays (`approaching-breakthroughs-across-systems`, `evidence-bounded-intelligence`), `ECDSA.fail` (`arXiv:2609.09582` v2) interactive Pareto chart, `Statebook` 72-page whitepaper and architecture SVGs, `Recoverable Ghost States`, `Plato's Key`, and evidence-bounded project ledger.
+3. **Systems, Publications & Machine Discovery (`#systems`, [`scripts/generate-discovery.mjs`](scripts/generate-discovery.mjs))**
+   Flagship essays (`approaching-breakthroughs-across-systems`, `evidence-bounded-intelligence`), `ECDSA.fail` (`arXiv:2609.09582` v2) interactive Pareto chart, `Statebook` 72-page whitepaper and architecture SVGs, `Recoverable Ghost States`, `Plato's Key`, browser Linux companion (`shaanOS` at [`os.shaan4d.xyz`](https://os.shaan4d.xyz)), and build-time generated `llms.txt`, `sitemap.xml`, `rss.xml`, and SHA-256 discovery manifests.
 
-4. **Writings (`#writings`) & Terminal Companion (`#install`, `#model`)**
-   17 essays across AI assurance and socio-economic design, plus install and local-model Q&A flows for `spatel` ([`Epistetechnician/spatel-cv`](https://github.com/Epistetechnician/spatel-cv)).
+4. **Writings (`#writings`), Changelog & Terminal Companion (`#install`, `#model`)**
+   19 writings across AI assurance, verifiable systems, and socio-economic design, 15 changelog entries, plus install and local-model Q&A flows for `spatel` ([`Epistetechnician/spatel-cv`](https://github.com/Epistetechnician/spatel-cv)).
 
 ---
 

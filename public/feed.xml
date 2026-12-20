@@ -6,7 +6,15 @@
     <atom:link href="https://shaan4d.xyz/feed.xml" rel="self" type="application/rss+xml" />
     <description>Empirical studies, formal kernels, negative results, long-form essays, and live evidence status updates from Shaan Patel.</description>
     <language>en-us</language>
-    <lastBuildDate>Sat, 19 Dec 2026 00:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Sun, 20 Dec 2026 00:00:00 GMT</lastBuildDate>
+    <item>
+      <title>[three-seed] 3-seed Llama-3-8B lr=1e-5 rescues DeepSleep to 0.6367 (2.19% forgetting)</title>
+      <link>https://shaan4d.xyz/#/research?section=changelog</link>
+      <guid isPermaLink="false">https://shaan4d.xyz/#changelog/cl-stack-llama-lr1e5-3seed</guid>
+      <pubDate>Sun, 20 Dec 2026 00:00:00 GMT</pubDate>
+      <category>evidence-ledger</category>
+      <description>MachineAttestedThreeSeed (H200, suite_sha256 e7995a5666ddc549, seeds 42/137/2026, lr=1e-5, n=1,200 All-5): projected_anchor_triton_deepsleep hits 0.6367 ± 0.0138 (Ret-4 0.5802 ± 0.0118, 2.19% ± 2.05% forgetting, rank 256→112 at 1.0 agree) vs fullparam_adamw 0.4358 ± 0.0351 (22.81% forgetting): +0.20083 (EB-MDL LCB +0.13873, certified; 3/3 seeds individually certified; Ret-4 +0.22708, LCB +0.15226).</description>
+    </item>
     <item>
       <title>[falsified] VOnt-Orthogonal-Krylov-Relay-V3B falsified across 3 seeds on Qwen3-8B</title>
       <link>https://shaan4d.xyz/#/research?section=changelog</link>
@@ -62,14 +70,6 @@
       <pubDate>Fri, 11 Dec 2026 00:00:00 GMT</pubDate>
       <category>evidence-ledger</category>
       <description>16-way sharded standard-model Keccak-256 WOTS+/XMSS achieved 608.7 B/sig (-81.6% vs ML-DSA-65, -96.4% vs SLH-DSA-SHA2-128f) with 59.45 ms warm verification and tamper rejection.</description>
-    </item>
-    <item>
-      <title>[three-seed] Phase 4 pure-parametric continual learning bound to live GCP Intel TDX</title>
-      <link>https://shaan4d.xyz/#/research?section=changelog</link>
-      <guid isPermaLink="false">https://shaan4d.xyz/#changelog/cl-stack-phase4-tdx</guid>
-      <pubDate>Wed, 09 Dec 2026 00:00:00 GMT</pubDate>
-      <category>evidence-ledger</category>
-      <description>MachineAttestedThreeSeed: across 3 seeds (4,800 oracle evaluations, no SWM), projected_anchor_triton_deepsleep reached 72.25% ± 3.73% All-5 and 3.33% forgetting vs AdamW 58.75% (16.04% forgetting) and AdamW+KL 53.58% (28.02% forgetting).</description>
     </item>
     <item>
       <title>Epistemic Engineering: Instruments for Knowing Whether a Claim, Self-Improvement, or Coordination State Is Real</title>
@@ -227,7 +227,7 @@
       <title>Study: Neo — Certified Continual Learning Across Byzantine Spot Meshes</title>
       <link>https://shaan4d.xyz/#/research/neo</link>
       <guid isPermaLink="true">https://shaan4d.xyz/#/research/neo</guid>
-      <pubDate>Sat, 19 Dec 2026 00:00:00 GMT</pubDate>
+      <pubDate>Sun, 20 Dec 2026 00:00:00 GMT</pubDate>
       <category>research</category>
       <description>At the same $3.50 budget, the spot mesh was the only arm to certify: +8.575 pp raw MATH lift with an anytime-valid lower bound of +2.74 pp inside the KL trust region; both centralized H100 controls, even the KL-regularized one, violated the region and certified nothing. Limit: One budget point, one 8B model, one task pair, and a single-owner mesh.</description>
     </item>
@@ -235,7 +235,7 @@
       <title>Study: Abzu — Verifiable Distributed Operating Substrate</title>
       <link>https://shaan4d.xyz/#/research/abzu-substrate</link>
       <guid isPermaLink="true">https://shaan4d.xyz/#/research/abzu-substrate</guid>
-      <pubDate>Sat, 19 Dec 2026 00:00:00 GMT</pubDate>
+      <pubDate>Sun, 20 Dec 2026 00:00:00 GMT</pubDate>
       <category>research</category>
       <description>Abzu separates the rules for admitting a computation from the machine that runs it. The formal argument and the operating system tests cover different parts of that bargain.</description>
     </item>
@@ -243,7 +243,7 @@
       <title>Study: Null-Space Bi-Orthogonal Echelon</title>
       <link>https://shaan4d.xyz/#/research/echelon-nullspace</link>
       <guid isPermaLink="true">https://shaan4d.xyz/#/research/echelon-nullspace</guid>
-      <pubDate>Sat, 19 Dec 2026 00:00:00 GMT</pubDate>
+      <pubDate>Sun, 20 Dec 2026 00:00:00 GMT</pubDate>
       <category>research</category>
       <description>The largest gains came from timing individual layers. Timing a whole training run gave a smaller, more useful answer. Limit: The end-to-end comparison covers 1,000 training steps on one H100.</description>
     </item>
@@ -251,7 +251,7 @@
       <title>Study: ARC Membrane (Sovereign Self-Compiling Stack)</title>
       <link>https://shaan4d.xyz/#/research/arc-membrane</link>
       <guid isPermaLink="true">https://shaan4d.xyz/#/research/arc-membrane</guid>
-      <pubDate>Sat, 19 Dec 2026 00:00:00 GMT</pubDate>
+      <pubDate>Sun, 20 Dec 2026 00:00:00 GMT</pubDate>
       <category>research</category>
       <description>On the same sealed math test, a steering intervention went nowhere. Projecting weight updates away from earlier examples raised accuracy and reduced drift on replay. Limit: A single training setup and a small general-knowledge check cannot establish broad retention.</description>
     </item>
@@ -259,7 +259,7 @@
       <title>Study: Holdout Ledger</title>
       <link>https://shaan4d.xyz/#/research/holdout-ledger</link>
       <guid isPermaLink="true">https://shaan4d.xyz/#/research/holdout-ledger</guid>
-      <pubDate>Sat, 19 Dec 2026 00:00:00 GMT</pubDate>
+      <pubDate>Sun, 20 Dec 2026 00:00:00 GMT</pubDate>
       <category>research</category>
       <description>Every time a model asks whether it improved, it learns something about the test. Charging for those answers kept the ledger from certifying a false gain in 59,200 simulated runs. Limit: The proposals were scripted. A live coding agent might use the feedback differently.</description>
     </item>
@@ -267,7 +267,7 @@
       <title>Study: Caduceus</title>
       <link>https://shaan4d.xyz/#/research/caduceus</link>
       <guid isPermaLink="true">https://shaan4d.xyz/#/research/caduceus</guid>
-      <pubDate>Sat, 19 Dec 2026 00:00:00 GMT</pubDate>
+      <pubDate>Sun, 20 Dec 2026 00:00:00 GMT</pubDate>
       <category>research</category>
       <description>Agents solved more tasks in paired trials after a skill update. A separate set of tests asked which updates the release process ought to refuse.</description>
     </item>

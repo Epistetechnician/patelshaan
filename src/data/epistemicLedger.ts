@@ -51,6 +51,19 @@ export const STATUS_FILTERS: { id: 'all' | EvidenceStatus; label: string }[] = [
 
 export const EVIDENCE_CHANGELOG: EvidenceChangeEntry[] = [
   {
+    id: 'cl-stack-llama-lr1e5-3seed',
+    date: '2026-12-20',
+    status: 'three-seed',
+    statusLabel: '3-Seed Attested',
+    repo: 'cl_stack',
+    title: '3-seed Llama-3-8B lr=1e-5 rescues DeepSleep to 0.6367 (2.19% forgetting)',
+    summary: 'MachineAttestedThreeSeed (H200, suite_sha256 e7995a5666ddc549, seeds 42/137/2026, lr=1e-5, n=1,200 All-5): projected_anchor_triton_deepsleep hits 0.6367 ± 0.0138 (Ret-4 0.5802 ± 0.0118, 2.19% ± 2.05% forgetting, rank 256→112 at 1.0 agree) vs fullparam_adamw 0.4358 ± 0.0351 (22.81% forgetting): +0.20083 (EB-MDL LCB +0.13873, certified; 3/3 seeds individually certified; Ret-4 +0.22708, LCB +0.15226).',
+    scopeCeiling: 'Pooled from two SpineLedgers individually capped at SingleSeedMachineAttested: s42 (2 receipts, head 28b9c3d4, raw 14880500) and s137/2026 (3 receipts, head bb21a2ed, summary 4b4052da); both passed verify_chain and 1-byte tamper rejection, 400 oracle receipts/arm. Does not compare against LR-tuned Llama LoRA (prior 0.3675–0.3900 runs used lr_lora=2e-4, seed 42 only). Same-operator Modal H200; external replay pending.',
+    digest: '4b4052da',
+    href: '#/research/arc-membrane',
+    hrefLabel: 'Study',
+  },
+  {
     id: 'vont-relay-v3b-falsified',
     date: '2026-12-19',
     status: 'falsified',
@@ -82,7 +95,7 @@ export const EVIDENCE_CHANGELOG: EvidenceChangeEntry[] = [
     repo: 'cl_stack',
     title: 'Qwen3-8B seed 3141 ties LoRA vs DeepSleep; Llama-3-8B collapses at lr=4e-5',
     summary: 'Seed 3141 flips the Qwen lead to deepsleep (0.8000 vs oplora_approx 0.7250), narrowing the 4-seed gap to +0.0200 (0.7619 vs 0.7419, LCB -0.02439, uncertified). On Llama-3-8B seed 42, full-param adamw (0.0450) and deepsleep (0.1300) collapse at lr=4e-5.',
-    scopeCeiling: 'All 3 LoRA arms cluster at 0.3675–0.3900 on Llama-3-8B seed 42 (no pairwise gap certified); 3 new SpineLedgers passed 1-byte tamper checks. Qwen tradeoff: 3.1x lower VRAM / 1.49x faster step (LoRA) vs 1.9x lower forgetting (DeepSleep). Llama lower-LR and multi-seed runs remain unrun.',
+    scopeCeiling: 'All 3 LoRA arms cluster at 0.3675–0.3900 on Llama-3-8B seed 42 (lr_lora=2e-4; no pairwise gap certified); 3 new SpineLedgers passed 1-byte tamper checks. Qwen tradeoff: 3.1x lower VRAM / 1.49x faster step (LoRA) vs 1.9x lower forgetting (DeepSleep). See 2026-12-20 lr=1e-5 3-seed rescue above; LR-tuned Llama LoRA remains unrun.',
     digest: '3cd3d72e',
     href: '#/research/arc-membrane',
     hrefLabel: 'Study',
@@ -229,12 +242,12 @@ export const OPEN_CHALLENGES: OpenChallenge[] = [
   {
     id: 'challenge-cl-llama-lr',
     area: 'Continual Learning',
-    status: 'Open · Cross-Family LR',
-    title: 'Recover Llama-3-8B full-param DeepSleep without lr=4e-5 collapse',
-    claim: 'Qwen3-8B 4-seed tied oplora_approx (0.7619) vs deepsleep (0.7419, LCB -0.02439); on Llama-3-8B seed 42 at lr=4e-5, full-param adamw (0.0450) and deepsleep (0.1300) collapsed while LoRA arms clustered at 0.3675–0.3900.',
-    baseline: 'Run Llama-3-8B-Instruct across 3 seeds at lower full-param LR (lr=1e-5) on suite_sha256 e7995a5666ddc549 and test whether ce_tempered_a050 clears olora/oplora_svd.',
-    command: 'modal run cl_stack/modal_phase4_public_hard_h200.py --model-id NousResearch/Meta-Llama-3-8B-Instruct --seeds 42,137,2026 --lr 1e-5',
-    artifact: 'cl_stack/artifacts/phase4_public_hard_h200_meta_llama_3_8b_instruct_seed42_projected_anchor_triton_deepsleep.json',
+    status: 'Open · Matched LoRA Parity',
+    title: 'Benchmark LR-tuned Llama-3-8B LoRA arms vs lr=1e-5 DeepSleep (0.6367)',
+    claim: '3-seed lr=1e-5 rescued full-param DeepSleep (0.6367 ± 0.0138 All-5, 2.19% forgetting) over AdamW (0.4358 ± 0.0351, 22.81% forgetting; pooled EB-MDL LCB +0.13873), reversing the lr=4e-5 collapse (0.1300 / 0.0450).',
+    baseline: 'Run 3-seed Llama-3-8B LoRA arms (oplora_approx, olora, oplora_svd) with tuned lr_lora (prior seed-42 runs used lr_lora=2e-4: 0.3675–0.3900) on suite_sha256 e7995a5666ddc549 plus independent external replay.',
+    command: 'modal run cl_stack/modal_phase4_external_baselines_h200.py --model-id NousResearch/Meta-Llama-3-8B-Instruct --seeds 42,137,2026',
+    artifact: 'cl_stack/artifacts/phase4_public_hard_h200_meta_llama_3_8b_instruct_s137_2026_fullparam_adamw_projected_anchor_triton_deepsleep_lr1e-5_summary.json (4b4052da)',
     href: '#/research/arc-membrane',
   },
   {

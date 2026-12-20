@@ -180,6 +180,12 @@ const PROOFS: ProofEntry[] = [
 
 const HONEST_NULLS = [
   {
+    claim: 'Orthogonal context-wipe relay lost to solo_long',
+    figure: '0 / 3',
+    detail: 'VOnt V3B (3 seeds, Qwen3-8B): continuous solo_long scored 0.625 vs 0.306 relay; KL & STARK sub-checks held.',
+    href: '#/research?section=changelog',
+  },
+  {
     claim: 'Norm-matched PCA ties J-space geometry',
     figure: 'r = 0.855',
     detail: 'Matched-dose PCA matches Jacobian drift on H100 OLMo-2-7B & Llama-3.1-8B.',

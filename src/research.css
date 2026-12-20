@@ -2979,6 +2979,11 @@ html.light-mode .site-post-page[data-paper="hyperintel"] { --paper-accent: #9670
   border-color: rgba(227, 179, 65, 0.38);
   background: rgba(227, 179, 65, 0.09);
 }
+.rp-status-badge--falsified {
+  color: #f0883e;
+  border-color: rgba(240, 136, 62, 0.42);
+  background: rgba(240, 136, 62, 0.1);
+}
 .rp-status-badge--retracted {
   color: #ff7b72;
   border-color: rgba(255, 123, 114, 0.38);
@@ -2998,6 +3003,11 @@ html.light-mode .rp-status-badge--demoted {
   color: #9a6700;
   border-color: rgba(154, 103, 0, 0.32);
   background: rgba(191, 135, 0, 0.1);
+}
+html.light-mode .rp-status-badge--falsified {
+  color: #bc4c00;
+  border-color: rgba(188, 76, 0, 0.34);
+  background: rgba(188, 76, 0, 0.09);
 }
 html.light-mode .rp-status-badge--retracted {
   color: #cf222e;

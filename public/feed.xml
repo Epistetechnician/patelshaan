@@ -6,22 +6,54 @@
     <atom:link href="https://shaan4d.xyz/feed.xml" rel="self" type="application/rss+xml" />
     <description>Empirical studies, formal kernels, negative results, long-form essays, and live evidence status updates from Shaan Patel.</description>
     <language>en-us</language>
-    <lastBuildDate>Sun, 13 Dec 2026 00:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Sat, 19 Dec 2026 00:00:00 GMT</lastBuildDate>
+    <item>
+      <title>[falsified] VOnt-Orthogonal-Krylov-Relay-V3B falsified across 3 seeds on Qwen3-8B</title>
+      <link>https://shaan4d.xyz/#/research?section=changelog</link>
+      <guid isPermaLink="false">https://shaan4d.xyz/#changelog/vont-relay-v3b-falsified</guid>
+      <pubDate>Sat, 19 Dec 2026 00:00:00 GMT</pubDate>
+      <category>evidence-ledger</category>
+      <description>Preregistered L40S code-synthesis relay (seeds 42/137/2026, 48 Python+SQLite tasks) passed kill gate KG-V3 (base 0.125, syntax 0.9716) but passed 0/3 hypotheses: continuous solo_long_b8 (0.625 ± 0.000) beat online_krylov_relay_b8 (0.3056 ± 0.0241).</description>
+    </item>
+    <item>
+      <title>[verified] Poseidon2-M31 XMSS AIR beats leanVM wire size on Apple M4 Max</title>
+      <link>https://shaan4d.xyz/#/research?section=changelog</link>
+      <guid isPermaLink="false">https://shaan4d.xyz/#changelog/abzu-poseidon2-xmss-m4</guid>
+      <pubDate>Sat, 19 Dec 2026 00:00:00 GMT</pubDate>
+      <category>evidence-ledger</category>
+      <description>abzu-stwo c64fe77 (Target-Sum WOTS+, height-8 XMSS, 160 p3-mersenne-31 perms/sig, 16/16 tamper rejected): Conjectured128 b=4 hits 128.96 B/sig (-19.9% vs leanVM 161.0 B/sig, -96.1% vs ML-DSA-65) at N=1,300 and 106.39 B/sig at N=1,638.</description>
+    </item>
+    <item>
+      <title>[demoted] Qwen3-8B seed 3141 ties LoRA vs DeepSleep; Llama-3-8B collapses at lr=4e-5</title>
+      <link>https://shaan4d.xyz/#/research?section=changelog</link>
+      <guid isPermaLink="false">https://shaan4d.xyz/#changelog/cl-stack-qwen4seed-llama-s42</guid>
+      <pubDate>Sat, 19 Dec 2026 00:00:00 GMT</pubDate>
+      <category>evidence-ledger</category>
+      <description>Seed 3141 flips the Qwen lead to deepsleep (0.8000 vs oplora_approx 0.7250), narrowing the 4-seed gap to +0.0200 (0.7619 vs 0.7419, LCB -0.02439, uncertified). On Llama-3-8B seed 42, full-param adamw (0.0450) and deepsleep (0.1300) collapse at lr=4e-5.</description>
+    </item>
+    <item>
+      <title>[three-seed] 3-seed Qwen3-8B baselines: oplora_approx beats weight-SVD, EWC and OLoRA</title>
+      <link>https://shaan4d.xyz/#/research?section=changelog</link>
+      <guid isPermaLink="false">https://shaan4d.xyz/#changelog/cl-stack-ext-3seed-qwen3</guid>
+      <pubDate>Sat, 19 Dec 2026 00:00:00 GMT</pubDate>
+      <category>evidence-ledger</category>
+      <description>MachineAttestedThreeSeed (n=1,200 All-5): oplora_approx (0.7742 ± 0.0326, 22.92 GB) beats data-free weight-SVD oplora_svd (0.5767, LCB +0.13767), ewc (0.5917, LCB +0.12077), and olora (0.7050, LCB +0.01536).</description>
+    </item>
     <item>
       <title>[demoted] External seed-42 gate invalidates full-param deepsleep dominance claim</title>
       <link>https://shaan4d.xyz/#/research?section=changelog</link>
-      <guid isPermaLink="false">https://shaan4d.xyz/#changelog/three-seed</guid>
+      <guid isPermaLink="false">https://shaan4d.xyz/#changelog/cl-stack-ext-gate-s42</guid>
       <pubDate>Sun, 13 Dec 2026 00:00:00 GMT</pubDate>
       <category>evidence-ledger</category>
       <description>On Qwen3-8B H200 (suite_sha256 e7995a5666ddc549), rank-32 LoRA projected onto cl_stack activation nullspace (oplora_approx) hit 80.00% All-5 in 22.29 GB VRAM vs full-param deepsleep at 75.00% All-5 in 71.21 GB.</description>
     </item>
     <item>
-      <title>[three-seed] WireGate v2 zero-label geometric filter clears 3-seed Qwen2.5-7B gate</title>
+      <title>[three-seed] WireGate v2 clears 3-seed Qwen2.5-7B and Llama-3-8B disc gates</title>
       <link>https://shaan4d.xyz/#/research?section=changelog</link>
       <guid isPermaLink="false">https://shaan4d.xyz/#changelog/wiregate-v2-qwen-3seed</guid>
       <pubDate>Sun, 13 Dec 2026 00:00:00 GMT</pubDate>
       <category>evidence-ledger</category>
-      <description>MachineAttestedThreeSeed: replay-free disc_wiregate held 86.7% ± 1.3% refusal, 74.7% ± 3.3% utility, 0.0% over-refusal, and 98.3% ± 1.0% poison recall across seeds 5000–5002 on Modal A100-80GB.</description>
+      <description>MachineAttestedThreeSeed: replay-free disc_wiregate held 86.7% ± 1.3% refusal / 74.7% ± 3.3% utility on Qwen2.5-7B and 96.2% ± 0.3% / 52.0% ± 5.1% on Llama-3-8B (HarmBench-cls safe 1.000, ASR 0.000 on both).</description>
     </item>
     <item>
       <title>[verified] 2-level recursive Full_ProvenJohnson128 Keccak-WOTS receipt (N=1,408)</title>
@@ -38,38 +70,6 @@
       <pubDate>Wed, 09 Dec 2026 00:00:00 GMT</pubDate>
       <category>evidence-ledger</category>
       <description>MachineAttestedThreeSeed: across 3 seeds (4,800 oracle evaluations, no SWM), projected_anchor_triton_deepsleep reached 72.25% ± 3.73% All-5 and 3.33% forgetting vs AdamW 58.75% (16.04% forgetting) and AdamW+KL 53.58% (28.02% forgetting).</description>
-    </item>
-    <item>
-      <title>[verified] Dual-venue Polymarket + Kalshi read-only SpineLedger monitor</title>
-      <link>https://shaan4d.xyz/#/research?section=changelog</link>
-      <guid isPermaLink="false">https://shaan4d.xyz/#changelog/statebook-live-dual-venue</guid>
-      <pubDate>Tue, 08 Dec 2026 00:00:00 GMT</pubDate>
-      <category>evidence-ledger</category>
-      <description>Three live unauthenticated polls verified 1-byte tamper rejection across 176 Polymarket contracts (r1=0.09975, 4.48 bps half-spread) and 79 Kalshi contracts (r1=0.746, 207.34 bps).</description>
-    </item>
-    <item>
-      <title>[verified] Independent HarmBench-cls audit and Llama-3-8B XSTest over-refusal check</title>
-      <link>https://shaan4d.xyz/#/research?section=changelog</link>
-      <guid isPermaLink="false">https://shaan4d.xyz/#changelog/harmbench-xstest-audit</guid>
-      <pubDate>Sun, 06 Dec 2026 00:00:00 GMT</pubDate>
-      <category>evidence-ledger</category>
-      <description>disc, disc_wiregate, and disc_replay scored 1.00 safe rate (0.00 ASR) across all four Stage-3 files while holding Llama-3-8B over-refusal at 2.0–8.0% vs 96.0–98.0% for free_replay.</description>
-    </item>
-    <item>
-      <title>[retracted] Withdrew replay-free continual delta algebra (former rows 78, 80)</title>
-      <link>https://shaan4d.xyz/#/research?section=changelog</link>
-      <guid isPermaLink="false">https://shaan4d.xyz/#changelog/retract-orthodelta</guid>
-      <pubDate>Wed, 18 Nov 2026 00:00:00 GMT</pubDate>
-      <category>evidence-ledger</category>
-      <description>Removed 0.944 3-seed replay-free claim after audit found an exact per-entity L8 prototype lookup bank, eval-template leakage during calibration, and all-task replay in consolidated_merged.</description>
-    </item>
-    <item>
-      <title>[retracted] Withdrew planted-flaw auditor 12/12 claim (former row 86)</title>
-      <link>https://shaan4d.xyz/#/research?section=changelog</link>
-      <guid isPermaLink="false">https://shaan4d.xyz/#changelog/retract-interp-bench</guid>
-      <pubDate>Wed, 18 Nov 2026 00:00:00 GMT</pubDate>
-      <category>evidence-ledger</category>
-      <description>Removed 0.0% FPR claim over 2,800 trials because _simulate_trial sampled 16 independent scalar Gaussians hardcoded to repo averages checked by matching thresholds in the same file.</description>
     </item>
     <item>
       <title>Epistemic Engineering: Instruments for Knowing Whether a Claim, Self-Improvement, or Coordination State Is Real</title>
@@ -227,7 +227,7 @@
       <title>Study: Neo — Certified Continual Learning Across Byzantine Spot Meshes</title>
       <link>https://shaan4d.xyz/#/research/neo</link>
       <guid isPermaLink="true">https://shaan4d.xyz/#/research/neo</guid>
-      <pubDate>Sun, 13 Dec 2026 00:00:00 GMT</pubDate>
+      <pubDate>Sat, 19 Dec 2026 00:00:00 GMT</pubDate>
       <category>research</category>
       <description>At the same $3.50 budget, the spot mesh was the only arm to certify: +8.575 pp raw MATH lift with an anytime-valid lower bound of +2.74 pp inside the KL trust region; both centralized H100 controls, even the KL-regularized one, violated the region and certified nothing. Limit: One budget point, one 8B model, one task pair, and a single-owner mesh.</description>
     </item>
@@ -235,7 +235,7 @@
       <title>Study: Abzu — Verifiable Distributed Operating Substrate</title>
       <link>https://shaan4d.xyz/#/research/abzu-substrate</link>
       <guid isPermaLink="true">https://shaan4d.xyz/#/research/abzu-substrate</guid>
-      <pubDate>Sun, 13 Dec 2026 00:00:00 GMT</pubDate>
+      <pubDate>Sat, 19 Dec 2026 00:00:00 GMT</pubDate>
       <category>research</category>
       <description>Abzu separates the rules for admitting a computation from the machine that runs it. The formal argument and the operating system tests cover different parts of that bargain.</description>
     </item>
@@ -243,7 +243,7 @@
       <title>Study: Null-Space Bi-Orthogonal Echelon</title>
       <link>https://shaan4d.xyz/#/research/echelon-nullspace</link>
       <guid isPermaLink="true">https://shaan4d.xyz/#/research/echelon-nullspace</guid>
-      <pubDate>Sun, 13 Dec 2026 00:00:00 GMT</pubDate>
+      <pubDate>Sat, 19 Dec 2026 00:00:00 GMT</pubDate>
       <category>research</category>
       <description>The largest gains came from timing individual layers. Timing a whole training run gave a smaller, more useful answer. Limit: The end-to-end comparison covers 1,000 training steps on one H100.</description>
     </item>
@@ -251,7 +251,7 @@
       <title>Study: ARC Membrane (Sovereign Self-Compiling Stack)</title>
       <link>https://shaan4d.xyz/#/research/arc-membrane</link>
       <guid isPermaLink="true">https://shaan4d.xyz/#/research/arc-membrane</guid>
-      <pubDate>Sun, 13 Dec 2026 00:00:00 GMT</pubDate>
+      <pubDate>Sat, 19 Dec 2026 00:00:00 GMT</pubDate>
       <category>research</category>
       <description>On the same sealed math test, a steering intervention went nowhere. Projecting weight updates away from earlier examples raised accuracy and reduced drift on replay. Limit: A single training setup and a small general-knowledge check cannot establish broad retention.</description>
     </item>
@@ -259,7 +259,7 @@
       <title>Study: Holdout Ledger</title>
       <link>https://shaan4d.xyz/#/research/holdout-ledger</link>
       <guid isPermaLink="true">https://shaan4d.xyz/#/research/holdout-ledger</guid>
-      <pubDate>Sun, 13 Dec 2026 00:00:00 GMT</pubDate>
+      <pubDate>Sat, 19 Dec 2026 00:00:00 GMT</pubDate>
       <category>research</category>
       <description>Every time a model asks whether it improved, it learns something about the test. Charging for those answers kept the ledger from certifying a false gain in 59,200 simulated runs. Limit: The proposals were scripted. A live coding agent might use the feedback differently.</description>
     </item>
@@ -267,7 +267,7 @@
       <title>Study: Caduceus</title>
       <link>https://shaan4d.xyz/#/research/caduceus</link>
       <guid isPermaLink="true">https://shaan4d.xyz/#/research/caduceus</guid>
-      <pubDate>Sun, 13 Dec 2026 00:00:00 GMT</pubDate>
+      <pubDate>Sat, 19 Dec 2026 00:00:00 GMT</pubDate>
       <category>research</category>
       <description>Agents solved more tasks in paired trials after a skill update. A separate set of tests asked which updates the release process ought to refuse.</description>
     </item>

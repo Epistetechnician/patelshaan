@@ -227,10 +227,13 @@ function extractResearchSlugs() {
 
 function extractChangelogSummary() {
   const src = readFileSync(join(SITE, 'src/data/epistemicLedger.ts'), 'utf8')
+  const start = src.indexOf('export const EVIDENCE_CHANGELOG')
+  const end = start === -1 ? -1 : src.indexOf('\n]', start)
+  const block = start === -1 || end === -1 ? src : src.slice(start, end)
   const items = []
-  const re = /id:\s*'([^']+)'[\s\S]{0,300}?date:\s*'(\d{4}-\d{2}-\d{2})'[\s\S]{0,300}?status:\s*'([^']+)'[\s\S]{0,300}?title:\s*'([^']+)'[\s\S]{0,400}?summary:\s*'([^']+)'/g
+  const re = /id:\s*'([^']+)'[\s\S]{0,120}?date:\s*'(\d{4}-\d{2}-\d{2})'[\s\S]{0,120}?status:\s*'([^']+)'[\s\S]{0,200}?title:\s*'([^']+)'[\s\S]{0,400}?summary:\s*'([^']+)'/g
   let m
-  while ((m = re.exec(src))) {
+  while ((m = re.exec(block))) {
     items.push({ id: m[1], date: m[2], status: m[3], title: m[4], summary: m[5] })
   }
   return items

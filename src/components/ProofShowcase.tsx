@@ -42,7 +42,7 @@ function launchPi5Verify(target: string) {
 const PROOFS: ProofEntry[] = [
   {
     id: 'platos-key',
-    tab: 'Plato’s Key · 3-Axis Alignment',
+    tab: 'Plato’s Key',
     domain: 'Four 7B–8B families · Representation geometry',
     title: 'Mapping refusal, honesty and sycophancy across four model families',
     metric: '100 edits · 0.0 QR leak',
@@ -70,7 +70,7 @@ const PROOFS: ProofEntry[] = [
   },
   {
     id: 'arc-membrane',
-    tab: 'ARC Membrane · QR Null-Space',
+    tab: 'ARC Membrane',
     domain: 'Two-Domain Orthogonal Null-Space Projection · Qwen3-30B-A3B',
     title: 'Exact QR null-space weight rewrites across sealed Math & Coding with 212×–534× lower replay drift',
     metric: '+36.5 / +38.3 pp · 534×',
@@ -97,7 +97,7 @@ const PROOFS: ProofEntry[] = [
   },
   {
     id: 'track-b-superinfo',
-    tab: 'Prospective SWE-bench & Lean 4 Gate',
+    tab: 'SWE-bench & Lean 4',
     domain: 'Prospective SWE-bench Verified (N=150) · 26 Lean 4 Theorems · FormaSec',
     title: 'Anytime-valid Empirical-Bernstein + MDL promotion gate blocking 2/2 tamper controls and 0/2 null spikes',
     metric: '2/2 · 0/2 · 26 Lean',
@@ -124,7 +124,7 @@ const PROOFS: ProofEntry[] = [
   },
   {
     id: 'pqc-pqai-ecdsa',
-    tab: 'PQC, PQAI & ECDSA.fail',
+    tab: 'PQC & ECDSA.fail',
     domain: 'Post-Quantum Cryptography · Intel TDX Attestation · Shor Circuit Optimization',
     title: '−86.1% secp256k1 quantum circuit cost paired with Lean-proved TDX + FIPS 204/205 PQAI custody',
     metric: '−86.1% · 28/28 · 5/5',
@@ -242,7 +242,7 @@ export function ProofShowcase({
 
         <div className="ed-lead">
           <p>
-            Four highest-evidence strands rendered directly in ManimGX from SHA-256-indexed
+            Five highest-evidence strands rendered directly in ManimGX from SHA-256-indexed
             GPU, Lean 4, Intel TDX, and real-market runs — spanning neural weight rewriting,
             formal gates, post-quantum cryptography (PQC/PQAI &amp; ECDSA.fail), and honest nulls.
           </p>
@@ -352,8 +352,8 @@ export function ProofShowcase({
         <ul className="null-ledger__list">
           {HONEST_NULLS.map((n) => (
             <li key={n.claim} className="null-ledger__item">
-              <a href={n.href} className="null-ledger__link">
-                <strong className="null-ledger__fig">{n.figure}</strong>
+              <a href={n.href} className="null-ledger__row">
+                <strong className="null-ledger__figure">{n.figure}</strong>
                 <span className="null-ledger__claim">{n.claim}</span>
                 <span className="null-ledger__detail">{n.detail}</span>
               </a>

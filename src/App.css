@@ -152,7 +152,27 @@ button:focus-visible {
 .site-nav__right {
   display: flex;
   align-items: center;
-  gap: 1.15rem;
+  gap: 0.85rem;
+}
+
+.site-nav__drawer-search {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.85rem 0;
+  border: none;
+  border-top: 1px solid var(--rule);
+  background: transparent;
+  color: var(--ink-secondary);
+  font: 0.92rem/1.3 var(--font-mono);
+  text-align: left;
+  cursor: pointer;
+}
+
+.site-nav__drawer-search span {
+  color: var(--accent);
 }
 
 .site-nav__mobile-link,
@@ -1225,8 +1245,15 @@ button:focus-visible {
 /* ---------- 05: Literary Essay Index ---------- */
 
 .essay-index {
+  list-style: none;
+  margin: 0;
+  padding: 0;
   display: grid;
   border-top: 1px solid var(--rule);
+}
+
+.essay-item {
+  margin: 0;
 }
 
 .essay-row {
@@ -1242,8 +1269,14 @@ button:focus-visible {
   background: transparent;
   color: inherit;
   text-align: left;
+  text-decoration: none;
   cursor: pointer;
   transition: background 160ms ease;
+}
+
+.essay-row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 
 .essay-row:hover h3 {
@@ -1296,6 +1329,11 @@ button:focus-visible {
   line-height: 1.45;
   text-transform: uppercase;
   white-space: normal;
+  font-variant-numeric: tabular-nums;
+}
+
+.essay-row__meta time {
+  color: var(--ink-secondary);
 }
 
 .essay-row__arrow {
@@ -1372,13 +1410,93 @@ button:focus-visible {
   color: var(--accent);
 }
 
-.reader-modal__meta-top {
+.reader-modal__bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
   min-width: 0;
+}
+
+.reader-modal__copy {
+  flex: 0 0 auto;
+  appearance: none;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ink-secondary);
+  font: 0.72rem/1 var(--font-mono);
+  padding: 0.34rem 0.56rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.reader-modal__copy:hover {
+  color: var(--ink);
+  border-color: var(--accent);
+}
+
+.reader-modal__neighbors {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+  max-width: 68ch;
+  margin: 2.25rem auto 0;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--rule);
+}
+
+.reader-modal__neighbor {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 140ms ease, background 140ms ease;
+}
+
+.reader-modal__neighbor:hover {
+  border-color: var(--accent);
+  background: var(--surface-elevated);
+}
+
+.reader-modal__neighbor--next {
   text-align: right;
+}
+
+.reader-modal__neighbor span {
+  font: 0.7rem/1.3 var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.reader-modal__neighbor strong {
+  font: 400 0.98rem/1.32 var(--font-serif);
+}
+
+.reader-modal__meta-top {
+  flex: 0 0 auto;
+  white-space: nowrap;
   color: var(--ink-muted);
   font-family: var(--font-mono);
   font-size: 0.7rem;
-  line-height: 1.4;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.reader-modal__eyebrow {
+  margin: 0;
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  line-height: 1.5;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -1488,6 +1606,79 @@ button:focus-visible {
   border-radius: 3px;
   padding: 0.08em 0.34em;
   overflow-wrap: anywhere;
+}
+
+.reader-modal__prose pre {
+  margin: 1.5rem 0;
+  padding: 1rem 1.15rem;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  background: var(--code-bg, rgba(240, 237, 230, 0.045));
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  line-height: 1.62;
+  color: var(--ink);
+}
+
+.reader-modal__prose pre code {
+  display: block;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  font-size: inherit;
+  color: inherit;
+  overflow-wrap: normal;
+  white-space: pre;
+}
+
+.reader-modal__prose table {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border-collapse: collapse;
+  margin: 1.65rem 0;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  border-top: 1px solid var(--rule-strong);
+  border-bottom: 1px solid var(--rule-strong);
+}
+
+.reader-modal__prose thead th {
+  text-align: left;
+  vertical-align: bottom;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  padding: 0.7rem 0.9rem 0.6rem;
+  border-bottom: 1px solid var(--rule-strong);
+  min-width: 8rem;
+}
+
+.reader-modal__prose tbody td {
+  vertical-align: top;
+  padding: 0.72rem 0.9rem;
+  border-bottom: 1px solid var(--rule);
+  color: var(--ink);
+  min-width: 8rem;
+}
+
+.reader-modal__prose tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.reader-modal__prose table code {
+  overflow-wrap: normal;
+  white-space: nowrap;
+  font-size: 0.79em;
 }
 
 .reader-modal__prose sup {
@@ -1945,7 +2136,23 @@ button:focus-visible {
   }
 
   .site-nav__right {
-    gap: 0.68rem;
+    gap: 0.55rem;
+  }
+
+  .site-nav__right .nav-find-btn {
+    display: none;
+  }
+
+  .reader-modal__neighbors {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .reader-modal__neighbor--next {
+    text-align: left;
+  }
+
+  .reader-modal__meta-top {
+    display: none;
   }
 
   .sound-toggle__text {
@@ -3989,6 +4196,13 @@ button:focus-visible {
   line-height: 1.4;
 }
 
+.ether-portal__pick {
+  margin-top: 0.12rem;
+  padding-top: 0.12rem;
+  border-top: 1px solid rgba(223, 208, 178, 0.18);
+  color: #dfd0b2;
+}
+
 .ether-portal__hud--bottom {
   bottom: 0.65rem;
   align-items: center;
@@ -4619,6 +4833,18 @@ button:focus-visible {
 .site-nav:not(.is-scrolled):not(.is-open) .site-nav__wiki-btn {
   color: #dfd0b2;
 }
+.site-nav:not(.is-scrolled):not(.is-open) .nav-find-btn {
+  color: rgba(240, 237, 230, 0.82);
+  border-color: rgba(240, 237, 230, 0.22);
+}
+.site-nav:not(.is-scrolled):not(.is-open) .nav-find-btn:hover {
+  color: #f0ede6;
+  border-color: rgba(240, 237, 230, 0.48);
+  background: rgba(240, 237, 230, 0.08);
+}
+.site-nav:not(.is-scrolled):not(.is-open) .nav-find-btn kbd {
+  border-color: rgba(240, 237, 230, 0.24);
+}
 
 .site-nav.is-scrolled,
 .site-nav.is-open {
@@ -4987,6 +5213,14 @@ button:focus-visible {
   padding: 0.12rem 0.22rem;
 }
 
+.about-lens-btn {
+  color: var(--ink-secondary);
+}
+
+.about-lens-btn:hover {
+  color: var(--ink);
+}
+
 .hero__cinema-btn.is-active,
 .about-lens-btn.is-active {
   background: transparent;
@@ -5205,6 +5439,12 @@ button:focus-visible {
   text-transform: uppercase;
 }
 
+.null-ledger__sub {
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+}
+
 .null-ledger__list {
   list-style: none;
   margin: 0;
@@ -5212,18 +5452,29 @@ button:focus-visible {
   border-top: 1px solid var(--rule);
 }
 
+.null-ledger__item {
+  margin: 0;
+}
+
 .null-ledger__row {
   display: grid;
   grid-template-columns: 9.5rem minmax(0, 1.05fr) minmax(0, 1.35fr);
   gap: 0.45rem 1.5rem;
   align-items: baseline;
-  padding: 0.82rem 0;
+  padding: 0.82rem 0.35rem;
   border-bottom: 1px solid var(--rule);
+  color: inherit;
+  text-decoration: none;
   transition: background 140ms ease;
 }
 
 .null-ledger__row:hover {
   background: var(--hover-tint);
+}
+
+.null-ledger__row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 
 .null-ledger__figure {
@@ -5330,6 +5581,28 @@ button:focus-visible {
   border-color: var(--rule);
 }
 
+.reader-modal__prose pre {
+  background: var(--code-bg);
+  border-color: var(--rule);
+  color: var(--ink);
+}
+
+.reader-modal__prose pre code {
+  background: none;
+  border-color: transparent;
+  color: inherit;
+}
+
+.reader-modal__prose thead th:first-child,
+.reader-modal__prose tbody td:first-child {
+  padding-left: 0;
+}
+
+.reader-modal__prose thead th:last-child,
+.reader-modal__prose tbody td:last-child {
+  padding-right: 0;
+}
+
 .reader-modal__prose a {
   color: var(--accent);
   text-decoration-color: var(--rule-strong);
@@ -5369,6 +5642,12 @@ button:focus-visible {
   color: #f0ede6;
   background: #060708;
   border-color: var(--rule-strong);
+}
+
+.ether-terminal--loading {
+  min-height: 560px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 10px;
 }
 
 .cmd-box {
@@ -5497,15 +5776,15 @@ button:focus-visible {
   padding: 0.5rem 0;
 }
 
-[data-theme='light'] .pareto__grid {
+html.light-mode .pareto__grid {
   stroke: rgba(20, 20, 20, 0.1);
 }
 
-[data-theme='light'] .pareto__pt {
+html.light-mode .pareto__pt {
   fill: rgba(20, 20, 20, 0.28);
 }
 
-[data-theme='light'] .pareto__fpt {
+html.light-mode .pareto__fpt {
   stroke: #ffffff;
 }
 
@@ -6175,4 +6454,41 @@ html.light-mode .ef-stepper {
   font-size: 0.78rem;
   color: var(--ink-secondary);
   line-height: 1.35;
+}
+
+@media print {
+  .site-nav,
+  .mobile-nav-sheet,
+  .hero__actions,
+  .hero__visual-nav,
+  .feed-toolbar,
+  .feed-more-bar,
+  .terminal-layout,
+  .cmdk-backdrop,
+  .wiki-drawer,
+  .colophon__socials,
+  .nav-find-btn {
+    display: none !important;
+  }
+
+  html,
+  body,
+  .site-shell {
+    background: #ffffff !important;
+    color: #14171c !important;
+  }
+
+  .ed-section,
+  .essay-row,
+  .frontier-card,
+  .archive-card {
+    break-inside: avoid;
+  }
+
+  a[href^="http"]::after {
+    content: " (" attr(href) ")";
+    font-size: 0.8em;
+    color: #4b5563;
+    word-break: break-all;
+  }
 }

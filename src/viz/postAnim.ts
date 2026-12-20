@@ -533,6 +533,7 @@ export function runCanvas(
   ) => void,
   options?: {
     cycleMs?: number
+    autoPlay?: boolean
     onProgress?: (p: number) => void
     onEnd?: () => void
   },
@@ -546,7 +547,7 @@ export function runCanvas(
   let H = 0
   let visible = false
   let printing = false
-  let playing = !prefersReducedMotion()
+  let playing = Boolean(options?.autoPlay) && !prefersReducedMotion()
   let elapsed = playing ? 0 : cycleMs
   let lastNow = performance.now()
   let raf = 0

@@ -1,15 +1,25 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { WikiChip, WikiDrawer } from './WikiDrawer'
-import { EtherTerminal } from './components/EtherTerminal'
 import Video2Ascii, { type CharsetKey } from './components/LocalVideo2Ascii'
 import { ProofShowcase } from './components/ProofShowcase'
-import { WorkList } from './components/WorkList'
-import { fieldStrands, getField } from './field'
-import { essayNotes, threadById } from './humanities'
+import { fieldStrands } from './field'
 import { researchRepos } from './research'
-import { ArchDiagram } from './ArchDiagram'
-import { archs } from './arch'
+import { CommandPalette } from './components/CommandPalette'
+import {
+  getWritingFromHash,
+  writingCategories,
+  writings,
+  type WritingCategory,
+  type WritingEntry,
+} from './lib/writings'
 import './App.css'
+
+const LazyWritingReader = lazy(() =>
+  import('./components/WritingReader').then((m) => ({ default: m.WritingReader })),
+)
+const LazyEtherTerminal = lazy(() =>
+  import('./components/EtherTerminal').then((m) => ({ default: m.EtherTerminal })),
+)
 
 /** Renders `backticked` spans as inline code. */
 function Inline({ text }: { text: string }) {
@@ -133,18 +143,6 @@ type ExperienceCard = {
   ambientVideo: ExperienceAmbient
   links?: ExperienceLink[]
   wikiIds: string[]
-}
-
-type WritingCategory = 'all' | 'featured' | 'ai' | 'crypto' | 'markets' | 'commons'
-
-type WritingEntry = {
-  slug: string
-  title: string
-  meta: string
-  summary: string
-  contentHtml: string
-  featured: boolean
-  category: Exclude<WritingCategory, 'all' | 'featured'>
 }
 
 type SocialLink = {
@@ -691,119 +689,6 @@ const socialLinks: SocialLink[] = [
   { id: 'telegram', label: 'Telegram', href: 'https://t.me/epistetechnician' },
 ]
 
-const writingModules = import.meta.glob('./content/writings/*.html', {
-  eager: true,
-  import: 'default',
-  query: '?raw',
-}) as Record<string, string>
-
-const writingOrder = [
-  'epistemic-engineering-vision-paper',
-  'approaching-breakthroughs-across-systems',
-  'evidence-bounded-intelligence',
-  'statebooks-convergence-with-coherence',
-  'ai-research-map-evolution-intelligence-safety-security',
-  'continual-learning-and-alignment-benchmarks',
-  'hybrid-synthetic-data-and-evaluation',
-  'mechanistic-interpretability-negative-results',
-  'verifiable-ai-agents',
-  'zero-knowledge-mpc-and-post-quantum-security',
-  'modular-privacy-note',
-  'decentralized-compute-and-data-provenance',
-  'architecture-unsecured-credit',
-  'sacred-economics-crypto',
-  'dao-capital-flows',
-  'mrv-onchain',
-  'p2p-humanitarian',
-  'gitcoin-grants',
-  'civic-innovation-genz',
-]
-
-const featuredWritingSlugs = new Set([
-  'epistemic-engineering-vision-paper',
-  'approaching-breakthroughs-across-systems',
-  'evidence-bounded-intelligence',
-  'statebooks-convergence-with-coherence',
-  'mechanistic-interpretability-negative-results',
-  'continual-learning-and-alignment-benchmarks',
-  'sacred-economics-crypto',
-])
-
-const writingCategoryBySlug: Record<string, Exclude<WritingCategory, 'all' | 'featured'>> = {
-  'epistemic-engineering-vision-paper': 'ai',
-  'approaching-breakthroughs-across-systems': 'ai',
-  'evidence-bounded-intelligence': 'ai',
-  'statebooks-convergence-with-coherence': 'markets',
-  'ai-research-map-evolution-intelligence-safety-security': 'ai',
-  'continual-learning-and-alignment-benchmarks': 'ai',
-  'hybrid-synthetic-data-and-evaluation': 'ai',
-  'mechanistic-interpretability-negative-results': 'ai',
-  'verifiable-ai-agents': 'crypto',
-  'zero-knowledge-mpc-and-post-quantum-security': 'crypto',
-  'modular-privacy-note': 'crypto',
-  'decentralized-compute-and-data-provenance': 'crypto',
-  'architecture-unsecured-credit': 'markets',
-  'sacred-economics-crypto': 'markets',
-  'dao-capital-flows': 'markets',
-  'mrv-onchain': 'commons',
-  'p2p-humanitarian': 'commons',
-  'gitcoin-grants': 'commons',
-  'civic-innovation-genz': 'commons',
-}
-
-function parseWritingDocument(filePath: string, rawHtml: string): WritingEntry {
-  const slug = filePath.split('/').pop()?.replace(/\.html$/, '') ?? filePath
-  const doc = new DOMParser().parseFromString(rawHtml, 'text/html')
-  const content = doc.querySelector('.article-content')
-  const title =
-    doc.querySelector('.article-title')?.textContent?.trim() ??
-    slug.replace(/-/g, ' ')
-  const meta =
-    doc.querySelector('.article-meta')?.textContent?.trim() ?? 'Essay'
-  const summary =
-    content
-      ?.querySelector('p')
-      ?.textContent?.replace(/\s+/g, ' ')
-      .trim() ?? ''
-  content?.querySelector('p')?.remove()
-  const contentHtml = content?.innerHTML.trim() ?? ''
-
-  return {
-    slug,
-    title,
-    meta,
-    summary,
-    contentHtml,
-    featured: featuredWritingSlugs.has(slug),
-    category: writingCategoryBySlug[slug] ?? 'commons',
-  }
-}
-
-const writings = Object.entries(writingModules)
-  .map(([filePath, rawHtml]) => parseWritingDocument(filePath, rawHtml))
-  .sort((left, right) => {
-    const leftIndex = writingOrder.indexOf(left.slug)
-    const rightIndex = writingOrder.indexOf(right.slug)
-    const normalizedLeftIndex = leftIndex === -1 ? Number.MAX_SAFE_INTEGER : leftIndex
-    const normalizedRightIndex = rightIndex === -1 ? Number.MAX_SAFE_INTEGER : rightIndex
-    return normalizedLeftIndex - normalizedRightIndex
-  })
-
-const writingCategories: { id: WritingCategory; label: string; count?: number }[] = [
-  { id: 'featured', label: 'Featured', count: writings.filter((w) => w.featured).length },
-  { id: 'all', label: 'All Essays', count: writings.length },
-  { id: 'ai', label: 'AI & Verification' },
-  { id: 'crypto', label: 'Crypto & Compute' },
-  { id: 'markets', label: 'Markets & Coherence' },
-  { id: 'commons', label: 'Commons & Governance' },
-]
-
-function getWritingFromHash(hash: string): WritingEntry | null {
-  const match = hash.match(/^#\/?writings?\/([\w-]+)$/)
-  if (!match?.[1]) return null
-  return writings.find((entry) => entry.slug === match[1]) ?? null
-}
-
 function LazyWalkthroughVideo({
   title,
   video,
@@ -928,142 +813,26 @@ function LazyWalkthroughVideo({
   )
 }
 
-const inquiryName = (slug: string) =>
-  researchRepos.find((r) => r.slug === slug)?.name ?? getField(slug)?.name ?? slug
-
-function EssayNotes({
-  slug,
-  onOpenWiki,
-  onCloseModal,
-}: {
-  slug: string
-  onOpenWiki: (id: string) => void
-  onCloseModal: () => void
-}) {
-  const notes = essayNotes[slug]
-  if (!notes) return null
-  return (
-    <footer className="reader-after">
-      <h3>Beside this essay</h3>
-      <p className="reader-chips">
-        {notes.threads.map((t) => (
-          <button
-            key={t}
-            type="button"
-            className="reader-chip-btn"
-            onClick={() => {
-              onCloseModal()
-              onOpenWiki(t)
-            }}
-          >
-            [[{threadById(t).title}]]
-          </button>
-        ))}
-      </p>
-      {notes.inquiries?.length ? (
-        <>
-          <h4>Related research</h4>
-          <ul>
-            {notes.inquiries.map((s) => (
-              <li key={s}>
-                <a href={`#/research/${s}`}>{inquiryName(s)}</a>
-              </li>
-            ))}
-          </ul>
-        </>
-      ) : null}
-      <h4>Further reading</h4>
-      <WorkList ids={notes.reading} />
-    </footer>
-  )
-}
-
-function WritingReaderModal({
-  writing,
-  onClose,
-  onOpenWiki,
-}: {
-  writing: WritingEntry
-  onClose: () => void
-  onOpenWiki: (id: string) => void
-}) {
-  const closeBtnRef = useRef<HTMLButtonElement | null>(null)
-
-  useEffect(() => {
-    closeBtnRef.current?.focus({ preventScroll: true })
-
-    const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        onClose()
-      }
-    }
-
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    window.addEventListener('keydown', handleEscape)
-
-    return () => {
-      document.body.style.overflow = previousOverflow
-      window.removeEventListener('keydown', handleEscape)
-    }
-  }, [onClose])
-
-  return (
-    <div
-      className="reader-modal"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby={`writing-title-${writing.slug}`}
-      onClick={onClose}
-    >
-      <div className="reader-modal__backdrop" />
-
-      <div
-        className="reader-modal__sheet"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="reader-modal__bar">
-          <button
-            ref={closeBtnRef}
-            type="button"
-            className="reader-modal__back"
-            onClick={onClose}
-            aria-label={`Close ${writing.title}`}
-          >
-            ← Back to archive
-          </button>
-          <span className="reader-modal__meta-top">{writing.meta}</span>
-        </div>
-
-        <article className="reader-modal__body">
-          <header className="reader-modal__header">
-            <h2 id={`writing-title-${writing.slug}`}>{writing.title}</h2>
-            <p className="reader-modal__lede">{writing.summary}</p>
-          </header>
-
-          <div
-            className="reader-modal__prose"
-            dangerouslySetInnerHTML={{ __html: writing.contentHtml }}
-          />
-          {archs[writing.slug] ? <ArchDiagram slug={writing.slug} /> : null}
-          <EssayNotes
-            slug={writing.slug}
-            onOpenWiki={onOpenWiki}
-            onCloseModal={onClose}
-          />
-        </article>
-      </div>
-    </div>
-  )
+function readInitialWritingCat(): WritingCategory {
+  if (typeof window === 'undefined') return 'featured'
+  const match = window.location.hash.match(/^#writings\?(.*)$/)
+  if (!match?.[1]) return 'featured'
+  const cat = new URLSearchParams(match[1]).get('cat')
+  if (cat === 'all' || cat === 'featured' || cat === 'ai' || cat === 'crypto' || cat === 'markets' || cat === 'commons') {
+    return cat
+  }
+  return 'featured'
 }
 
 function SiteHeader({
   onOpenWiki,
+  onOpenPalette,
   lightMode,
   onToggleTheme,
   onLaunchOS,
 }: {
   onOpenWiki: (id: string) => void
+  onOpenPalette: () => void
   lightMode: boolean
   onToggleTheme: () => void
   onLaunchOS: (e: React.MouseEvent<HTMLAnchorElement>) => void
@@ -1121,6 +890,16 @@ function SiteHeader({
         <div className="site-nav__right">
           <button
             type="button"
+            className="nav-find-btn"
+            onClick={onOpenPalette}
+            aria-label="Search site"
+            title="Search site (⌘K or /)"
+          >
+            <span>Find</span>
+            <kbd>⌘K</kbd>
+          </button>
+          <button
+            type="button"
             className="site-nav__wiki-btn"
             onClick={() => onOpenWiki('graph')}
             title="Open [[Wiki]] Knowledge Graph"
@@ -1174,6 +953,16 @@ function SiteHeader({
             <a href="#/research" className="site-nav__drawer-research" onClick={closeMenu}>
               <span>→</span> Full Research &amp; Receipts
             </a>
+            <button
+              type="button"
+              className="site-nav__drawer-search"
+              onClick={() => {
+                closeMenu()
+                onOpenPalette()
+              }}
+            >
+              <span>/</span> Search Index (⌘K)
+            </button>
           </nav>
         </>
       ) : null}
@@ -1206,10 +995,16 @@ function App() {
     typeof window !== 'undefined' ? getWritingFromHash(window.location.hash) : null,
   )
   const [workIdx, setWorkIdx] = useState(0)
-  const [writingCat, setWritingCat] = useState<WritingCategory>('featured')
+  const [writingCat, setWritingCat] = useState<WritingCategory>(readInitialWritingCat)
+  const selectWritingCat = useCallback((cat: WritingCategory) => {
+    setWritingCat(cat)
+    const nextHash = cat === 'featured' ? '#writings' : `#writings?cat=${cat}`
+    window.history.replaceState(null, '', nextHash)
+  }, [])
   const [cliTab, setCliTab] = useState(0)
 
   const [wikiTrail, setWikiTrail] = useState<string[]>([])
+  const [paletteOpen, setPaletteOpen] = useState(false)
   const [focusedDispatchRequest, setFocusedDispatchRequest] = useState<{
     id: string
     nonce: number
@@ -1266,6 +1061,11 @@ function App() {
     setActiveWriting(writing)
   }, [])
 
+  const switchWriting = useCallback((writing: WritingEntry) => {
+    window.history.replaceState(null, '', `#writing/${writing.slug}`)
+    setActiveWriting(writing)
+  }, [])
+
   const openWritingBySlug = useCallback(
     (slug: string) => {
       const found = writings.find((entry) => entry.slug === slug)
@@ -1316,7 +1116,9 @@ function App() {
 
   useEffect(() => {
     const id = window.location.hash.slice(1)
-    if (id && !id.startsWith('/') && !id.startsWith('writing/')) {
+    if (id.startsWith('writings?')) {
+      window.requestAnimationFrame(() => document.getElementById('writings')?.scrollIntoView())
+    } else if (id && !id.startsWith('/') && !id.startsWith('writing/')) {
       window.requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView())
     }
   }, [])
@@ -1389,6 +1191,7 @@ function App() {
     <div className={`page-shell${blackholePortal ? ' is-blackhole-suck' : ''}`} id="top">
       <SiteHeader
         onOpenWiki={openWiki}
+        onOpenPalette={() => setPaletteOpen(true)}
         lightMode={lightMode}
         onToggleTheme={toggleTheme}
         onLaunchOS={launchOS}
@@ -1551,7 +1354,7 @@ function App() {
                     rel="noreferrer"
                     className="text-link"
                   >
-                    Venkatesh Rao’s Psychohistory ↗
+                    Venkatesh Rao’s Psychohistory{'\u00a0'}↗
                   </a>
                   <a
                     href="https://huggingface.co/Episte/ribbonfarm-qwen3-4b-qr-ns"
@@ -1559,7 +1362,7 @@ function App() {
                     rel="noreferrer"
                     className="text-link"
                   >
-                    Ribbonfarm QR-NS Finetune (HF) ↗
+                    Ribbonfarm QR-NS Finetune (HF){'\u00a0'}↗
                   </a>
                   <WikiChip id="inspirations" label="Commonplace Graph" onOpen={openWiki} />
                 </div>
@@ -1569,7 +1372,7 @@ function App() {
                   <div className="inline-socials">
                     {socialLinks.map((link) => (
                       <a key={link.id} href={link.href} target="_blank" rel="noreferrer">
-                        {link.label} ↗
+                        {link.label}{'\u00a0'}↗
                       </a>
                     ))}
                   </div>
@@ -1718,7 +1521,7 @@ function App() {
                     role="tab"
                     aria-selected={active}
                     className={`feed-channel${active ? ' is-active' : ''}`}
-                    onClick={() => setWritingCat(cat.id)}
+                    onClick={() => selectWritingCat(cat.id)}
                   >
                     <span>{cat.label}</span>
                     {cat.count !== undefined ? <small>{cat.count}</small> : null}
@@ -1728,43 +1531,35 @@ function App() {
             </div>
           </div>
 
-          <div className="essay-index" role="list" aria-label="Essay archive">
+          <ul className="essay-index" aria-label="Essay archive">
             {filteredWritings.map((writing) => {
               const globalIdx = writings.findIndex((w) => w.slug === writing.slug)
               return (
-                <div
-                  key={writing.slug}
-                  role="listitem"
-                  className="essay-row"
-                  onClick={() => openWriting(writing)}
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault()
-                      openWriting(writing)
-                    }
-                  }}
-                >
-                  <span className="essay-row__num" aria-hidden="true">
-                    {String(globalIdx + 1).padStart(2, '0')}
-                  </span>
-                  <div className="essay-row__body">
-                    <span className="essay-row__meta">{writing.meta}</span>
-                    <h3>{writing.title}</h3>
-                    <p>{writing.summary}</p>
-                  </div>
-                  <span className="essay-row__arrow" aria-hidden="true">→</span>
-                </div>
+                <li key={writing.slug} className="essay-item">
+                  <a className="essay-row" href={`#/writing/${writing.slug}`}>
+                    <span className="essay-row__num" aria-hidden="true">
+                      {String(globalIdx + 1).padStart(2, '0')}
+                    </span>
+                    <div className="essay-row__body">
+                      <span className="essay-row__meta">
+                        <time dateTime={writing.sortKey}>{writing.date}</time> · {writing.meta} · {writing.readMin} min
+                      </span>
+                      <h3>{writing.title}</h3>
+                      <p>{writing.summary}</p>
+                    </div>
+                    <span className="essay-row__arrow" aria-hidden="true">→</span>
+                  </a>
+                </li>
               )
             })}
-          </div>
+          </ul>
 
           {writingCat === 'featured' ? (
             <div className="feed-more-bar">
               <button
                 type="button"
                 className="btn-quiet"
-                onClick={() => setWritingCat('all')}
+                onClick={() => selectWritingCat('all')}
               >
                 Read all {writings.length} essays &amp; notes ↓
               </button>
@@ -1802,7 +1597,9 @@ function App() {
           </div>
 
           <div className="terminal-layout">
-            <EtherTerminal />
+            <Suspense fallback={<div className="ether-terminal ether-terminal--loading" aria-busy="true" aria-label="Loading terminal" />}>
+              <LazyEtherTerminal />
+            </Suspense>
 
             <div className="terminal-controls">
               <div className="cli-tabs" role="tablist" aria-label="spatel commands">
@@ -1866,6 +1663,10 @@ function App() {
             <a href="#frontiers">Proofs</a>
             <a href="#writings">Writing</a>
             <a href="#/research">Research</a>
+            <a href="#/research?section=changelog">Changelog</a>
+            <a href="/feed.xml">RSS</a>
+            <a href="/llms.txt">llms.txt</a>
+            <a href="/sitemap.xml">Sitemap</a>
           </nav>
 
           <div className="colophon__socials">
@@ -1879,12 +1680,25 @@ function App() {
       </footer>
 
       {activeWriting ? (
-        <WritingReaderModal
-          writing={activeWriting}
-          onClose={closeWriting}
-          onOpenWiki={openWiki}
-        />
+        <Suspense fallback={null}>
+          <LazyWritingReader
+            mode="modal"
+            writing={activeWriting}
+            onClose={closeWriting}
+            onOpenWiki={openWiki}
+            onSelectWriting={switchWriting}
+          />
+        </Suspense>
       ) : null}
+
+      <CommandPalette
+        open={paletteOpen}
+        onOpen={() => setPaletteOpen(true)}
+        onClose={() => setPaletteOpen(false)}
+        onToggleTheme={toggleTheme}
+        onOpenWriting={openWritingBySlug}
+        onOpenWiki={openWiki}
+      />
 
       {wikiTrail.length > 0 ? (
         <WikiDrawer

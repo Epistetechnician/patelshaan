@@ -288,7 +288,7 @@ const extras: Record<string, Extra> = {
     context: {
       title: 'Why pricing description length unlocks long loops',
       body: [
-        'Pure information-accounting charges one bit per binary query, which makes a 20,000-example holdout vacuous well before 1,000 iterations. Yet genuine engineering wins are short to state (a small swap list, a clean hyper-parameter schedule, a compact patch)whereas holdout memorization requires bits proportional to the examples fit.',
+        'Pure information-accounting charges one bit per binary query, which makes a 20,000-example holdout vacuous well before 1,000 iterations. Yet genuine engineering wins are short to state (a small swap list, a clean hyper-parameter schedule, a compact patch) whereas holdout memorization requires bits proportional to the examples fit.',
         'Charging the minimum of released verdict bits and core description length lets a self-improvement loop run many iterations as long as what it actually ships stays simple, while automatically stripping or refusing high-description patches.',
       ],
     },
@@ -315,7 +315,7 @@ const extras: Record<string, Extra> = {
       title: 'Why false-positive gates must fail too',
       body: [
         'Security filters usually fail silently in one direction: they block legitimate work until operators turn the whole system off. Testing our `authority` phrase-tripwire against 188 real third-party skills caught a 41.0% false-hold rate against a pre-registered 5% ceiling.',
-        'Keeping that lane disabled, and leaning instead on structural provenance (which blocked 12 of 12 hostile-after-untrusted writes),kept the governance layer usable enough to deliver +0.245 to +0.305 real task gains.',
+        'Keeping that lane disabled, and leaning instead on structural provenance (which blocked 12 of 12 hostile-after-untrusted writes), kept the governance layer usable enough to deliver +0.245 to +0.305 real task gains.',
       ],
     },
     roadmap: {
@@ -331,7 +331,7 @@ const extras: Record<string, Extra> = {
   'hsi-lab': {
     voice: [
       'Everyone hopes models can bootstrap endlessly on their own synthetic experience. I wanted frozen packets and stdlib-recomputable receipts so I could not talk myself into seeing a compounding curve where none existed.',
-      'The contrast between +0.238 in verified rule worlds and −0.0025 on 7B code, paired with `cl7b` showing independent weight deltas destroy fluency when summed,is the sharpest map I have of where synthetic scaling works and what has to be solved next.',
+      'The contrast between +0.238 in verified rule worlds and −0.0025 on 7B code, paired with `cl7b` showing independent weight deltas destroy fluency when summed, is the sharpest map I have of where synthetic scaling works and what has to be solved next.',
     ],
     sources: [
       { label: 'Shumailov et al. (2024), AI models collapse when trained on recursively generated data', url: 'https://www.nature.com/articles/s41586-024-07566-y', why: 'Why unverified recursive synthetic training degrades without external grounding or verification.' },
@@ -383,7 +383,7 @@ const extras: Record<string, Extra> = {
   formasec: {
     voice: [
       'After eighty phases of trying to extract Rust proofs in an earlier project, I inverted the architecture: keep the proposers completely untrusted, shrink the admission kernel until Python, Rust, Kani, and Lean 4 can agree on every edge, and isolate execution with Landlock.',
-      'Watching 552 hostile proposals and 7 free LLMs hit zero unsafe admissions, while catching a 2^n DAG memory bomb along the way,convinced me this is the practical path to certified agent action.',
+      'Watching 552 hostile proposals and 7 free LLMs hit zero unsafe admissions, while catching a 2^n DAG memory bomb along the way, convinced me this is the practical path to certified agent action.',
     ],
     sources: [
       { label: 'Lean 4 theorem prover', url: 'https://lean-lang.org/', why: 'Used to mechanize `admitAlg` and `plan_sound` for obligation planning.' },
@@ -437,7 +437,7 @@ const extras: Record<string, Extra> = {
 
   'temporal-grid-safety': {
     voice: [
-      'Catching the v16 bug, where our attacker accidentally inherited the defender’s slow learning rates,hurt, because it killed five versions of apparent wins. It is also the reason I trust the v29 and v30 discriminant-adapter result.',
+      'Catching the v16 bug, where our attacker accidentally inherited the defender’s slow learning rates, hurt, because it killed five versions of apparent wins. It is also the reason I trust the v29 and v30 discriminant-adapter result.',
       'Open-weight models are fine-tuned every day on benign customer data and quietly lose their safety training. Keeping 95% of held-out refusals vs 27% for replay is a practical foothold worth scaling properly.',
     ],
     sources: [

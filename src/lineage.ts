@@ -114,7 +114,7 @@ export const lineage: Record<string, Lineage> = {
         title: 'Occam’s razor as an audit certificate',
         body: [
           'Jorma Rissanen’s Minimum Description Length principle reframed Occam’s razor as arithmetic: a hypothesis earns belief only to the extent that describing the hypothesis plus its errors takes fewer bits than memorizing the data. A two-line swap of ensemble weights is short; a lookup table of flipped test margins is long.',
-          'By certifying the cheaper of released verdict bits and core description length, and stripping incompressible patches automatically,the ledger lets honest, simple engineering iterate hundreds of times without giving memorizers a free pass.',
+          'By certifying the cheaper of released verdict bits and core description length, and stripping incompressible patches automatically, the ledger lets honest, simple engineering iterate hundreds of times without giving memorizers a free pass.',
         ],
       },
     ],
@@ -152,7 +152,7 @@ export const lineage: Record<string, Lineage> = {
         title: 'Photocopies of photocopies, and Lind’s control',
         body: [
           'Scribes copying manuscripts from copies rather than exemplars accumulated characteristic drift until textual critics learned to reconstruct stemmata and check witnesses independently. Unverified recursive training has the same failure mode at GPU speed.',
-          'James Lind’s 1747 scurvy trial, matching conditions across pairs so citrus was isolated from shipboard routine,is the ancestor of `E6-poolctl` here, which showed half of verified synthetic data’s apparent gain was simply pool size, and of `E8-7b`, which showed the remaining toy-world gain hits 0.00 on 7B code.',
+          'James Lind’s 1747 scurvy trial, matching conditions across pairs so citrus was isolated from shipboard routine, is the ancestor of `E6-poolctl` here, which showed half of verified synthetic data’s apparent gain was simply pool size, and of `E8-7b`, which showed the remaining toy-world gain hits 0.00 on 7B code.',
         ],
       },
     ],
@@ -178,7 +178,7 @@ export const lineage: Record<string, Lineage> = {
       {
         title: 'Telepathy versus plain speech',
         body: [
-          'Philosophers from Locke onward worried about how an idea in one mind crosses into another through words. Showing that a gated activation vector crosses from Qwen3 to OLMo-2 at 87.5%, and still loses to a single English word (71–77% vs 61–68%),is a healthy reminder that natural language is already a remarkably compressed, cross-architecture protocol.',
+          'Philosophers from Locke onward worried about how an idea in one mind crosses into another through words. Showing that a gated activation vector crosses from Qwen3 to OLMo-2 at 87.5%, and still loses to a single English word (71–77% vs 61–68%), is a healthy reminder that natural language is already a remarkably compressed, cross-architecture protocol.',
         ],
       },
     ],
@@ -230,7 +230,7 @@ export const lineage: Record<string, Lineage> = {
         title: 'Catching your own thumb on the scale',
         body: [
           'Feynman’s Cargo Cult Science warns about the subtle ways an experimenter’s setup favors the desired arm. In versions v11–v15 our slow-parameter grid beat baselines handsomely because the attacker script had quietly inherited each arm’s learning-rate multiplier. Catching that in v16 killed the headline and saved the science.',
-          'What survived on the clean harness, frozen discriminant adapters keeping 95% of held-out refusals under benign OOD drift where replay falls to 27%,answers Parfit’s continuity question in practical miniature: you cannot freeze a whole model against a white-box attacker, and you can preserve a specific behavioral commitment across everyday learning.',
+          'What survived on the clean harness, frozen discriminant adapters keeping 95% of held-out refusals under benign OOD drift where replay falls to 27%, answers Parfit’s continuity question in practical miniature: you cannot freeze a whole model against a white-box attacker, and you can preserve a specific behavioral commitment across everyday learning.',
         ],
       },
     ],

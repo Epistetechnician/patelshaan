@@ -7,9 +7,22 @@ import { comparison } from './publicationChart'
 const ink = '#14171c'
 const slate = '#53616c'
 const steel = '#3b7699'
+const steelDeep = '#1f445c'
+const bronze = '#8a5a2b'
+const bronzeLight = '#c49056'
 const rule = '#c7cdd0'
 const paper = '#fdfcfa'
 const book = 'Palatino, Georgia, serif'
+
+// Stepped two-tone ramp with t^0.85 curve matching the ASCII renderer's palette LUT.
+function rampStep(shadow: string, highlight: string, t: number, steps = 6): string {
+  const q = Math.round(Math.max(0, Math.min(1, t)) * (steps - 1)) / (steps - 1)
+  const k = Math.pow(q, 0.85)
+  const parse = (hex: string) => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16))
+  const a = parse(shadow)
+  const b = parse(highlight)
+  return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(',')})`
+}
 
 function plateFor(id: string, data: unknown) {
   if (id === 'platos-key') {
@@ -49,7 +62,7 @@ function plateFor(id: string, data: unknown) {
         <text x="1136" y="202" textAnchor="end">Validation loss</text>
         {arms.map((a, i) => <g key={a.label} transform={`translate(0 ${260 + i * 62})`}>
           <text x="64" y="8">{a.label.split(' (')[0]}</text>
-          <rect x="314" y="-9" width={476 * a.wall_sec / max} height="18" fill={steel}/>
+          <rect x="314" y="-9" width={476 * a.wall_sec / max} height="18" fill={rampStep(steelDeep, steel, 1 - a.wall_sec / max)}/>
           <text x="934" y="8" textAnchor="end">{a.wall_sec.toFixed(4)}</text>
           <text x="1136" y="8" textAnchor="end">{a.final_val_loss.toFixed(4)}</text>
         </g>)}
@@ -61,15 +74,18 @@ function plateFor(id: string, data: unknown) {
     return {
       study: 'Agent Memory', title: 'How often did search find enough to answer?',
       note: 'Model-judged answers. Each environment uses its own tasks; compare rows, not agents.',
-      graphic: chart.series.map((s, j) => <g key={s} transform={`translate(${64 + j * 568} 0)`}>
-        <text y="204" fill={steel}>{s}</text>
-        {chart.rows.map((row, i) => <g key={row.name} transform={`translate(0 ${254 + i * 84})`}>
-          <text>{row.name}</text>
-          <text x="504" textAnchor="end">{row.annotations?.[j]}</text>
-          <rect y="15" width="504" height="12" fill={rule}/>
-          <rect y="15" width={504 * row.values[j] / chart.max} height="12" fill={steel}/>
-        </g>)}
-      </g>),
+      graphic: chart.series.map((s, j) => {
+        const tone = j === 0 ? [steelDeep, steel] : [bronze, bronzeLight]
+        return <g key={s} transform={`translate(${64 + j * 568} 0)`}>
+          <text y="204" fill={tone[0]}>{s}</text>
+          {chart.rows.map((row, i) => <g key={row.name} transform={`translate(0 ${254 + i * 84})`}>
+            <text>{row.name}</text>
+            <text x="504" textAnchor="end">{row.annotations?.[j]}</text>
+            <rect y="15" width="504" height="12" fill={rule}/>
+            <rect y="15" width={504 * row.values[j] / chart.max} height="12" fill={rampStep(tone[0], tone[1], 1 - row.values[j] / chart.max * 0.45)}/>
+          </g>)}
+        </g>
+      }),
     }
   }
   if (id === 'idiolect') {

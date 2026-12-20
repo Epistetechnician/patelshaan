@@ -136,8 +136,83 @@ export const PALETTE_ORDER: PaletteId[] = [
 
 export const MODE_ORDER: RenderMode[] = ['braille', 'ascii', 'halfblock']
 
-const DENSE_ASCII =
-  " .'`^\",:;Il!i><~+_-?][}{1)(|/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@"
+const FIELD_RAMP = ' .,:;~-=+*#@'
+
+const MAT_VOID = 0
+const MAT_FIELD = 1
+const MAT_TERRAIN = 2
+const MAT_WIRE = 3
+const MAT_RING = 4
+const MAT_NODE = 5
+const MAT_SHOCK = 6
+const MAT_STAR = 7
+const MAT_SHADOW = 8
+const MAT_LABEL = 9
+
+const MATERIAL_RAMPS: Record<number, string> = {
+  [MAT_FIELD]: FIELD_RAMP,
+  [MAT_TERRAIN]: ' ._-=:/\\+*#%@',
+  [MAT_WIRE]: ' .:-=+*#%@',
+  [MAT_RING]: ' .,:-~=+*#%@',
+  [MAT_NODE]: ' .+*oO#@',
+  [MAT_SHOCK]: ' .:~=+*xX#%@',
+  [MAT_STAR]: ' .+*#',
+  [MAT_SHADOW]: ' ',
+}
+
+export type PickInfo = {
+  mat: number
+  world: WorldId
+  label: string
+  detail: string
+}
+
+const PICK_META: Record<WorldId, Partial<Record<number, { label: string; detail: string }>>> = {
+  psychohistory: {
+    [MAT_TERRAIN]: { label: 'Obstruction manifold', detail: 'secular wave · log-odds' },
+    [MAT_WIRE]: { label: 'Topographic contour', detail: 'iso-potential grid' },
+    [MAT_SHOCK]: { label: 'E-process shockwave', detail: 'E_t ≥ 20 threshold' },
+    [MAT_STAR]: { label: 'Epistemic horizon', detail: 'prior baseline field' },
+  },
+  universal: {
+    [MAT_SHADOW]: { label: 'Hawking horizon', detail: '10^40 yr black-hole era' },
+    [MAT_NODE]: { label: 'Planck core', detail: 't ≈ 10^-43 s' },
+    [MAT_RING]: { label: 'Light-cone ring', detail: 'logarithmic epoch slice' },
+    [MAT_SHOCK]: { label: 'Cosmic web filament', detail: 'density caustic' },
+    [MAT_STAR]: { label: 'Field galaxy', detail: 'comoving background' },
+  },
+  tesseract: {
+    [MAT_RING]: { label: 'Hopf Villarceau fiber', detail: 'S³ → ℝ² stereographic' },
+    [MAT_WIRE]: { label: 'Tesseract 4D frame', detail: '16 vertices · 32 edges' },
+    [MAT_NODE]: { label: '4D vertex', detail: 'orthogonal ℝ⁴ corner' },
+  },
+  kailas: {
+    [MAT_TERRAIN]: { label: 'Mount Kailas summit', detail: 'four-face pyramidal relief' },
+    [MAT_RING]: { label: '52 km kora mandala', detail: 'spatial circuit · φ = f(r)' },
+    [MAT_NODE]: { label: 'Pilgrim packet', detail: 'kora phase marker' },
+    [MAT_STAR]: { label: 'Himalayan zenith', detail: 'high-altitude sky' },
+  },
+  horizon: {
+    [MAT_SHADOW]: { label: 'Event horizon', detail: 'shadow · r < r_sh' },
+    [MAT_RING]: { label: 'Photon ring', detail: 'lensed Einstein halo' },
+    [MAT_SHOCK]: { label: 'Accretion disk', detail: 'Doppler-beamed plasma' },
+    [MAT_STAR]: { label: 'Deflected star', detail: 'gravitational lensing' },
+  },
+  ruliad: {
+    [MAT_NODE]: { label: 'Rewrite event', detail: 'hypergraph vertex' },
+    [MAT_WIRE]: { label: 'Causal edge', detail: 'multiway foliation' },
+    [MAT_SHOCK]: { label: 'Branchial caustic', detail: 'path interference ridge' },
+  },
+  lorenz: {
+    [MAT_WIRE]: { label: 'QR-nullspace plane', detail: 'orthogonal constraint y = 0' },
+    [MAT_SHOCK]: { label: 'Lorenz trajectory', detail: 'replay KL attractor' },
+    [MAT_NODE]: { label: 'Attractor pulse', detail: 'active state packet' },
+  },
+  noosphere: {
+    [MAT_WIRE]: { label: 'Vaulted arch', detail: 'harmonic lattice rib' },
+    [MAT_SHOCK]: { label: 'Resonant node', detail: 'Fibonacci mode crest' },
+  },
+}
 
 type RGB = [number, number, number]
 
@@ -214,6 +289,38 @@ function samplePalette(palette: PaletteId, v: number, hueShift = 0): RGB {
     bl = Math.max(0, Math.min(255, bl - s * 0.7))
   }
   return [r | 0, g | 0, bl | 0]
+}
+
+const SHADE_BUCKETS = 18
+const HUE_BUCKETS = 16
+const PALETTE_LUT = new Map<PaletteId, string[]>()
+
+function getPaletteLut(palette: PaletteId): string[] {
+  let lut = PALETTE_LUT.get(palette)
+  if (lut) return lut
+  lut = new Array<string>(HUE_BUCKETS * SHADE_BUCKETS)
+  for (let hb = 0; hb < HUE_BUCKETS; hb++) {
+    const h = (hb / HUE_BUCKETS) * Math.PI * 2 - Math.PI
+    for (let sb = 0; sb < SHADE_BUCKETS; sb++) {
+      const shaped = Math.pow(sb / (SHADE_BUCKETS - 1), 0.85)
+      const [r, g, b] = samplePalette(palette, shaped, h)
+      lut[hb * SHADE_BUCKETS + sb] = `rgb(${r},${g},${b})`
+    }
+  }
+  PALETTE_LUT.set(palette, lut)
+  return lut
+}
+
+function colorBucket(l: number, hueShift: number): number {
+  const sb = Math.max(0, Math.min(SHADE_BUCKETS - 1, (l * (SHADE_BUCKETS - 1) + 0.5) | 0))
+  const wrapped = ((((hueShift + Math.PI) / (Math.PI * 2)) % 1) + 1) % 1
+  const hb = Math.min(HUE_BUCKETS - 1, (wrapped * HUE_BUCKETS) | 0)
+  return hb * SHADE_BUCKETS + sb
+}
+
+function cellHash(c: number, r: number): number {
+  const s = Math.sin(c * 12.9898 + r * 78.233) * 43758.5453
+  return s - Math.floor(s)
 }
 
 // Precomputed 4D Tesseract geometry (16 vertices, 32 edges)
@@ -818,29 +925,85 @@ export function getWorldHud(world: WorldId, cam: WorldCamera): WorldHudInfo {
 export class EtherFieldRenderer {
   private lum = new Float32Array(0)
   private hue = new Float32Array(0)
+  private dep = new Float32Array(0)
+  private mat = new Uint8Array(0)
+  private pickGrid = new Uint8Array(0)
+  private charBuf = new Uint16Array(0)
+  private pickLayout = {
+    cols: 0,
+    rows: 0,
+    cellW: 1,
+    cellH: 1,
+    offsetX: 0,
+    offsetY: 0,
+    world: 'universal' as WorldId,
+  }
+  private labels: Array<{ col: number; row: number; text: string; depth: number; hue: number }> = []
   private pw = 0
   private ph = 0
 
   private ensureSize(pw: number, ph: number) {
+    const n = pw * ph
     if (this.pw !== pw || this.ph !== ph) {
       this.pw = pw
       this.ph = ph
-      this.lum = new Float32Array(pw * ph)
-      this.hue = new Float32Array(pw * ph)
+      this.lum = new Float32Array(n)
+      this.hue = new Float32Array(n)
+      this.dep = new Float32Array(n)
+      this.mat = new Uint8Array(n)
     } else {
       this.lum.fill(0)
       this.hue.fill(0)
+      this.dep.fill(0)
+      this.mat.fill(0)
+    }
+    this.labels.length = 0
+  }
+
+  private ensurePickGrid(cols: number, rows: number) {
+    const n = cols * rows
+    if (this.pickGrid.length !== n) {
+      this.pickGrid = new Uint8Array(n)
+    } else {
+      this.pickGrid.fill(0)
     }
   }
 
-  private plot(x: number, y: number, intensity: number, hueShift = 0) {
+  private addLabel(col: number, row: number, text: string, depth: number, hue = 0) {
+    this.labels.push({ col: Math.round(col), row: Math.round(row), text, depth, hue })
+  }
+
+  public pickAt(localX: number, localY: number): PickInfo | null {
+    const { cols, rows, cellW, cellH, offsetX, offsetY, world } = this.pickLayout
+    if (!cols || !rows) return null
+    const c = Math.floor((localX - offsetX) / cellW)
+    const r = Math.floor((localY - offsetY) / cellH)
+    if (c < 0 || r < 0 || c >= cols || r >= rows) return null
+    const matId = this.pickGrid[r * cols + c]
+    if (!matId) return null
+    const meta = PICK_META[world][matId]
+    if (!meta) return null
+    return { mat: matId, world, label: meta.label, detail: meta.detail }
+  }
+
+  private plot(
+    x: number,
+    y: number,
+    intensity: number,
+    hueShift = 0,
+    matId = MAT_FIELD,
+    depth?: number,
+  ) {
     const ix = Math.round(x)
     const iy = Math.round(y)
     if (ix < 0 || iy < 0 || ix >= this.pw || iy >= this.ph) return
     const idx = iy * this.pw + ix
-    if (intensity > this.lum[idx]) {
-      this.lum[idx] = Math.min(1, intensity)
+    const d = depth ?? intensity
+    if (d > this.dep[idx] + 0.02 || (d >= this.dep[idx] - 0.02 && intensity > this.lum[idx])) {
+      this.lum[idx] = Math.min(1, Math.max(0, intensity))
       this.hue[idx] = hueShift
+      this.dep[idx] = Math.min(1, Math.max(0, d))
+      this.mat[idx] = matId
     }
   }
 
@@ -851,18 +1014,23 @@ export class EtherFieldRenderer {
     y1: number,
     intensity: number,
     hueShift = 0,
+    matId = MAT_WIRE,
+    depth0?: number,
+    depth1?: number,
   ) {
     const dx = x1 - x0
     const dy = y1 - y0
     const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy)))
+    const d0 = depth0 ?? intensity
+    const d1 = depth1 ?? d0
     for (let s = 0; s <= steps; s++) {
       const f = s / steps
-      this.plot(x0 + dx * f, y0 + dy * f, intensity, hueShift)
+      this.plot(x0 + dx * f, y0 + dy * f, intensity, hueShift, matId, d0 + (d1 - d0) * f)
     }
   }
 
-  private sampleField(world: WorldId, cam: WorldCamera) {
-    const { pw, ph, lum, hue } = this
+  private sampleField(world: WorldId, cam: WorldCamera, showLabels: boolean) {
+    const { pw, ph, lum, hue, dep, mat } = this
     const t = cam.time
     const yaw = cam.yaw
     const pitch = cam.pitch
@@ -906,22 +1074,48 @@ export class EtherFieldRenderer {
           const horizonFade = ny < -0.52 ? Math.max(0, 1 + (ny + 0.52) * 2.6) : 1
           const distFade = Math.exp(-depth * 0.22)
           let val = (0.12 + Math.max(0, secular * 0.4 + ridge * 0.65) + line * 0.55 + shock) * distFade * horizonFade
+          let isStar = false
 
           // Starry epistemic sky above horizon
           if (ny < -0.45) {
             const starHash = Math.sin(px * 12.9898 + py * 78.233) * 43758.5453
             const starFrac = starHash - Math.floor(starHash)
             if (starFrac > 0.992) {
-              val = Math.max(val, 0.45 + 0.45 * Math.sin(t * 3 + px))
+              const sv = 0.45 + 0.45 * Math.sin(t * 3 + px)
+              if (sv > val) {
+                val = sv
+                isStar = true
+              }
             }
             // Horizon glow band
             val = Math.max(val, Math.exp(-Math.pow(ny + 0.48, 2) * 65) * 0.55)
           }
 
           const idx = py * pw + px
-          lum[idx] = Math.min(1, Math.max(0, val))
+          const clamped = Math.min(1, Math.max(0, val))
+          lum[idx] = clamped
           hue[idx] = shock * 2.2 + ridge * 0.9 - secular * 0.5 + epochPhase * 1.6
+          if (isStar) {
+            mat[idx] = MAT_STAR
+            dep[idx] = 0.08
+          } else if (ny < -0.52) {
+            mat[idx] = clamped > 0.1 ? MAT_FIELD : MAT_VOID
+            dep[idx] = 0.12
+          } else if (shock > 0.24) {
+            mat[idx] = MAT_SHOCK
+            dep[idx] = Math.min(0.96, 0.34 + distFade * 0.54 + 0.12)
+          } else if (line > 0.35) {
+            mat[idx] = MAT_WIRE
+            dep[idx] = Math.min(0.9, 0.25 + distFade * 0.56)
+          } else {
+            mat[idx] = clamped > 0.08 ? MAT_TERRAIN : MAT_VOID
+            dep[idx] = Math.min(0.86, 0.18 + distFade * 0.52 + ridge * 0.12)
+          }
         }
+      }
+      if (showLabels) {
+        this.addLabel(pw * 0.78, ph * 0.50, 'E_t ≥ 20', 0.92, 1.4)
+        this.addLabel(pw * 0.08, ph * 0.19, 'prior horizon', 0.55, -0.4)
       }
       return
     }
@@ -956,16 +1150,40 @@ export class EtherFieldRenderer {
             isBlackHoleEra > 0.15
               ? Math.exp(-Math.pow(r - 0.22, 2) * 180) * 0.95 * isBlackHoleEra
               : Math.exp(-r * r * (12 - isPlanckEra * 7)) * (1.05 + isPlanckEra * 0.55)
-          const bhMask = isBlackHoleEra > 0.35 && r < 0.19 ? 1 - isBlackHoleEra * 0.92 : 1
+          const inBhShadow = isBlackHoleEra > 0.35 && r < 0.19
+          const bhMask = inBhShadow ? 1 - isBlackHoleEra * 0.92 : 1
           // Background galaxies / stars
           const h = Math.sin(Math.floor(theta * 24) * 19.1 + Math.floor(logZ * 4) * 91.7) * 43758.5453
           const star = h - Math.floor(h) > 0.96 ? 0.75 * Math.min(1, r * 2.2) * (1 - isPlanckEra * 0.6) : 0
 
           const val = (core + web * (0.72 - isBlackHoleEra * 0.35) * Math.min(1, r * 2.4) + ring * 0.38 + star) * bhMask
           const idx = py * pw + px
-          lum[idx] = Math.min(1, Math.max(0, val))
+          const clamped = Math.min(1, Math.max(0, val))
+          lum[idx] = clamped
           hue[idx] = epochPhase * 3.6 + r * 1.4 + filamentA
+          if (inBhShadow) {
+            mat[idx] = MAT_SHADOW
+            dep[idx] = 0.92
+          } else if (core > 0.28) {
+            mat[idx] = isBlackHoleEra > 0.15 ? MAT_RING : MAT_NODE
+            dep[idx] = 0.86
+          } else if (ring > 0.28) {
+            mat[idx] = MAT_RING
+            dep[idx] = 0.68
+          } else if (web > 0.24) {
+            mat[idx] = MAT_SHOCK
+            dep[idx] = Math.min(0.75, 0.28 + r * 0.38)
+          } else if (star > 0.25) {
+            mat[idx] = MAT_STAR
+            dep[idx] = 0.08
+          } else {
+            mat[idx] = clamped > 0.08 ? MAT_FIELD : MAT_VOID
+            dep[idx] = clamped * 0.35
+          }
         }
+      }
+      if (showLabels) {
+        this.addLabel(pw * 0.52, ph * 0.5, isBlackHoleEra > 0.35 ? 'r_H' : 't₀', 0.82, 0.6)
       }
       return
     }
@@ -985,6 +1203,7 @@ export class EtherFieldRenderer {
         const phi0 = (f / numFibers) * Math.PI * 2 + t * 0.22 + wBias * 0.35
         let prevX = 0
         let prevY = 0
+        let prevD = 0.3
         for (let s = 0; s <= steps; s++) {
           const xi = (s / steps) * Math.PI * 2
           const x4 = Math.cos(xi + phi0) * Math.sin(eta)
@@ -1007,10 +1226,11 @@ export class EtherFieldRenderer {
           const sy = cy + ry * p4 * scale * 0.56
           const depthLum = Math.max(0.18, Math.min(0.62, (rw + 1.4) * 0.26 + (rz + 1.2) * 0.14))
           if (s > 0) {
-            this.drawLine(prevX, prevY, sx, sy, depthLum, f * 0.4 + rw)
+            this.drawLine(prevX, prevY, sx, sy, depthLum, f * 0.4 + rw, MAT_RING, prevD * 0.68, depthLum * 0.68)
           }
           prevX = sx
           prevY = sy
+          prevD = depthLum
         }
       }
 
@@ -1056,16 +1276,39 @@ export class EtherFieldRenderer {
       for (const [i, j] of TESS_EDGES) {
         const a = outer[i]
         const b = outer[j]
-        this.drawLine(a.sx, a.sy, b.sx, b.sy, (a.depth + b.depth) * 0.55, (a.w + b.w) * 0.8)
+        this.drawLine(
+          a.sx,
+          a.sy,
+          b.sx,
+          b.sy,
+          (a.depth + b.depth) * 0.55,
+          (a.w + b.w) * 0.8,
+          MAT_WIRE,
+          a.depth * 0.96,
+          b.depth * 0.96,
+        )
         const ia = inner[i]
         const ib = inner[j]
-        this.drawLine(ia.sx, ia.sy, ib.sx, ib.sy, (ia.depth + ib.depth) * 0.42, (ia.w + ib.w) * 1.1 + 1.2)
+        this.drawLine(
+          ia.sx,
+          ia.sy,
+          ib.sx,
+          ib.sy,
+          (ia.depth + ib.depth) * 0.42,
+          (ia.w + ib.w) * 1.1 + 1.2,
+          MAT_WIRE,
+          ia.depth * 0.78,
+          ib.depth * 0.78,
+        )
       }
       // Glowing vertices
       for (const v of outer) {
-        this.plot(v.sx, v.sy, 1, v.w)
-        this.plot(v.sx + 1, v.sy, 0.85, v.w)
-        this.plot(v.sx - 1, v.sy, 0.85, v.w)
+        this.plot(v.sx, v.sy, 1, v.w, MAT_NODE, 0.98)
+        this.plot(v.sx + 1, v.sy, 0.85, v.w, MAT_NODE, 0.94)
+        this.plot(v.sx - 1, v.sy, 0.85, v.w, MAT_NODE, 0.94)
+      }
+      if (showLabels) {
+        this.addLabel(pw * 0.08, ph * 0.78, 'S³ → ℝ² Hopf', 0.7, 0.4)
       }
       return
     }
@@ -1121,9 +1364,30 @@ export class EtherFieldRenderer {
           }
 
           const idx = py * pw + px
-          lum[idx] = Math.min(1, Math.max(0, val + star))
+          const clamped = Math.min(1, Math.max(0, val + star))
+          lum[idx] = clamped
           hue[idx] = pilgrim * 2.2 + koraRing * 1.1 - peakHeight * 0.6
+          if (pilgrim > 0.28) {
+            mat[idx] = MAT_NODE
+            dep[idx] = 0.94
+          } else if (r < 0.88 && (peakHeight > 0.28 || snowRidge > 0.14)) {
+            mat[idx] = MAT_TERRAIN
+            dep[idx] = Math.min(0.9, 0.34 + peakHeight * 0.52)
+          } else if (koraRing > 0.24 || cardinalGate > 0.22) {
+            mat[idx] = MAT_RING
+            dep[idx] = 0.44
+          } else if (star > 0.2) {
+            mat[idx] = MAT_STAR
+            dep[idx] = 0.08
+          } else {
+            mat[idx] = clamped > 0.08 ? MAT_FIELD : MAT_VOID
+            dep[idx] = Math.min(0.32, clamped * 0.38)
+          }
         }
+      }
+      if (showLabels) {
+        this.addLabel(pw * 0.53, ph * 0.42, '6,638 m', 0.91, -0.5)
+        this.addLabel(pw * 0.72, ph * 0.74, '52 km kora', 0.62, 1.0)
       }
       return
     }
@@ -1172,6 +1436,7 @@ export class EtherFieldRenderer {
           // Black hole shadow masks interior except foreground equatorial strip
           const inShadow = r < shadowR * 0.97 && Math.abs(ny) > 0.055
           let val = inShadow ? 0 : (mainDisk * 1.25 + lensedHalo * 0.92 + photonRing) * doppler
+          let isStar = false
 
           // Gravitationally deflected background starfield
           if (!inShadow && r > shadowR * 1.25) {
@@ -1179,14 +1444,42 @@ export class EtherFieldRenderer {
             const sy = Math.round((ny * (1 - bend * 0.35)) * 70)
             const h = Math.sin(sx * 12.9898 + sy * 78.233) * 43758.5453
             if (h - Math.floor(h) > 0.992) {
-              val = Math.max(val, 0.55 + 0.35 * Math.sin(t * 2 + sx))
+              const sv = 0.55 + 0.35 * Math.sin(t * 2 + sx)
+              if (sv > val) {
+                val = sv
+                isStar = true
+              }
             }
           }
 
           const idx = py * pw + px
-          lum[idx] = Math.min(1, Math.max(0, val))
+          const clamped = Math.min(1, Math.max(0, val))
+          lum[idx] = clamped
           hue[idx] = -nx * 1.4 + photonRing * 1.1
+          if (inShadow) {
+            mat[idx] = MAT_SHADOW
+            dep[idx] = 0.88
+          } else if (photonRing > 0.26) {
+            mat[idx] = MAT_RING
+            dep[idx] = 0.94
+          } else if (mainDisk > 0.2 && mainDisk >= lensedHalo * 0.7) {
+            mat[idx] = MAT_SHOCK
+            dep[idx] = ny > 0 ? 0.92 : 0.62
+          } else if (lensedHalo > 0.2) {
+            mat[idx] = MAT_RING
+            dep[idx] = 0.64
+          } else if (isStar) {
+            mat[idx] = MAT_STAR
+            dep[idx] = 0.08
+          } else {
+            mat[idx] = clamped > 0.08 ? MAT_FIELD : MAT_VOID
+            dep[idx] = clamped * 0.3
+          }
         }
+      }
+      if (showLabels) {
+        this.addLabel(pw * 0.58, ph * 0.34, 'r_ph', 0.92, 0.9)
+        this.addLabel(pw * 0.14, ph * 0.56, 'β→c', 0.72, 1.3)
       }
       return
     }
@@ -1217,8 +1510,19 @@ export class EtherFieldRenderer {
           const envelope = Math.exp(-(nx * nx + ny * ny) * (0.48 - phase * 0.22))
           const val = (caustic * (0.48 + phase * 0.3) + branchLine * 0.55) * envelope
           const idx = py * pw + px
-          lum[idx] = Math.min(1, Math.max(0, val))
+          const clamped = Math.min(1, Math.max(0, val))
+          lum[idx] = clamped
           hue[idx] = wave * 0.85 + phase * 0.5
+          if (branchLine > 0.4 && envelope > 0.25) {
+            mat[idx] = MAT_WIRE
+            dep[idx] = 0.34
+          } else if (caustic > 0.28 && envelope > 0.22) {
+            mat[idx] = MAT_SHOCK
+            dep[idx] = 0.46
+          } else {
+            mat[idx] = clamped > 0.08 ? MAT_FIELD : MAT_VOID
+            dep[idx] = clamped * 0.28
+          }
         }
       }
       // Overlay crisp multiway causal graph edges (layers grow with rewrite depth)
@@ -1236,7 +1540,7 @@ export class EtherFieldRenderer {
             yaw
           const x = cx + Math.cos(a) * rad * 1.35
           const y = cy + Math.sin(a) * rad * 0.88
-          this.plot(x, y, 1, layer * 0.7)
+          this.plot(x, y, 1, layer * 0.7, MAT_NODE, 0.85 + layer * 0.025)
           if (layer > 0) {
             const pCount = 4 + (layer - 1) * (2 + Math.round(phase * 2))
             const pRad = (layer / layers) * 1.04 * rScale
@@ -1246,7 +1550,17 @@ export class EtherFieldRenderer {
               yaw
             const px2 = cx + Math.cos(pa) * pRad * 1.35
             const py2 = cy + Math.sin(pa) * pRad * 0.88
-            this.drawLine(x, y, px2, py2, 0.45 + phase * 0.25, layer * 0.5)
+            this.drawLine(
+              x,
+              y,
+              px2,
+              py2,
+              0.45 + phase * 0.25,
+              layer * 0.5,
+              MAT_WIRE,
+              0.58 + layer * 0.05,
+              0.52 + layer * 0.05,
+            )
           }
         }
       }
@@ -1289,10 +1603,10 @@ export class EtherFieldRenderer {
         const warp = drift * 0.14 * Math.sin(g * 1.1 + t * 2.1)
         const a = project3D(u, warp, -1.4)
         const b = project3D(u, -warp, 1.4)
-        this.drawLine(a.sx, a.sy, b.sx, b.sy, planeIntensity, planeHue)
+        this.drawLine(a.sx, a.sy, b.sx, b.sy, planeIntensity, planeHue, MAT_WIRE, 0.3 + a.depth * 0.25, 0.3 + b.depth * 0.25)
         const c = project3D(-1.4, warp, u)
         const d = project3D(1.4, -warp, u)
-        this.drawLine(c.sx, c.sy, d.sx, d.sy, planeIntensity, planeHue)
+        this.drawLine(c.sx, c.sy, d.sx, d.sy, planeIntensity, planeHue, MAT_WIRE, 0.3 + c.depth * 0.25, 0.3 + d.depth * 0.25)
       }
 
       // Draw animated Lorenz trajectories with moving head pulses; unprojected drift adds jitter
@@ -1317,8 +1631,22 @@ export class EtherFieldRenderer {
           Math.exp(-distB * 0.045),
         )
         const intensity = Math.min(1, cur.depth * (0.48 + phase * 0.16) + pulse * (0.65 + phase * 0.2))
-        this.drawLine(prev.sx, prev.sy, cur.sx, cur.sy, intensity, pulse * 2.2 - drift * 0.9)
+        this.drawLine(
+          prev.sx,
+          prev.sy,
+          cur.sx,
+          cur.sy,
+          intensity,
+          pulse * 2.2 - drift * 0.9,
+          pulse > 0.55 ? MAT_NODE : MAT_SHOCK,
+          0.45 + prev.depth * 0.5,
+          0.45 + cur.depth * 0.5,
+        )
         prev = cur
+      }
+      if (showLabels) {
+        const anchor = project3D(1.32, 0, -1.2)
+        this.addLabel(anchor.sx, anchor.sy, 'y=0 QR', 0.65, planeHue)
       }
       return
     }
@@ -1347,8 +1675,19 @@ export class EtherFieldRenderer {
         const node = Math.pow(Math.max(0, harmonic), 4.0 - phase * 1.0) * Math.exp(-r * (0.75 - phase * 0.25))
         const val = vault * (0.55 + phase * 0.22) * Math.exp(-r * 0.35) + node * (0.78 + phase * 0.25)
         const idx = py * pw + px
-        lum[idx] = Math.min(1, Math.max(0, val))
+        const clamped = Math.min(1, Math.max(0, val))
+        lum[idx] = clamped
         hue[idx] = z * 0.35 + harmonic * (1.1 + phase * 0.6)
+        if (vault > 0.22 && vault >= node * 0.7) {
+          mat[idx] = MAT_WIRE
+          dep[idx] = Math.min(0.84, 0.34 + vault * 0.42)
+        } else if (node > 0.2) {
+          mat[idx] = MAT_SHOCK
+          dep[idx] = Math.min(0.88, 0.4 + node * 0.45)
+        } else {
+          mat[idx] = clamped > 0.08 ? MAT_FIELD : MAT_VOID
+          dep[idx] = clamped * 0.3
+        }
       }
     }
   }
@@ -1361,8 +1700,10 @@ export class EtherFieldRenderer {
     mode: RenderMode,
     palette: PaletteId,
     cam: WorldCamera,
+    reveal = 1,
   ) {
     const pal = PALETTES[palette]
+    const lut = getPaletteLut(palette)
     ctx.fillStyle = pal.bg
     ctx.fillRect(0, 0, widthPx, heightPx)
 
@@ -1375,23 +1716,27 @@ export class EtherFieldRenderer {
     const offsetX = Math.floor((widthPx - cols * cellW) / 2)
     const offsetY = Math.floor((heightPx - rows * cellH) / 2)
 
+    this.ensurePickGrid(cols, rows)
+    this.pickLayout = { cols, rows, cellW, cellH, offsetX, offsetY, world }
+    const pickGrid = this.pickGrid
+    const rev = reveal >= 0.995 ? 1 : Math.max(0, reveal)
+
     ctx.font = `500 ${fontSize}px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace`
     ctx.textBaseline = 'top'
+    let lastStyle = ''
 
     if (mode === 'braille') {
-      // 2x4 subpixel resolution per terminal cell!
+      // 2x4 subpixel resolution per terminal cell + depth-edge contrast lift + quantized palette batching
       this.ensureSize(cols * 2, rows * 4)
-      this.sampleField(world, cam)
-      const { lum, hue, pw } = this
-      // Braille dot bit mapping:
-      // (0,0)=0x01, (0,1)=0x02, (0,2)=0x04, (0,3)=0x40
-      // (1,0)=0x08, (1,1)=0x10, (1,2)=0x20, (1,3)=0x80
+      this.sampleField(world, cam, false)
+      const { lum, hue, dep, mat, pw } = this
       const bits = [0x01, 0x08, 0x02, 0x10, 0x04, 0x20, 0x40, 0x80]
       const threshold = 0.17
 
       for (let r = 0; r < rows; r++) {
         const yPx = offsetY + r * cellH
         const py0 = r * 4
+        const pRow = r * cols
         for (let c = 0; c < cols; c++) {
           const px0 = c * 2
           let mask = 0
@@ -1399,24 +1744,43 @@ export class EtherFieldRenderer {
           let sumL = 0
           let sumH = 0
           let lit = 0
+          let bestD = 0
+          let bestMat = MAT_VOID
           for (let dy = 0; dy < 4; dy++) {
             const rowOff = (py0 + dy) * pw + px0
             for (let dx = 0; dx < 2; dx++) {
-              const l = lum[rowOff + dx]
+              const i = rowOff + dx
+              const l = lum[i]
+              const m = mat[i]
+              const d = dep[i]
+              if (d > bestD && (l > 0.08 || m === MAT_SHADOW)) {
+                bestD = d
+                bestMat = m
+              }
               if (l > threshold) {
                 mask |= bits[dy * 2 + dx]
                 sumL += l
-                sumH += hue[rowOff + dx]
+                sumH += hue[i]
                 lit++
                 if (l > maxL) maxL = l
               }
             }
           }
+          pickGrid[pRow + c] = bestMat
           if (mask === 0) continue
+          if (rev < 1) {
+            const h = cellHash(c, r)
+            const isStruct = bestMat === MAT_WIRE || bestMat === MAT_RING || bestMat === MAT_NODE
+            if (rev < 0.35 && h > rev * 2.4) continue
+            if (rev >= 0.35 && rev < 0.72 && !isStruct && h > (rev - 0.15) * 1.9) continue
+          }
           const avgL = (sumL / lit) * 0.55 + maxL * 0.45
           const avgH = sumH / lit
-          const [cr, cg, cb] = samplePalette(palette, avgL, avgH)
-          ctx.fillStyle = `rgb(${cr},${cg},${cb})`
+          const style = lut[colorBucket(avgL, avgH)]
+          if (style !== lastStyle) {
+            ctx.fillStyle = style
+            lastStyle = style
+          }
           ctx.fillText(String.fromCharCode(0x2800 + mask), offsetX + c * cellW, yPx)
         }
       }
@@ -1424,47 +1788,210 @@ export class EtherFieldRenderer {
     }
 
     if (mode === 'halfblock') {
-      // 1x2 subpixel resolution per cell using upper half-block '▀' (fg=top, bg=bottom)
+      // 1x2 subpixel resolution with horizontal background span batching + quantized LUT
       this.ensureSize(cols, rows * 2)
-      this.sampleField(world, cam)
-      const { lum, hue, pw } = this
+      this.sampleField(world, cam, false)
+      const { lum, hue, dep, mat, pw } = this
       for (let r = 0; r < rows; r++) {
         const yPx = offsetY + r * cellH
         const topOff = r * 2 * pw
         const botOff = (r * 2 + 1) * pw
+        const pRow = r * cols
+
+        // Pass 1: batch contiguous bottom-half fills
+        let runStart = -1
+        let runBucket = -1
         for (let c = 0; c < cols; c++) {
-          const lTop = lum[topOff + c]
-          const lBot = lum[botOff + c]
-          if (lTop < 0.06 && lBot < 0.06) continue
-          const [br, bg, bb] = samplePalette(palette, lBot, hue[botOff + c])
-          if (lBot >= 0.06) {
-            ctx.fillStyle = `rgb(${br},${bg},${bb})`
-            ctx.fillRect(offsetX + c * cellW, yPx, cellW, cellH)
+          const ti = topOff + c
+          const bi = botOff + c
+          const mTop = mat[ti]
+          const mBot = mat[bi]
+          pickGrid[pRow + c] = dep[ti] >= dep[bi] ? mTop : mBot
+
+          const showCell = rev >= 1 || cellHash(c, r) <= rev * 1.35 || mBot === MAT_WIRE || mBot === MAT_RING
+          const lBot = lum[bi]
+          const bBucket = showCell && lBot >= 0.06 ? colorBucket(lBot, hue[bi]) : -1
+
+          if (bBucket !== runBucket) {
+            if (runBucket >= 0) {
+              const style = lut[runBucket]
+              if (style !== lastStyle) {
+                ctx.fillStyle = style
+                lastStyle = style
+              }
+              ctx.fillRect(offsetX + runStart * cellW, yPx, (c - runStart) * cellW, cellH)
+            }
+            runStart = c
+            runBucket = bBucket
           }
-          if (lTop >= 0.06) {
-            const [tr, tg, tb] = samplePalette(palette, lTop, hue[topOff + c])
-            ctx.fillStyle = `rgb(${tr},${tg},${tb})`
-            ctx.fillText('▀', offsetX + c * cellW, yPx)
+        }
+        if (runBucket >= 0) {
+          const style = lut[runBucket]
+          if (style !== lastStyle) {
+            ctx.fillStyle = style
+            lastStyle = style
           }
+          ctx.fillRect(offsetX + runStart * cellW, yPx, (cols - runStart) * cellW, cellH)
+        }
+
+        // Pass 2: upper half-blocks sharing cached fillStyle
+        for (let c = 0; c < cols; c++) {
+          const ti = topOff + c
+          const lTop = lum[ti]
+          if (lTop < 0.06) continue
+          if (rev < 1 && mat[ti] !== MAT_WIRE && mat[ti] !== MAT_RING && cellHash(c, r) > rev * 1.35) continue
+          const style = lut[colorBucket(lTop, hue[ti])]
+          if (style !== lastStyle) {
+            ctx.fillStyle = style
+            lastStyle = style
+          }
+          ctx.fillText('▀', offsetX + c * cellW, yPx)
         }
       }
       return
     }
 
-    // High-density 68-char luminance ASCII mode
+    // Material-aware ASCII mode with depth/normal-slope silhouettes,
+    // aspect-correct contour glyphs (- vs _ vs | vs / vs \), depth-tested labels,
+    // quantized palette LUT, and edge-first reveal choreography.
+    const showLabels = cols >= 64 && rows >= 20
     this.ensureSize(cols, rows)
-    this.sampleField(world, cam)
-    const { lum, hue, pw } = this
-    const maxChar = DENSE_ASCII.length - 1
+    this.sampleField(world, cam, showLabels)
+    const { lum, hue, dep, mat, pw } = this
+    if (showLabels) {
+      if (this.charBuf.length !== cols * rows) {
+        this.charBuf = new Uint16Array(cols * rows)
+      } else {
+        this.charBuf.fill(0)
+      }
+    }
+    const charBuf = showLabels ? this.charBuf : null
+
+    if (showLabels && charBuf && this.labels.length > 0) {
+      for (const lbl of this.labels) {
+        if (lbl.row < 1 || lbl.row >= rows - 1) continue
+        const startC = Math.max(1, Math.min(cols - lbl.text.length - 1, lbl.col))
+        // All-or-nothing span depth test prevents half-occluded callouts.
+        let clear = true
+        for (let i = 0; i < lbl.text.length; i++) {
+          if (lbl.depth < dep[lbl.row * pw + startC + i] - 0.03) {
+            clear = false
+            break
+          }
+        }
+        if (!clear) continue
+        for (let i = 0; i < lbl.text.length; i++) {
+          const idx = lbl.row * pw + startC + i
+          charBuf[idx] = lbl.text.charCodeAt(i)
+          lum[idx] = 0.82
+          hue[idx] = lbl.hue
+          dep[idx] = lbl.depth
+          mat[idx] = MAT_LABEL
+        }
+      }
+    }
+
     for (let r = 0; r < rows; r++) {
       const yPx = offsetY + r * cellH
       const rowOff = r * pw
+      const pRow = r * cols
       for (let c = 0; c < cols; c++) {
-        const l = lum[rowOff + c]
-        if (l < 0.08) continue
-        const ch = DENSE_ASCII[Math.min(maxChar, Math.floor(l * maxChar))]
-        const [cr, cg, cb] = samplePalette(palette, l, hue[rowOff + c])
-        ctx.fillStyle = `rgb(${cr},${cg},${cb})`
+        const idx = rowOff + c
+        const mC = mat[idx]
+        pickGrid[pRow + c] = mC
+        if (mC === MAT_SHADOW) continue
+
+        if (mC === MAT_LABEL && charBuf) {
+          const code = charBuf[idx]
+          if (!code || (rev < 0.72 && rev < 1)) continue
+          const style = lut[colorBucket(0.86, hue[idx])]
+          if (style !== lastStyle) {
+            ctx.fillStyle = style
+            lastStyle = style
+          }
+          ctx.fillText(String.fromCharCode(code), offsetX + c * cellW, yPx)
+          continue
+        }
+
+        const l = lum[idx]
+        const dC = dep[idx]
+        const dL = c > 0 ? dep[idx - 1] : 0
+        const dR = c < cols - 1 ? dep[idx + 1] : 0
+        const dU = r > 0 ? dep[idx - pw] : 0
+        const dD = r < rows - 1 ? dep[idx + pw] : 0
+        const mL = c > 0 ? mat[idx - 1] : MAT_VOID
+        const mR = c < cols - 1 ? mat[idx + 1] : MAT_VOID
+        const mU = r > 0 ? mat[idx - pw] : MAT_VOID
+        const mD = r < rows - 1 ? mat[idx + pw] : MAT_VOID
+
+        const touchesShadow =
+          mL === MAT_SHADOW || mR === MAT_SHADOW || mU === MAT_SHADOW || mD === MAT_SHADOW
+        const maxJump = Math.max(
+          Math.abs(dC - dL),
+          Math.abs(dC - dR),
+          Math.abs(dC - dU),
+          Math.abs(dC - dD),
+        )
+        const minN = Math.min(dL, dR, dU, dD)
+        const matEdge =
+          (mC === MAT_TERRAIN || mC === MAT_RING || mC === MAT_SHOCK) &&
+          ((dC > dL + 0.12 && mC !== mL) ||
+            (dC > dR + 0.12 && mC !== mR) ||
+            (dC > dU + 0.12 && mC !== mU) ||
+            (dC > dD + 0.12 && mC !== mD))
+
+        let ch = ''
+        let drawL = l
+        let isEdge = false
+
+        if (
+          mC !== MAT_WIRE &&
+          mC !== MAT_NODE &&
+          mC !== MAT_STAR &&
+          (touchesShadow || (maxJump > 0.24 && dC >= minN + 0.18) || matEdge)
+        ) {
+          const gx = (dR - dL) / (2 * cellW)
+          const gy = (dD - dU) / (2 * cellH)
+          if (Math.hypot(gx, gy) > 0.002) {
+            const ang = (((Math.atan2(-gy, gx) + Math.PI * 0.5) % Math.PI) + Math.PI) % Math.PI
+            if (ang < 0.34 || ang > Math.PI - 0.34) {
+              ch = gy < -0.002 ? '_' : '-'
+            } else if (ang < Math.PI * 0.5 - 0.34) {
+              ch = '/'
+            } else if (ang < Math.PI * 0.5 + 0.34) {
+              ch = '|'
+            } else {
+              ch = '\\'
+            }
+            drawL = Math.min(1, Math.max(drawL, 0.56) + 0.16)
+            isEdge = true
+          }
+        }
+
+        if (!isEdge) {
+          if (l < 0.08) continue
+          const ramp = MATERIAL_RAMPS[mC] || FIELD_RAMP
+          const maxChar = ramp.length - 1
+          ch = ramp[Math.min(maxChar, Math.floor(l * maxChar))]
+        }
+
+        if (rev < 1) {
+          const h = cellHash(c, r)
+          const isStruct = isEdge || mC === MAT_WIRE || mC === MAT_RING || mC === MAT_NODE
+          if (rev < 0.35) {
+            if (h > rev * 2.4 || drawL < 0.14) continue
+            ch = h < 0.15 ? ':' : '.'
+            drawL = Math.min(0.75, drawL * 0.85)
+          } else if (rev < 0.72) {
+            if (!isStruct && h > (rev - 0.25) * 1.9) continue
+          }
+        }
+
+        const style = lut[colorBucket(drawL, hue[idx])]
+        if (style !== lastStyle) {
+          ctx.fillStyle = style
+          lastStyle = style
+        }
         ctx.fillText(ch, offsetX + c * cellW, yPx)
       }
     }

@@ -17,7 +17,7 @@ const MOBILE_DPR_LIMIT = 1.5
 const CONTRAST_BOOST = 1.14
 const MAX_TRAIL_LENGTH = 16
 const MAX_RIPPLES = 6
-const EDGE_GLYPHS = ['─', '│', '/', '\\'] as const
+const EDGE_GLYPHS = ['─', '│', '/', '\\', '_'] as const
 
 function isCrossOriginSrc(src: string): boolean {
   if (typeof window === 'undefined') return false
@@ -304,14 +304,15 @@ void main() {
     edgeMag > 0.36 &&
     lum > 0.18 &&
     lum < 0.86 &&
-    u_totalAtlasChars >= (u_numChars + 4.0);
+    u_totalAtlasChars >= (u_numChars + 5.0);
 
   if (useDirectionalEdge) {
     float angle = atan(gy, gx) + 1.5707963;
     float normAng = mod(angle + 3.1415926, 3.1415926) / 3.1415926;
     float dirIdx = 0.0;
     if (normAng < 0.125 || normAng >= 0.875) {
-      dirIdx = 0.0; // ─
+      // Distinguish top contour (─) vs underside shadow contour (_) using screen-space +Y-down gy
+      dirIdx = (gy < -0.18 && lum < 0.62) ? 4.0 : 0.0;
     } else if (normAng < 0.375) {
       dirIdx = 3.0; // \
     } else if (normAng < 0.625) {
@@ -344,6 +345,9 @@ void main() {
   float highlightAlpha = u_highlight * 0.45;
   vec3 cellBg = mix(baseBg, graded, highlightAlpha);
   vec3 finalRgb = mix(cellBg, accentBoost, glyphAlpha);
+  float rimMask = u_edgeAware > 0.5 ? smoothstep(0.32, 0.92, edgeMag) * smoothstep(0.08, 0.42, lum) : 0.0;
+  vec3 rimTint = mix(accentBoost, vec3(0.92, 0.84, 0.68), 0.38);
+  finalRgb += rimTint * rimMask * 0.16 * (0.35 + 0.65 * glyphAlpha);
   finalRgb += (cursorGlow * 0.16 + rippleGlow * 0.24) * accentBoost + bloomCol * (0.28 * glyphAlpha);
   if (u_portal > 0.001) {
     vec3 photonTint = mix(accentBoost, vec3(0.95, 0.89, 0.75), 0.45);

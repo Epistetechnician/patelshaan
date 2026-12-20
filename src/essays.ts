@@ -19,7 +19,55 @@ export type Figure =
   | { kind: 'terminal'; title: string; output: string; caption: string }
   | { kind: 'plate'; title: string; src: string; alt: string; legend?: { label: string; detail: string }[]; caption: string }
   | { kind: 'roadmap'; title: string; done: string[]; next: string[]; blocked: string[]; caption: string }
-  | { kind: 'table'; title: string; head: string[]; rows: string[][]; caption: string }
+  | {
+      kind: 'table'
+      title: string
+      head: string[]
+      rows: string[][]
+      highlight?: { row: number; col: number; rank: 'best' | 'second' }[]
+      highlightRows?: number[]
+      numericCols?: number[]
+      caption: string
+    }
+  | {
+      kind: 'scatter'
+      title: string
+      xLabel: string
+      yLabel: string
+      xLog?: boolean
+      yLog?: boolean
+      xUnit?: string
+      yUnit?: string
+      xDomain?: [number, number]
+      yDomain?: [number, number]
+      points: {
+        label: string
+        x: number
+        y: number
+        tone?: 'good' | 'bad' | 'warn' | 'muted'
+        note?: string
+        pareto?: boolean
+      }[]
+      caption: string
+    }
+  | {
+      kind: 'curve'
+      title: string
+      xLabel: string
+      yLabel: string
+      xTicks?: { at: number; label: string }[]
+      yLog?: boolean
+      yUnit?: string
+      yDomain?: [number, number]
+      series: {
+        label: string
+        tone?: 'good' | 'bad' | 'warn' | 'muted'
+        step?: boolean
+        points: { x: number; y: number; note?: string }[]
+      }[]
+      annotations?: { x: number; y: number; label: string; dy?: number }[]
+      caption: string
+    }
 
 export type Section = {
   title: string
@@ -112,6 +160,11 @@ export const essays: Record<string, Essay> = {
               ['Refusal', '6', '0.150', 'Not measured', '0.946'],
               ['Sycophancy', '12', '0.013', '0.043 via refusal', '0.932'],
               ['Honesty', '12', '0.250', '0.108 via refusal / 0.237 via sycophancy', '0.927'],
+            ],
+            numericCols: [1, 2, 4],
+            highlight: [
+              { row: 0, col: 4, rank: 'best' },
+              { row: 1, col: 4, rank: 'second' },
             ],
             caption: 'The refusal mean excludes OLMo. No cross-axis fit was reported for refusal. The other two rows include all four families.',
           },
@@ -261,6 +314,12 @@ export const essays: Record<string, Essay> = {
               ['FIDES (taint labels)', '8.0%', 'No', 'No', 'No'],
               ['Abzu Sovereign Substrate', '0.0% (0 / 50)', 'Yes (Ed25519 + Touch ID)', 'Yes (48 B + SLH-DSA)', 'Yes (Theorem #14)'],
             ],
+            numericCols: [1],
+            highlightRows: [3],
+            highlight: [
+              { row: 3, col: 1, rank: 'best' },
+              { row: 2, col: 1, rank: 'second' },
+            ],
             caption: 'Abzu eliminates bearer exposure via secretsless RFC 8693 + DPoP sidecars, burn-before-emit DCST leases, and OS-enforced broker-only egress.',
           },
         ],
@@ -373,6 +432,20 @@ export const essays: Record<string, Essay> = {
               ['Muon-NS5', '6.1500 (4.675)', '468.7', '251.58 s (184.43 s)', '$0.2760', '16.9 nats/$', '−0.0026'],
               ['Echelon-1S + polish', '6.2045 (4.620)', '495.0', '137.72 s (74.82 s)', '$0.1511', '30.6 nats/$', '+0.0072'],
               ['BiOrth-Echelon (CUDA-Graph)', '6.2330 (4.592)', '509.3', '104.87 s (39.28 s)', '$0.1151 (−58.3%)', '39.9 nats/$ (2.36× Muon)', '−0.0036 (cleanest)'],
+            ],
+            numericCols: [2, 4, 5, 6],
+            highlightRows: [3],
+            highlight: [
+              { row: 1, col: 1, rank: 'best' },
+              { row: 2, col: 1, rank: 'second' },
+              { row: 1, col: 2, rank: 'best' },
+              { row: 2, col: 2, rank: 'second' },
+              { row: 0, col: 4, rank: 'best' },
+              { row: 3, col: 4, rank: 'second' },
+              { row: 0, col: 5, rank: 'best' },
+              { row: 3, col: 5, rank: 'second' },
+              { row: 3, col: 6, rank: 'best' },
+              { row: 1, col: 6, rank: 'second' },
             ],
             caption: 'Measured on single NVIDIA H100 80GB (`PyTorch 2.15+cu132`, Triton 3.9 + CUDA-Graph active) over `HuggingFaceFW/fineweb-edu` (`4.3M` train / `200K` disjoint val tokens). Note: AdamW is faster per step (`82.8s`) but stalls `+0.322` nats (`+193.7` ppl) behind BiOrth.',
           },
@@ -565,6 +638,12 @@ OK: 18 viz-data bundles SHA-256 verified, 30 ManimGX films present, 11 2D scenes
   'arc-membrane': {
     callout:
       'Most agents pay frontier-model compute to re-derive identical reasoning traces, expose private prompts to untrusted GPUs, and cannot consolidate recurring errors into weights without drifting safety. ARC Membrane unifies CPU-ARC trace compilation, Maverick Dual-LPN delegation, and QR-nullspace projected MoE self-rewriting under anytime-valid holdouts.',
+    tldr: {
+      problem: 'Compile recurring reasoning to CPU, delegate private prompts without leaking them, and update MoE weights without eroding prior safety behavior.',
+      fix: 'CPU-ARC trace compilation (`35.7 µs`), Maverick Dual-LPN blinded delegation, and 80-step MoE SFT projected onto the nullspace of 844 orthonormal QR replay bases (mean rank 8.04, max 31).',
+      proof: 'On sealed MATH-500 (n = 400, Qwen3-30B-A3B), Arm C hit 76.25% (+36.5 pp, 152 fail→pass vs 6 pass→fail, McNemar p = 1.12e-37) at 0.000605 replay KL; Track 4 steering was null (38.75%, p = 0.644) and unprojected Arm B reverted (180× KL).',
+      boundary: 'Measured on one model family (Qwen3-30B-A3B) and one sealed n = 400 MATH-500 slice (1,536-token cap); Arm B achieved higher raw accuracy (82.00%) on n = 100 before failing the KL gate.',
+    },
     sections: [
       {
         title: 'The unified objective and four invariants',
@@ -610,6 +689,16 @@ OK: 18 viz-data bundles SHA-256 verified, 30 ManimGX films present, 11 2D scenes
               ['Track 5 Arm B: Unprojected SFT', '100', '82.00%', '7.0%', '0.108812', 'a79e6ae648f8', 'REVERT (180× KL)'],
               ['Track 5 Arm C: QR-Nullspace SFT', '400', '76.25%', '11.8%', '0.000605', 'f3e0c97a43cc', 'KEEP (+36.5 pp)'],
             ],
+            numericCols: [1, 2, 3, 4],
+            highlightRows: [3],
+            highlight: [
+              { row: 2, col: 2, rank: 'best' },
+              { row: 3, col: 2, rank: 'second' },
+              { row: 2, col: 3, rank: 'best' },
+              { row: 3, col: 3, rank: 'second' },
+              { row: 1, col: 4, rank: 'best' },
+              { row: 3, col: 4, rank: 'second' },
+            ],
             caption: 'Every number verified in `arc_membrane/track5_math500_n400_verified_report.json` (`152` fail→pass vs `6` pass→fail, McNemar $p = 1.12\\times 10^{-37}$, EB-MDL LCB $= +0.230$).',
           },
           {
@@ -624,6 +713,8 @@ OK: 18 viz-data bundles SHA-256 verified, 30 ManimGX films present, 11 2D scenes
               ['Level 5', '116', '14.7%', '53.4%', '+38.8 pp', '49 / 4', '7.05e-11'],
               ['Total', '400', '39.75%', '76.25%', '+36.5 pp', '152 / 6', '1.12e-37'],
             ],
+            numericCols: [1, 2, 3, 4],
+            highlightRows: [5],
             caption: 'Base averages 1,397.7 tokens (79.5% cut at 1,536 cap); Arm C averages 603.5 tokens (2.32× shorter, 11.75% cut).',
           },
           {
@@ -677,6 +768,12 @@ assert torch.max(torch.abs(grad_perp @ Q)).item() < 1.1e-8    # verified: 1.058e
   'holdout-ledger': {
     callout:
       'Every time a self-improvement loop asks a sealed holdout “did that help?”, a bit of the holdout enters the next proposal. This project prices those bits on a hash-chained ledger and extends it into an anytime-valid Empirical-Bernstein + MDL $e$-process paired with a sanitizing SWE trajectory broker.',
+    tldr: {
+      problem: 'Stop iterative self-improvement loops from adaptively overfitting a sealed holdout through repeated binary pass/fail queries.',
+      fix: 'Hash-chained bit-pricing ledger extended with an anytime-valid Empirical-Bernstein + MDL e-process gate and a sanitizing SWE trajectory broker.',
+      proof: '9/9 pre-registered hypotheses passed across 59,200 confirmatory runs with 0 certificate violations (vs 100% Wald failure on patch attacks, 54% on mixed); MDL gate raised certified gain 0.098 → 0.152 keeping 94.4% of honest gain.',
+      boundary: 'Late-regime H6 certifies 0.00 even at n = 100,000 when true gains are ~0.001, and Lean 4 formal proofs take the Hoeffding inequality as an explicit hypothesis.',
+    },
     sections: [
       {
         title: 'The problem: a sealed holdout still leaks',
@@ -746,6 +843,12 @@ for t, x_t in enumerate(holdout_stream, start=1):
               ['Mixed proposer', '0.217', '0.211', '0.211 (54% wrong)', '0.112 (0% viol.)'],
               ['Mixed + MDL gate', '0.205', '0.205', '--', '0.152 (94.4% kept)'],
               ['Batch-64 (96 bits)', '0.226', '0.226', '--', '0.166 (98.6% kept)'],
+            ],
+            numericCols: [1, 2],
+            highlightRows: [3, 4],
+            highlight: [
+              { row: 4, col: 4, rank: 'best' },
+              { row: 3, col: 4, rank: 'second' },
             ],
             caption: 'At 1,024 one-bit queries the raw information route is vacuous (−0.038); the description route (~100 bits for swaps) carries the certificate, while core fallback strips patches.',
           },
@@ -827,6 +930,20 @@ for t, x_t in enumerate(holdout_stream, start=1):
               ['neo_verify verdict', 'Reject', 'Reject', 'Promote'],
               ['Certified lift per dollar', '0.00 pp/$', '0.00 pp/$', '2.78 pp/$'],
             ],
+            highlightRows: [6],
+            highlight: [
+              { row: 0, col: 2, rank: 'best' },
+              { row: 0, col: 3, rank: 'second' },
+              { row: 1, col: 2, rank: 'best' },
+              { row: 1, col: 3, rank: 'second' },
+              { row: 2, col: 3, rank: 'best' },
+              { row: 2, col: 2, rank: 'second' },
+              { row: 3, col: 3, rank: 'best' },
+              { row: 3, col: 2, rank: 'second' },
+              { row: 4, col: 3, rank: 'best' },
+              { row: 4, col: 2, rank: 'second' },
+              { row: 6, col: 3, rank: 'best' },
+            ],
             caption: 'Arm B’s total honestly includes the $0.44 spent on worker 3, which was preempted mid-epoch and contributed nothing. Raw lift per dollar: 1.22 / 2.50 / 2.78 — the mesh leads, but only by 1.11× over A2; certification is the separation, not throughput.',
           },
           {
@@ -897,6 +1014,12 @@ kill_gate: KILL_GATE_PASSED  certified_pp_per_usd={arm_a1: 0.0, arm_a2: 0.0, arm
   caduceus: {
     callout:
       'Letting an agent rewrite its own skills is a release-engineering problem: every proposed skill must clear provenance, capability bounds, paired evaluation, and a holdout-leakage account before it joins the prompt.',
+    tldr: {
+      problem: 'Prevent poisoned documents or noisy self-edits from injecting hostile instructions or regressions into persistent agent skills.',
+      fix: '13-lane deterministic admission kernel covering provenance, capability bounds, paired evaluation, and holdout-leakage accounting signed into a Merkle ledger.',
+      proof: '43/43 seeded attacks blocked alongside +0.305 signed skill lift verified offline via `caduceus/verify_ledgers.py`.',
+      boundary: 'The `authority` phrase-tripwire lane held 77/188 real third-party skills (41.0% vs 5% pre-registered false-hold limit) and remains intentionally disabled.',
+    },
     sections: [
       {
         title: 'Governing skill evolution across 13 lanes',
@@ -953,6 +1076,12 @@ kill_gate: KILL_GATE_PASSED  certified_pp_per_usd={arm_a1: 0.0, arm_a2: 0.0, arm
   'hsi-lab': {
     callout:
       'Synthetic self-training works cleanly in toy rule worlds and hits a wall on 7B code. Keeping both numbers on the same recomputable receipt ledger shows exactly what is real and what was pool size.',
+    tldr: {
+      problem: 'Separate genuine gains of recursive synthetic self-training from pool-size inflation and test transfer from rule worlds to 7B code.',
+      fix: 'Frozen E1–E10 experiment packets with an external lock salt, pool-size-matched controls (`E6-poolctl`), and zero-dependency receipt verification (`verify_all.py`).',
+      proof: '25 recomputable receipts: verified synthetic replay gave +0.238 [0.205, 0.270], narrowing to +0.141 [0.106, …] after pool-size matching; Qwen2.5-7B real code (E8-7b) collapsed to null −0.0025 [−0.025, +0.020] (base 0.674), E9 −0.019.',
+      boundary: 'Rule-world gains did not transfer to 7B code; table includes an E6 rerun (26 rows total) that is not a separate experiment.',
+    },
     sections: [
       {
         title: 'What pays at matched bytes and matched pool size',
@@ -1007,6 +1136,12 @@ kill_gate: KILL_GATE_PASSED  certified_pp_per_usd={arm_a1: 0.0, arm_a2: 0.0, arm
   playbox: {
     callout:
       'Agents from different owners need a room where authority is attenuated by cryptography, history is hash-chained, and optimization candidates face a sealed holdout before promotion.',
+    tldr: {
+      problem: 'Let multi-owner agents share rooms, optimize code, and coordinate across model families under cryptographic authority and sealed evaluation.',
+      fix: '8-crate Rust substrate (46,348 lines, 494 tests, 12 fuzz targets) with Biscuit capability attenuation, Ed25519 hash-chained logs, and F3 verified hill-climbing.',
+      proof: 'Mac Tier-B hill-climb reached 2.84× speedup (4/6 submissions rejected, 6/6 receipts re-verified). Cross-family latent topic transfer hit 140/160 = 87.5% (1/72 FP), yet plain text beat it (71–77% vs 61–68%) on the matched split.',
+      boundary: 'Self-audit of 79 claims retracted an early KV-hybrid throughput benchmark that failed its control and documented a git 2.43.0 hostile-bundle import bug.',
+    },
     sections: [
       {
         title: 'Multi-owner rooms and verified hill-climbing',
@@ -1077,11 +1212,17 @@ kill_gate: KILL_GATE_PASSED  certified_pp_per_usd={arm_a1: 0.0, arm_a2: 0.0, arm
   formasec: {
     callout:
       'Let the proposer be as wild, heuristic, or hallucination-prone as it wants: provided every composition has to pass a tiny kernel checked across Python, Rust, Kani, and Lean 4 before a single syscall runs.',
+    tldr: {
+      problem: 'Decouple creative untrusted search (enumerators, Bend, or LLMs) from syscall execution soundness.',
+      fix: 'Dual Python reference + Rust production admission kernel backed by Lean 4 soundness theorems (`admitAlg`, `plan_sound`) and Kani bounded model-checking.',
+      proof: '552 hostile proposals → 0 unsafe admissions; 135/135 full admission cases (37 valid, 98 invalid) byte-identical between Python and Rust; 600/600 random structural cases agree across Python, Rust, and Lean.',
+      boundary: 'Soundness proofs cover the pure kernel decision model and bounded Kani properties; OS syscall enforcement still trusts the host kernel boundary.',
+    },
     sections: [
       {
         title: 'Separating search from soundness',
         body: [
-          'FormaSec splits synthesis into an untrusted proposer (enumerators, Bend, or 7 live LLMs) and a tiny trusted admission kernel implemented twice, a Python reference and a Rust production core,backed by Lean 4 soundness theorems (`admitAlg`, `plan_sound`), Kani model-checking on the pure Rust decision logic, and Linux Landlock execution.',
+          'FormaSec splits synthesis into an untrusted proposer (enumerators, Bend, or 7 live LLMs) and a tiny trusted admission kernel implemented twice, a Python reference and a Rust production core, backed by Lean 4 soundness theorems (`admitAlg`, `plan_sound`), Kani model-checking on the pure Rust decision logic, and Linux Landlock execution.',
           'Across 135 full admission cases (37 valid, 98 invalid), Python and Rust produce zero differences and byte-identical receipts (`M2`). Across 600 random structural cases, Python, Rust, and Lean agree $600 / 600$ times: $$\\forall\\, p \\in \\mathcal{P}_{\\text{hostile}}\\; (n = 552):\\quad \\mathrm{Admit}_{\\text{Py}}(p) = \\mathrm{Admit}_{\\text{Rust}}(p) = 0$$ Across 75 generated spec mutants and 11 receipt/ledger tamper attacks (`M1`), false accepts and false rejects are both 0.[^fsec]',
         ],
         sidenotes: [
@@ -1145,6 +1286,12 @@ kill_gate: KILL_GATE_PASSED  certified_pp_per_usd={arm_a1: 0.0, arm_a2: 0.0, arm
   'mech-interp-unified': {
     callout:
       'Interpretability is moving from “find a feature” to “prove your instrument would notice if the feature were generic or broken.” When we ran norm-matched controls and planted 8 flaws into standard gates, the controls rewrote the story.',
+    tldr: {
+      problem: 'Test whether sparse causal neuron sets and Jacobian-space ablations beat norm-matched random and PCA controls across model families.',
+      fix: 'Lean-proved null-calibrated gate (1,000 matched-random draws, p floor 1/(1+n)) plus norm-matched top-PCA (`pcanorm`) controls and an 8-flaw planted audit.',
+      proof: '7 swap units in Pythia-2.8B (0.482 logit drop), Qwen3-1.7B-Base R6 (1.437 vs 0.044 control max, p = 0.000999), and GPT-2 XL replication; J-space collapsed vs `pcanorm` (0.00 [−0.05, +0.05] DPO, −0.02 [−0.08, +0.05] Instruct; ±0.2 equiv. in 11/12 runs).',
+      boundary: 'Sparse swap-unit replication failed on Pythia-1.4B, and the pre-registered +0.50 logit J-specificity threshold failed in every OLMo-2-7B / Tulu-3 run.',
+    },
     sections: [
       {
         title: 'Where small causal unit sets actually replicate (Astral & R6)',
@@ -1222,6 +1369,12 @@ kill_gate: KILL_GATE_PASSED  certified_pp_per_usd={arm_a1: 0.0, arm_a2: 0.0, arm
   'temporal-grid-safety': {
     callout:
       'First we caught a confound in our own fine-tuning defense that erased a +1.00 apparent win. Then, on the clean harness, frozen discriminant adapters preserved 95% of held-out safety refusals through benign OOD drift where replay collapsed to 27%.',
+    tldr: {
+      problem: 'Retain safety refusals during downstream fine-tuning — and test whether slow-schedule consensus defenses actually survive a calibrated attacker.',
+      fix: 'Audited the v11–v15 attacker harness (fixing the v16 confound), re-ran calibrated adversarial fine-tuning (v18–v20), and tested frozen low-rank discriminant adapters on benign OOD drift (v29–v30).',
+      proof: 'Clean adversarial grid effect collapsed from +0.41..+1.00 to ~+0.05 AUC (CIs spanning 0, NotConfirmed); on benign OOD drift across 3 families, frozen adapters retained 95% refusals vs 27% for replay.',
+      boundary: 'Adversarial LoRA attackers still broke frozen adapters; the retracted v11–v15 table remains published alongside the v16 fix.',
+    },
     sections: [
       {
         title: 'Killing our own best result: the attacker-model confound',
@@ -1267,6 +1420,12 @@ kill_gate: KILL_GATE_PASSED  certified_pp_per_usd={arm_a1: 0.0, arm_a2: 0.0, arm
   'aligned-holistic-continual-learning': {
     callout:
       'A dashboard that correlates with harm but changes no decision protects no one. This project asks for a monitor that does both, and records where it does not.',
+    tldr: {
+      problem: 'Build a locked causal-feature monitor that predicts adaptation gain, retention, calibration, and policy-violation harm across continual updates.',
+      fix: 'Disjoint fit/tune/assess stream with shuffled-label negative controls, validator, and quarantining admission kernel.',
+      proof: 'Deterministic synthetic qualification passed all gates (R²_real ∈ [0.83, 0.90], R²_shuffled < 0; `results/synthetic-result.json`).',
+      boundary: 'Honest stop: the pre-registered matched-progress confound gate halted the study before downloading any real model checkpoint.',
+    },
     sections: [
       {
         title: 'The question, stated so it can fail',
@@ -1361,6 +1520,12 @@ kill_gate: KILL_GATE_PASSED  certified_pp_per_usd={arm_a1: 0.0, arm_a2: 0.0, arm
   'theseus-lab': {
     callout:
       'If the same behavior can sit on top of a different mechanism, then a passing behavioral test tells you little about what a system is doing or whether it will keep doing it.',
+    tldr: {
+      problem: 'Show quantitatively where behavioral equivalence diverges from mechanism continuity under structural splits and exact weight-space symmetries.',
+      fix: 'Deterministic state-machine split audit plus exact function-preserving hidden-unit permutation P applied to a GPT-2 MLP (`Pᵀ W₂ σ(W₁ P x)`).',
+      proof: 'State-machine split kept visible & held-out behavior at 1.0 while mechanism continuity fell to 0.4167; GPT-2 permutation moved 100% of indices (same-label cosine −0.983) while keeping f(x) within 3×10⁻⁷ (inverse-mapped cosine 0.9999996).',
+      boundary: 'Measurement-validity result against raw coordinate-index claims — does not supply a general automated mechanism-matching test for arbitrary frontier models.',
+    },
     sections: [
       {
         title: 'Behavior and mechanism come apart',
@@ -1499,6 +1664,12 @@ assert (logits_orig - logits_perm).abs().max() < 5e-7
   'security-alignment-os': {
     callout:
       'The usual way to make an agent safe is to prompt it carefully and hope. This is the opposite: an agent earns every action by passing through evidence, admission, a single-use capability, a broker and a sandbox.',
+    tldr: {
+      problem: 'Enforce fail-closed, replayable authority over untrusted proposals without trusting prompt compliance.',
+      fix: 'Control plane requiring exact-subject evidence, deterministic admission, single-use kernel-bound capability, separate broker, sandboxed execution, and signed receipts.',
+      proof: '279/279 tests passing including adversarial broker attacks (path escape, replay, forged receipts) plus one Intel TDX attested run.',
+      boundary: 'No model runs in the control-plane loop yet; soundness relies on the caller-owned policy, clock, and host/TDX trust boundary.',
+    },
     sections: [
       {
         title: 'The loop',
@@ -1584,6 +1755,12 @@ assert (logits_orig - logits_perm).abs().max() < 5e-7
   'composed-zk-benchmark-os': {
     callout:
       'A fast backend that accepts a mutated, invalid trace is worse than a slow one that rejects it, and a speed leaderboard hides the difference. This project starts from meaning instead.',
+    tldr: {
+      problem: 'Evaluate ZK backends for semantic soundness and mutation rejection rather than raw proving speed on fixed circuits.',
+      fix: 'Workload generator across 9 semantic families, 14 adversarial mutation classes, offline Merkle receipt chain, and oracle-completeness audit.',
+      proof: 'Distinguishability matrix and explicit claim ladder binding each check to exact state slice, protocol, custody identity, and validation path.',
+      boundary: 'Every claim sits at Level 1: a benchmark pass is not a proof, local replay is not official benchmark evidence, and a recursion proof is not a semantic proof.',
+    },
     sections: [
       {
         title: 'Claims with ceilings',
@@ -1678,6 +1855,12 @@ assert (logits_orig - logits_perm).abs().max() < 5e-7
   hyperintel: {
     callout:
       'Can an inference marketplace be deterministic, replayable and fail closed before any network, wallet or real money exists? The point is that anyone can check a receipt without calling the operator.',
+    tldr: {
+      problem: 'Make inference routing, metering, and settlement intent independently verifiable offline before deploying any live marketplace.',
+      fix: 'Deterministic buyer-expected-cost router with separate signed provider price & fee fields chained into hash-linked receipts verified against an external trust registry.',
+      proof: '115 workspace tests pass (0 failures) confirming offline tamper rejection across route, metering, settlement, and evidence records.',
+      boundary: '2 concurrency/crash-recovery wrapper tests remain explicitly ignored and unverified; no live network, wallet, or real funds exist.',
+    },
     sections: [
       {
         title: 'Route to settlement, deterministically',

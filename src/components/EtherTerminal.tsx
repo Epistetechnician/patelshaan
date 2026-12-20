@@ -28,6 +28,7 @@ import {
   getWorldHud,
   getWorldScrubberSpec,
   type PaletteId,
+  type PickInfo,
   type RenderMode,
   type WorldCamera,
   type WorldId,
@@ -225,6 +226,10 @@ export function EtherTerminal() {
   const [hudText, setHudText] = useState(() =>
     getWorldHud('universal', { yaw: 0, pitch: 0, zoom: 1, time: 0 }),
   )
+  const [hoverPick, setHoverPick] = useState<PickInfo | null>(null)
+  const revealWorldRef = useRef<WorldId | null>(null)
+  const revealStartRef = useRef<number>(0)
+  const lastPickKeyRef = useRef<string>('')
 
   const wsRef = useRef<WebSocket | null>(null)
   const connectRef = useRef<((url: string, silent?: boolean, allowBackup?: boolean) => void) | null>(null)
@@ -954,6 +959,15 @@ export function EtherTerminal() {
     let lastFrame = performance.now()
     let lastHudUpdate = 0
 
+    const reduceMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    if (revealWorldRef.current !== activeWorld) {
+      revealWorldRef.current = activeWorld
+      revealStartRef.current = reduceMotion ? 0 : performance.now()
+      lastPickKeyRef.current = ''
+    }
+
     const tick = (now: number) => {
       rafId = window.requestAnimationFrame(tick)
       const dt = Math.min(0.08, (now - lastFrame) / 1000)
@@ -964,6 +978,11 @@ export function EtherTerminal() {
         camRef.current.time += dt
       }
 
+      const reveal =
+        reduceMotion || revealStartRef.current === 0
+          ? 1
+          : Math.min(1, (now - revealStartRef.current) / 650)
+
       renderer.renderToCanvas(
         ctx,
         widthPx,
@@ -972,6 +991,7 @@ export function EtherTerminal() {
         renderMode,
         palette,
         camRef.current,
+        reveal,
       )
 
       if (now - lastHudUpdate > 180) {
@@ -993,13 +1013,31 @@ export function EtherTerminal() {
   }
 
   const handlePointerMove = (e: PointerEvent<HTMLCanvasElement>) => {
-    if (!dragRef.current.active) return
-    const dx = e.clientX - dragRef.current.x
-    const dy = e.clientY - dragRef.current.y
-    dragRef.current.x = e.clientX
-    dragRef.current.y = e.clientY
-    camRef.current.yaw += dx * 0.0085
-    camRef.current.pitch = Math.max(-1.1, Math.min(1.1, camRef.current.pitch + dy * 0.0065))
+    if (dragRef.current.active) {
+      const dx = e.clientX - dragRef.current.x
+      const dy = e.clientY - dragRef.current.y
+      dragRef.current.x = e.clientX
+      dragRef.current.y = e.clientY
+      camRef.current.yaw += dx * 0.0085
+      camRef.current.pitch = Math.max(-1.1, Math.min(1.1, camRef.current.pitch + dy * 0.0065))
+      return
+    }
+    const renderer = rendererRef.current
+    if (!renderer || !showHud) return
+    const rect = e.currentTarget.getBoundingClientRect()
+    const pick = renderer.pickAt(e.clientX - rect.left, e.clientY - rect.top)
+    const key = pick ? `${pick.world}:${pick.mat}` : ''
+    if (key !== lastPickKeyRef.current) {
+      lastPickKeyRef.current = key
+      setHoverPick(pick)
+    }
+  }
+
+  const handlePointerLeave = () => {
+    if (lastPickKeyRef.current !== '') {
+      lastPickKeyRef.current = ''
+      setHoverPick(null)
+    }
   }
 
   const handlePointerUp = () => {
@@ -1256,6 +1294,7 @@ export function EtherTerminal() {
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
             onPointerCancel={handlePointerUp}
+            onPointerLeave={handlePointerLeave}
             onWheel={handleWheel}
           />
 
@@ -1276,6 +1315,11 @@ export function EtherTerminal() {
                 <div className="ether-portal__telemetry">
                   <span>{hudText.epoch}</span>
                   <span>{hudText.coords}</span>
+                  {hoverPick && hoverPick.world === activeWorld ? (
+                    <span className="ether-portal__pick">
+                      {hoverPick.label} · {hoverPick.detail}
+                    </span>
+                  ) : null}
                 </div>
               </div>
 

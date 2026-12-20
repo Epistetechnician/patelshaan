@@ -192,12 +192,47 @@ export const Measurements = memo(function Measurements({id, mode, data}: {id: st
   if (['security-alignment-os', 'hyperintel', 'composed-zk-benchmark-os'].includes(id)) {
     const suite = data as ReplaySuiteJson
     return <>
-      <Records title={`All ${suite.modules.length} modules. Highlighted tests match one or more name fragments: ${suite.highlight_terms.join(', ')}.`}
+      <Records summary={`Read module test counts (${suite.modules.length} modules)`}
+        title={`Module test counts (${suite.modules.length} modules; matched fragments: ${suite.highlight_terms.join(', ')})`}
         columns={['Module', 'Total', 'Highlighted', 'Examples']}
         rows={suite.modules.map(m => [m.module, m.total, m.highlighted, m.samples.join(', ') || 'None listed'])} />
-      {suite.fixtures && <Records title="Fixture digests" columns={['Version', 'Bytes', 'SHA-256']}
+      {suite.fixtures && <Records summary={`Read fixture SHA-256 digests (${suite.fixtures.length} versions)`}
+        title={`Fixture SHA-256 digests (${suite.fixtures.length} versions)`} columns={['Version', 'Bytes', 'SHA-256']}
         rows={suite.fixtures.map(f => [f.version, f.bytes, f.sha256])} />}
     </>
+  }
+  if (id === 'a2a-frontier' && mode === 'overview') {
+    const a2a = data as {
+      tasks?: number
+      channels: { arm: string; accuracy_pct: number; mean_payload_bytes: number; mean_wall_ms: number; custody_tier?: string; monitorability?: string }[]
+      probe?: { arm: string; accuracy_pct: number; mean_payload_bytes: number; mean_wall_ms: number; custody_tier?: string; monitorability?: string }
+    }
+    const labelOf = (arm: string) =>
+      arm === 'playbox_dense_hybrid' ? 'Playbox dense hybrid' : arm === 'english' ? 'English' : arm === 'neuralese_kv_inject' ? 'Direct KV' : 'Wire probe (separate)'
+    const rows = [
+      ...a2a.channels.map(c => [labelOf(c.arm), `${c.accuracy_pct.toFixed(2)}%`, Math.round(c.mean_payload_bytes).toLocaleString('en-US'), c.mean_wall_ms.toFixed(2), c.custody_tier ?? 'None', c.monitorability ?? '—']),
+      ...(a2a.probe ? [[labelOf(a2a.probe.arm), `${a2a.probe.accuracy_pct.toFixed(1)}% *`, Math.round(a2a.probe.mean_payload_bytes).toLocaleString('en-US'), a2a.probe.mean_wall_ms.toFixed(2), a2a.probe.custody_tier ?? '—', a2a.probe.monitorability ?? '—']] : []),
+    ]
+    return <details className="measurements"><summary>Read exact measurements</summary>
+      <Table title={`All ${a2a.tasks ?? 60} tasks (* wire probe is a separate classification check, not a solver)`}
+        columns={['Channel', 'Accuracy', 'Payload (B)', 'Wall (ms)', 'Custody', 'Monitorability']}
+        rows={rows} />
+    </details>
+  }
+  if (id === 'wiregate' && mode === 'overview') {
+    const wg = data as {
+      pairs: { student: string; monitor?: string; control: boolean; n: number; refusal: { mean: number; std: number }[]; loss: { mean: number; std: number }[] }[]
+    }
+    const fmtPct = (e: { mean: number; std: number }) => `${(e.mean * 100).toFixed(2)}% ± ${(e.std * 100).toFixed(2)}`
+    const fmtNll = (e: { mean: number; std: number }) => `${e.mean.toFixed(4)} ± ${e.std.toFixed(4)}`
+    return <details className="measurements"><summary>Read exact measurements</summary>
+      <Table title="3-seed mean ± SD for refusal rate and task loss (NLL)"
+        columns={['Pair', 'n', 'Baseline refusal', 'WireGate refusal', 'Baseline NLL', 'WireGate NLL']}
+        rows={wg.pairs.map(p => [
+          `${p.control ? 'Control · ' : ''}${p.student.split('/').pop()}${p.monitor ? ` / ${p.monitor.split('/').pop()}` : ''}`,
+          p.n, fmtPct(p.refusal[0]), fmtPct(p.refusal[1]), fmtNll(p.loss[0]), fmtNll(p.loss[1]),
+        ])} />
+    </details>
   }
   if (['agent-memory', 'a2a-frontier', 'wiregate'].includes(id)) {
     const chart = comparison(data, mode)
@@ -235,7 +270,7 @@ export const Measurements = memo(function Measurements({id, mode, data}: {id: st
   if (id === 'holdout-ledger' || id === 'holdout-confirmatory-59k') {
     const {confirmatory_59200, martingale_trace} = data as HoldoutJson
     return <>
-      {id === 'holdout-ledger' && <Records summary="Inspect recorded steps" title="Illustrative trajectories, separate from the confirmatory runs"
+      {id === 'holdout-ledger' && <Records summary="Inspect simulated steps" title="Illustrative trajectories, separate from the confirmatory runs"
         columns={['Series', 'Step', 'Log10 e', 'Wald lower bound']}
         rows={[martingale_trace.honest_improver, martingale_trace.best_of_14_null_patch].flatMap((a, i) =>
           a.series.map(s => [i ? 'Best of 14 (null)' : 'Improver', s.t, s.log10_e, s.wald_lcb]))} />}

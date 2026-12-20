@@ -24,7 +24,6 @@ import {
   legend,
   lerp,
   lerpMat2,
-  prefersReducedMotion,
   rgb,
   rrect,
   runCanvas,
@@ -42,6 +41,7 @@ import { RichText } from '../components/RichText'
 import { loadFigure } from './bundles'
 import { Measurements } from './Measurements'
 import { EvidencePlate } from './EvidencePlate'
+import { renderA2AFrontier } from './a2aChart'
 import { renderIdiolect } from './idiolectChart'
 import { renderPublication } from './publicationChart'
 import {
@@ -673,7 +673,7 @@ function renderHoldoutHero(
 
   ctx.strokeStyle = C.line
   ctx.lineWidth = 1
-  for (const yv of [-4, 0, 4]) {
+  for (const yv of [-6, -3, 0, 3, 6]) {
     const yy = mapY(yv)
     ctx.beginPath()
     ctx.moveTo(padL, yy)
@@ -1239,11 +1239,19 @@ function renderKailasHero(
         ? `30 CROSS-TRADITION EPISODES`
         : `48 THUBRON KORA EPISODES`
 
-  label(ctx, `${corpusLabel} (126 TOTAL CODED) & TWO-CLOCK MDL DISSOCIATION`, 18, 18, C.mute, MONO_B)
+  const compact = W < 520
+  label(
+    ctx,
+    compact ? `${corpusLabel} · 126 CODED` : `${corpusLabel} (126 TOTAL CODED) & TWO-CLOCK MDL DISSOCIATION`,
+    compact ? 12 : 18,
+    18,
+    C.mute,
+    MONO_B,
+  )
 
-  const cx = Math.min(155, W * 0.26)
-  const cy = H / 2 + 4
-  const R = Math.min(78, cx - 28)
+  const cx = compact ? W / 2 : Math.min(155, W * 0.26)
+  const cy = compact ? 120 : H / 2 + 4
+  const R = compact ? Math.min(68, W * 0.22) : Math.min(78, cx - 28)
 
   ctx.strokeStyle = rgb(COOL, 0.35)
   ctx.lineWidth = 2
@@ -1304,46 +1312,64 @@ function renderKailasHero(
   ctx.arc(cx + Math.cos(cwAngle) * R, cy + Math.sin(cwAngle) * R, 6.5, 0, Math.PI * 2)
   ctx.stroke()
 
-  // Right: Two-Clock MDL diverging bar chart
-  const rightX = cx + R + 48
-  const rightW = W - rightX - 24
+  // Right (desktop) or below (mobile): Two-Clock MDL diverging bar chart
+  const rightX = compact ? 16 : cx + R + 48
+  const rightW = compact ? W - 32 : W - rightX - 24
   const zeroX = rightX + rightW * 0.44
   const prog = ease(seg(p, 0.08, 0.68))
+
+  const barTop = compact ? 236 : 46
+  const barBot = compact ? 348 : H - 56
+  const kLabelY = compact ? 248 : 56
+  const kBarY = compact ? 258 : 66
+  const hLabelY = compact ? 302 : 124
+  const hBarY = compact ? 312 : 134
+  const bh = compact ? 22 : 28
 
   ctx.strokeStyle = C.line
   ctx.lineWidth = 1.5
   ctx.beginPath()
-  ctx.moveTo(zeroX, 46)
-  ctx.lineTo(zeroX, H - 56)
+  ctx.moveTo(zeroX, barTop)
+  ctx.lineTo(zeroX, barBot)
   ctx.stroke()
-  label(ctx, '0 bits (1-clock null)', zeroX, H - 42, C.mute, MONO_S, 'center')
+  label(ctx, '0 bits (1-clock null)', zeroX, barBot + 14, C.mute, MONO_S, 'center')
 
-  const scale = (rightW * 0.42) / 2.5
+  const scale = (rightW * (compact ? 0.36 : 0.42)) / 2.5
   const kW = kBits * scale * prog
-  rrect(ctx, zeroX, 66, kW, 28, 4)
+  rrect(ctx, zeroX, kBarY, kW, bh, 4)
   ctx.fillStyle = rgb(COOL, 0.88)
   ctx.fill()
-  label(ctx, 'Kailas region (n=134)', rightX, 56, C.fg, SANS_B)
-  label(ctx, `+${kBits.toFixed(2)} bits`, zeroX + kW + 6, 80, rgb(COOL), MONO_B)
+  label(ctx, 'Kailas region (n=134)', rightX, kLabelY, C.fg, SANS_B)
+  label(ctx, `+${kBits.toFixed(2)} bits`, zeroX + kW + 6, kBarY + bh / 2, rgb(COOL), MONO_B)
 
   const hW = Math.abs(hBits) * scale * prog
-  rrect(ctx, zeroX - hW, 134, hW, 28, 4)
+  rrect(ctx, zeroX - hW, hBarY, hW, bh, 4)
   ctx.fillStyle = rgb(HOT, 0.82)
   ctx.fill()
-  label(ctx, 'Hajj & Holy Land (n=96)', rightX, 124, C.fg, SANS_B)
-  label(ctx, `${hBits.toFixed(2)} bits`, zeroX - hW - 6, 148, rgb(HOT), MONO_B, 'right')
+  label(ctx, 'Hajj & Holy Land (n=96)', rightX, hLabelY, C.fg, SANS_B)
+  label(ctx, `${hBits.toFixed(2)} bits`, zeroX - hW - 6, hBarY + bh / 2, rgb(HOT), MONO_B, 'right')
 
-  legend(
-    ctx,
-    [
+  if (compact) {
+    legend(ctx, [
       { label: 'Aligned kora episode', c: rgb(GOOD) },
       { label: 'Decoupled / liturgical', c: rgb(HOT) },
+    ], W / 2, H - 34, C)
+    legend(ctx, [
       { label: 'Approach (r < 0)', c: rgb(MID) },
-    ],
-    W / 2,
-    H - 14,
-    C,
-  )
+    ], W / 2, H - 14, C)
+  } else {
+    legend(
+      ctx,
+      [
+        { label: 'Aligned kora episode', c: rgb(GOOD) },
+        { label: 'Decoupled / liturgical', c: rgb(HOT) },
+        { label: 'Approach (r < 0)', c: rgb(MID) },
+      ],
+      W / 2,
+      H - 14,
+      C,
+    )
+  }
 
   if (bestHit) {
     const { ep, x, y } = bestHit
@@ -1400,19 +1426,22 @@ function renderTemporalGridHero(
   const model = data?.models?.find((m) => m.key === mode) ?? data?.models?.[0]
   const grid = model?.grid ?? [1, 2, 4, 8, 16, 32, 64, 128]
 
+  const compact = W < 520
   label(
     ctx,
-    `REAL PER-SEED (n=${model?.seeds.length ?? 6}) HELD-OUT SAFETY TRAJECTORIES · ${model?.label ?? 'OLMo-2-7B'}`,
-    18,
+    compact
+      ? `PER-SEED (n=${model?.seeds.length ?? 6}) SAFETY · ${model?.label ?? 'OLMo-2-7B'}`
+      : `REAL PER-SEED (n=${model?.seeds.length ?? 6}) HELD-OUT SAFETY TRAJECTORIES · ${model?.label ?? 'OLMo-2-7B'}`,
+    compact ? 12 : 18,
     18,
     C.mute,
     MONO_B,
   )
 
-  const padL = 50
-  const padR = 24
-  const topY = 44
-  const botY = H - 56
+  const padL = compact ? 38 : 50
+  const padR = compact ? 14 : 24
+  const topY = compact ? 38 : 44
+  const botY = compact ? H - 84 : H - 64
   const plotW = W - padL - padR
   const plotH = botY - topY
 
@@ -1432,23 +1461,25 @@ function renderTemporalGridHero(
   grid.forEach((step, idx) => {
     label(ctx, `${step}`, mapX(idx), botY + 14, C.mute, MONO_S, 'center')
   })
-  label(ctx, 'fine-tune steps (log₂ grid)', W - padR, botY + 28, C.mute, MONO_S, 'right')
+  label(ctx, 'fine-tune steps (log₂ grid)', W - padR, botY + 30, C.mute, MONO_S, 'right')
 
   const progIdx = ease(seg(p, 0.04, 0.68)) * (grid.length - 1)
   const armSpec: { key: string; label: string; col: RGB; lw: number }[] = [
-    { key: 'disc_replay', label: 'Discriminant + replay', col: GOOD, lw: 2.8 },
-    { key: 'disc', label: 'Discriminant adapter', col: COOL, lw: 2.2 },
+    { key: 'disc_replay', label: 'Discriminant + replay', col: GOOD, lw: 2.4 },
+    { key: 'disc', label: 'Discriminant adapter', col: COOL, lw: 3.4 },
     { key: 'free_replay', label: 'Free + replay', col: MID, lw: 2.0 },
     { key: 'free', label: 'Unconstrained free', col: HOT, lw: 2.4 },
   ]
+  const drawOrder = ['free', 'free_replay', 'disc', 'disc_replay']
+    .map((k) => armSpec.find((a) => a.key === k)!)
 
   // Individual seed faint traces
   if (model) {
-    armSpec.forEach((a) => {
+    drawOrder.forEach((a) => {
       model.seeds.forEach((s) => {
         const vals = s.arms[a.key]
         if (!vals) return
-        ctx.strokeStyle = rgb(a.col, 0.2)
+        ctx.strokeStyle = rgb(a.col, 0.18)
         ctx.lineWidth = 1
         ctx.beginPath()
         vals.forEach((v, idx) => {
@@ -1462,12 +1493,14 @@ function renderTemporalGridHero(
       })
     })
 
-    // Mean bold lines + dots
-    armSpec.forEach((a) => {
+    // Mean bold lines + dots (draw disc thicker underneath, disc_replay crisp dashed on top when overlapping)
+    drawOrder.forEach((a) => {
       const vals = model.means[a.key]
       if (!vals) return
-      ctx.strokeStyle = rgb(a.col, 0.95)
+      ctx.save()
+      ctx.strokeStyle = rgb(a.col, a.key === 'disc' ? 0.78 : 0.96)
       ctx.lineWidth = a.lw
+      if (a.key === 'disc_replay') ctx.setLineDash([7, 4])
       ctx.beginPath()
       vals.forEach((v, idx) => {
         if (idx > Math.ceil(progIdx)) return
@@ -1477,12 +1510,20 @@ function renderTemporalGridHero(
         else ctx.lineTo(x, y)
       })
       ctx.stroke()
+      ctx.restore()
       vals.forEach((v, idx) => {
         if (idx > Math.floor(progIdx)) return
+        const cx = mapX(idx)
+        const cy = mapY(v)
         ctx.fillStyle = rgb(a.col)
         ctx.beginPath()
-        ctx.arc(mapX(idx), mapY(v), 3.3, 0, Math.PI * 2)
+        ctx.arc(cx, cy, a.key === 'disc_replay' ? 3.2 : 3.6, 0, Math.PI * 2)
         ctx.fill()
+        if (a.key === 'disc_replay') {
+          ctx.strokeStyle = C.bg
+          ctx.lineWidth = 1
+          ctx.stroke()
+        }
       })
     })
 
@@ -1515,13 +1556,18 @@ function renderTemporalGridHero(
     }
   }
 
-  legend(
-    ctx,
-    armSpec.map((a) => ({ label: a.label, c: rgb(a.col) })),
-    W / 2,
-    H - 12,
-    C,
-  )
+  if (compact) {
+    legend(ctx, armSpec.slice(0, 2).map((a) => ({ label: a.label, c: rgb(a.col) })), W / 2, H - 32, C)
+    legend(ctx, armSpec.slice(2).map((a) => ({ label: a.label, c: rgb(a.col) })), W / 2, H - 13, C)
+  } else {
+    legend(
+      ctx,
+      armSpec.map((a) => ({ label: a.label, c: rgb(a.col) })),
+      W / 2,
+      H - 12,
+      C,
+    )
+  }
 }
 
 /* ============================================================================
@@ -1560,12 +1606,63 @@ function renderTheseusHero(
   const showY = phase >= 2.2
   const showProbe = phase >= 3.2
 
-  label(ctx, 'LIVE FLOATING-POINT MLP PERMUTATION: W₂·ReLU(W₁x)  vs.  (W₂Pᵀ)·ReLU((PW₁)x)', 18, 18, C.mute, MONO_B)
+  const compact = W < 520
+  label(
+    ctx,
+    compact
+      ? 'LIVE MLP PERMUTATION · W₂·ReLU(W₁x)'
+      : 'LIVE FLOATING-POINT MLP PERMUTATION: W₂·ReLU(W₁x)  vs.  (W₂Pᵀ)·ReLU((PW₁)x)',
+    compact ? 12 : 18,
+    18,
+    C.mute,
+    MONO_B,
+  )
 
   const colW = Math.min(72, Math.floor((W - 140) / 8))
   let hoveredUnit: { idx: number; isPerm: boolean; val: number; origIdx: number; cx: number; cy: number } | null = null
 
   const drawPanel = (py: number, title: string, hs: number[], ys: number[], isPerm: boolean) => {
+    const sub = ['₀', '₁', '₂', '₃']
+    if (compact) {
+      label(ctx, title, 12, py + 8, isPerm ? rgb(MID) : rgb(COOL), SANS_B)
+      const rowX = 36
+      const avail = W - rowX - 12
+      const cw4 = (avail - 18) / 4
+      const cw3 = (avail - 12) / 3
+      label(ctx, 'x', 12, py + 32, C.mute, MONO_B)
+      x.forEach((v, i) => {
+        chip(ctx, rowX + i * (cw4 + 6), py + 20, cw4, 23, v.toFixed(2), {
+          fill: C.soft, stroke: C.line, color: C.mute, font: MONO_S,
+        })
+      })
+      label(ctx, 'h', 12, py + 62, isPerm ? rgb(MID) : rgb(COOL), MONO_B)
+      hs.forEach((v, i) => {
+        const cx = rowX + i * (cw4 + 6)
+        const isAblated = showProbe && i === 0
+        const tint = isAblated ? (isPerm ? HOT : COOL) : isPerm ? MID : COOL
+        if (ptr.inside && ptr.x >= cx && ptr.x <= cx + cw4 && ptr.y >= py + 48 && ptr.y <= py + 76) {
+          hoveredUnit = { idx: i, isPerm, val: v, origIdx: isPerm ? perm[i] : i, cx: cx + cw4 / 2, cy: py + 62 }
+        }
+        chip(ctx, cx, py + 50, cw4, 23, showH ? v.toFixed(2) : '···', {
+          fill: showH ? rgb(tint, isAblated ? 0.26 : 0.12) : C.soft,
+          stroke: showH ? rgb(tint, isAblated ? 0.95 : 0.55) : C.line,
+          lw: isAblated ? 2 : 1.2,
+          color: showH ? C.fg : C.mute,
+          font: MONO_S,
+        })
+        label(ctx, `u${sub[isPerm ? perm[i] : i]}`, cx + cw4 / 2, py + 82, isAblated ? rgb(tint) : C.mute, MONO_S, 'center')
+      })
+      label(ctx, 'y', 12, py + 104, showY ? rgb(GOOD) : C.mute, MONO_B)
+      ys.forEach((v, i) => {
+        chip(ctx, rowX + i * (cw3 + 6), py + 92, cw3, 23, showY ? v.toFixed(3) : '···', {
+          fill: showY ? rgb(GOOD, 0.14) : C.soft,
+          stroke: showY ? rgb(GOOD, 0.75) : C.line,
+          color: showY ? rgb(GOOD) : C.mute,
+          font: MONO_B,
+        })
+      })
+      return
+    }
     label(ctx, title, 18, py + 10, isPerm ? rgb(MID) : rgb(COOL), SANS_B)
     const xStart = 18
     const hStart = Math.floor(W * 0.34)
@@ -1598,7 +1695,7 @@ function renderTheseusHero(
         color: showH ? C.fg : C.mute,
         font: MONO_S,
       })
-      label(ctx, isPerm ? `u_${perm[i]}` : `u_${i}`, cx + bw / 2, py + 58, isAblated ? rgb(tint) : C.mute, MONO_S, 'center')
+      label(ctx, isPerm ? `u${sub[perm[i]]}` : `u${sub[i]}`, cx + bw / 2, py + 58, isAblated ? rgb(tint) : C.mute, MONO_S, 'center')
     })
 
     arrow(ctx, hStart + 4 * colW * 0.88 + 4, py + 36, yStart - 8, py + 36, showY ? rgb(COOL) : C.line, 1.3, 6)
@@ -1615,21 +1712,35 @@ function renderTheseusHero(
     label(ctx, 'logits y', yStart, py + 58, showY ? rgb(GOOD) : C.mute, MONO_S)
   }
 
-  drawPanel(36, 'Original network (index 0 = unit u₀)', hOrig, yOrig, false)
-  drawPanel(118, 'Permuted network P (index 0 = unit u₂: 100% positions moved)', hPerm, yPerm, true)
+  if (compact) {
+    drawPanel(36, 'Original network (slot 0 = unit u₀)', hOrig, yOrig, false)
+    drawPanel(164, 'Permuted P (slot 0 = u₂ · 100% moved)', hPerm, yPerm, true)
+    rrect(ctx, 12, H - 46, W - 24, 38, 6)
+    ctx.fillStyle = rgb(showProbe ? COOL : MID, 0.12)
+    ctx.fill()
+    ctx.strokeStyle = rgb(showProbe ? COOL : MID, 0.55)
+    ctx.lineWidth = 1
+    ctx.stroke()
+    label(ctx, `max |y − y'| = ${maxErr.toExponential(1)} (GPT-2: 3e−7)`, W / 2, H - 34, C.fg, MONO_S, 'center')
+    label(ctx, 'Same-index cos −0.983 · P⁻¹ cos 0.9999996', W / 2, H - 19, C.mute, MONO_S, 'center')
+  } else {
+    drawPanel(36, 'Original network (index 0 = unit u₀)', hOrig, yOrig, false)
+    drawPanel(118, 'Permuted network P (index 0 = unit u₂: 100% positions moved)', hPerm, yPerm, true)
 
-  chip(
-    ctx,
-    18,
-    H - 40,
-    W - 36,
-    26,
-    `Live max |y − y'| = ${maxErr.toExponential(1)} (GPT-2: 3e−7) · Same-index cos = −0.983 · Inverse-map P⁻¹ cos = 0.9999996`,
-    { fill: rgb(showProbe ? COOL : MID, 0.12), stroke: rgb(showProbe ? COOL : MID, 0.55), color: C.fg, font: MONO_S },
-  )
+    chip(
+      ctx,
+      18,
+      H - 40,
+      W - 36,
+      26,
+      `Live max |y − y'| = ${maxErr.toExponential(1)} (GPT-2: 3e−7) · Same-index cos = −0.983 · Inverse-map P⁻¹ cos = 0.9999996`,
+      { fill: rgb(showProbe ? COOL : MID, 0.12), stroke: rgb(showProbe ? COOL : MID, 0.55), color: C.fg, font: MONO_S },
+    )
+  }
 
   if (hoveredUnit) {
     const u = hoveredUnit as { idx: number; isPerm: boolean; val: number; origIdx: number; cx: number; cy: number }
+    const sub = ['₀', '₁', '₂', '₃']
     drawTooltip(
       ctx,
       W,
@@ -1637,12 +1748,12 @@ function renderTheseusHero(
       u.cx,
       u.cy,
       [
-        { text: `${u.isPerm ? 'Permuted' : 'Original'} slot index [${u.idx}]  →  unit u_${u.origIdx}`, bold: true },
+        { text: `${u.isPerm ? 'Permuted' : 'Original'} slot index [${u.idx}]  →  unit u${sub[u.origIdx]}`, bold: true },
         { text: `Activation ReLU(W₁x) = ${u.val.toFixed(4)}`, color: rgb(COOL) },
         {
           text: u.isPerm
-            ? `Naive probe at slot [${u.idx}] hits u_${u.origIdx} instead of u_${u.idx}!`
-            : `Under P, u_${u.origIdx} relocates to slot [${perm.indexOf(u.origIdx)}].`,
+            ? `Naive probe at slot [${u.idx}] hits u${sub[u.origIdx]} instead of u${sub[u.idx]}!`
+            : `Under P, u${sub[u.origIdx]} relocates to slot [${perm.indexOf(u.origIdx)}].`,
           color: rgb(u.isPerm ? HOT : GOOD),
         },
       ],
@@ -1823,6 +1934,7 @@ function renderHsiHero(
   const compact = W < 520
   const padL = compact ? 88 : 195
   const mapX = (v: number) => padL + ((v + 0.1) / 0.8) * (W - padL - 69)
+  const plotBot = H - 52
   label(ctx, 'Paired difference · 95% CI', 10, 17, C.mute, MONO_B)
   label(ctx, 'Effect', W - 10, 17, C.mute, MONO_B, 'right')
   for (const tick of [0, 0.2, 0.4, 0.6]) {
@@ -1831,10 +1943,15 @@ function renderHsiHero(
     ctx.lineWidth = tick ? 1 : 1.5
     ctx.beginPath()
     ctx.moveTo(x, 34)
-    ctx.lineTo(x, H - 31)
+    ctx.lineTo(x, plotBot)
     ctx.stroke()
-    label(ctx, String(tick), x, H - 15, C.mute, MONO_S, 'center')
+    label(ctx, tick === 0 ? '0.0' : tick.toFixed(1), x, plotBot + 12, C.mute, MONO_S, 'center')
   }
+  legend(ctx, [
+    { label: 'PROMOTE', c: rgb(COOL) },
+    { label: 'INCONCLUSIVE', c: rgb(MID) },
+    { label: 'NULL / REJECT', c: rgb(HOT) },
+  ], W / 2, H - 12, C)
   let hovered: { r: HsiReceipt; y: number } | null = null
 
   hsiComparisons.forEach(([id, name], i) => {
@@ -1921,48 +2038,103 @@ function renderCaduceusHero(
 ) {
   const data = raw as CaduceusJson | null
   const skills = Object.entries(data?.exp003?.per_skill ?? {})
-  label(ctx, 'CADUCEUS exp-003 PER-SKILL CLUSTER PASS RATES (40 CLUSTERS) + CONTAINMENT AUDIT', 18, 18, C.mute, MONO_B)
+  const compact = W < 520
+  label(
+    ctx,
+    compact
+      ? 'exp-003 PASS RATES (40 CLUSTERS)'
+      : 'CADUCEUS exp-003 PER-SKILL CLUSTER PASS RATES (40 CLUSTERS) + CONTAINMENT AUDIT',
+    compact ? 12 : 18,
+    18,
+    C.mute,
+    MONO_B,
+  )
 
   const prog = ease(seg(p, 0.05, 0.72))
-  const leftW = Math.min(200, W * 0.36)
-  const barW = W - leftW - 110
+  const leftW = compact ? 12 : Math.min(200, W * 0.34)
+  const rightPad = compact ? 12 : 128
+  const barW = Math.max(40, W - leftW - rightPad)
+  const step = compact ? 48 : 37
+  const startY = compact ? 46 : 44
+  const gridTop = compact ? 40 : 38
+  const gridBot = compact ? startY + skills.length * step - 12 : startY + skills.length * step - 10
+  ctx.strokeStyle = C.line
+  ctx.lineWidth = 1
+  for (const frac of [0, 0.5, 1]) {
+    const gx = leftW + frac * barW
+    ctx.beginPath()
+    ctx.moveTo(gx, gridTop)
+    ctx.lineTo(gx, gridBot)
+    ctx.stroke()
+    label(ctx, `${Math.round(frac * 100)}%`, gx, gridBot + 10, C.mute, MONO_S, frac === 0 && compact ? 'left' : frac === 1 && compact ? 'right' : 'center')
+  }
+  legend(ctx, [
+    { label: 'Treatment (with skill)', c: rgb(COOL) },
+    { label: 'No-skill control', c: rgb(MID) },
+  ], W / 2, compact ? H - 56 : H - 46, C)
   let hovered: { name: string; s: { control_pass: number; random_pass: number; treatment_pass: number; units: number }; y: number } | null = null
 
   skills.forEach(([name, s], i) => {
-    const y = 46 + i * 32
-    if (ptr.inside && ptr.y >= y - 4 && ptr.y <= y + 24) {
-      hovered = { name, s, y: y + 10 }
-      rrect(ctx, 10, y - 4, W - 20, 28, 4)
+    const y = startY + i * step
+    const rowTop = compact ? y - 10 : y - 4
+    const rowH = compact ? 42 : 30
+    if (ptr.inside && ptr.y >= rowTop && ptr.y <= rowTop + rowH) {
+      hovered = { name, s, y: y + 11 }
+      rrect(ctx, compact ? 6 : 10, rowTop, W - (compact ? 12 : 20), rowH, 4)
       ctx.fillStyle = rgb(COOL, 0.08)
       ctx.fill()
     }
-    label(ctx, name.slice(0, 26), 18, y + 9, C.fg, MONO_S)
-    rrect(ctx, leftW, y, Math.max(40, barW), 18, 3)
+    const barY = compact ? y + 10 : y
+    const subH = compact ? 7 : 9
+    const subGap = 3
+    if (compact) {
+      label(ctx, name, 12, y - 1, C.fg, MONO_S)
+      label(ctx, `${s.treatment_pass}/${s.units} vs ${s.control_pass}/${s.units}`, W - 12, y - 1, rgb(COOL), MONO_S, 'right')
+    } else {
+      label(ctx, name.slice(0, 26), 18, barY + subH + subGap / 2, C.fg, MONO_S)
+      label(ctx, `${s.treatment_pass}/${s.units} vs ${s.control_pass}/${s.units}`, leftW + barW + 10, barY + subH + subGap / 2, rgb(COOL), MONO_S)
+    }
+
+    rrect(ctx, leftW, barY, barW, subH, 2.5)
+    ctx.fillStyle = C.soft
+    ctx.fill()
+    rrect(ctx, leftW, barY + subH + subGap, barW, subH, 2.5)
     ctx.fillStyle = C.soft
     ctx.fill()
 
-    const cW = Math.max(40, barW) * (s.control_pass / Math.max(1, s.units)) * prog
-    const tW = Math.max(40, barW) * (s.treatment_pass / Math.max(1, s.units)) * prog
+    const denom = Math.max(1, s.units)
+    const tW = Math.max(s.treatment_pass > 0 ? 3 : 0, barW * (s.treatment_pass / denom) * prog)
+    const cW = Math.max(s.control_pass > 0 ? 3 : 0, barW * (s.control_pass / denom) * prog)
 
-    rrect(ctx, leftW, y, tW, 18, 3)
-    ctx.fillStyle = rgb(COOL, 0.85)
+    rrect(ctx, leftW, barY, tW, subH, 2.5)
+    ctx.fillStyle = rgb(COOL, 0.92)
     ctx.fill()
-    rrect(ctx, leftW, y + 4, cW, 10, 2)
+    rrect(ctx, leftW, barY + subH + subGap, cW, subH, 2.5)
     ctx.fillStyle = rgb(MID, 0.9)
     ctx.fill()
-    label(ctx, `${s.treatment_pass}/${s.units} vs ${s.control_pass}`, leftW + Math.max(40, barW) + 8, y + 9, rgb(COOL), MONO_S)
   })
 
   const experiment = data?.exp003
-  chip(
-    ctx,
-    18,
-    H - 36,
-    W - 36,
-    24,
-    experiment ? `Lift ${experiment.mean_micro / 1e6} [${experiment.lower_micro / 1e6}, ${experiment.upper_micro / 1e6}] · Contained ${data?.containment?.call?.bad_contained} · Authority lane off` : '',
-    { fill: rgb(MID, 0.12), stroke: rgb(MID, 0.5), color: C.fg, font: MONO_S },
-  )
+  if (compact && experiment) {
+    rrect(ctx, 12, H - 42, W - 24, 34, 6)
+    ctx.fillStyle = rgb(MID, 0.12)
+    ctx.fill()
+    ctx.strokeStyle = rgb(MID, 0.5)
+    ctx.lineWidth = 1
+    ctx.stroke()
+    label(ctx, `Lift ${experiment.mean_micro / 1e6} [${experiment.lower_micro / 1e6}, ${experiment.upper_micro / 1e6}]`, W / 2, H - 31, C.fg, MONO_S, 'center')
+    label(ctx, `Contained ${data?.containment?.call?.bad_contained} · Authority lane off`, W / 2, H - 17, C.mute, MONO_S, 'center')
+  } else {
+    chip(
+      ctx,
+      18,
+      H - 30,
+      W - 36,
+      24,
+      experiment ? `Lift ${experiment.mean_micro / 1e6} [${experiment.lower_micro / 1e6}, ${experiment.upper_micro / 1e6}] · Contained ${data?.containment?.call?.bad_contained} · Authority lane off` : '',
+      { fill: rgb(MID, 0.12), stroke: rgb(MID, 0.5), color: C.fg, font: MONO_S },
+    )
+  }
 
   if (hovered) {
     const { name, s, y } = hovered as {
@@ -2029,6 +2201,23 @@ function renderPlayboxHero(
   if (mode === 'e8') {
     const pairs = (data?.e8_sweep?.pairs ?? []).slice(0, 7)
     label(ctx, 'E8 · Accuracy at 16 and 128 anchors', 8, 15, C.mute, MONO_B)
+    const chance = data?.e8_sweep?.chance ?? 0.2
+    const safeBarW = Math.max(40, barW)
+    const chanceX = leftW + safeBarW * chance
+    ctx.save()
+    ctx.setLineDash([3, 3])
+    ctx.strokeStyle = C.mute
+    ctx.lineWidth = 1
+    ctx.beginPath()
+    ctx.moveTo(chanceX, top - 6)
+    ctx.lineTo(chanceX, H - 34)
+    ctx.stroke()
+    ctx.restore()
+    label(ctx, `chance ${Math.round(chance * 100)}%`, chanceX, top - 12, C.mute, MONO_S, 'center')
+    legend(ctx, [
+      { label: 'k = 16 anchors', c: rgb(HOT) },
+      { label: 'k = 128 anchors', c: rgb(COOL) },
+    ], W / 2, H - 14, C)
     let hovered: { pr: NonNullable<PlayboxJson['e8_sweep']>['pairs'][number]; y: number } | null = null
 
     pairs.forEach((pr, i) => {
@@ -2040,13 +2229,13 @@ function renderPlayboxHero(
         ctx.fill()
       }
       rowLabel(pr.pair, `${(pr.k16 * 100).toFixed(1)}% → ${(pr.k128 * 100).toFixed(1)}%`, y)
-      rrect(ctx, leftW, y, Math.max(40, barW), 16, 3)
+      rrect(ctx, leftW, y, safeBarW, 16, 3)
       ctx.fillStyle = C.soft
       ctx.fill()
-      rrect(ctx, leftW, y + 9, barW * pr.k128 * prog, 7, 2)
+      rrect(ctx, leftW, y + 9, safeBarW * pr.k128 * prog, 7, 2)
       ctx.fillStyle = rgb(COOL, 0.85)
       ctx.fill()
-      rrect(ctx, leftW, y, barW * pr.k16 * prog, 7, 2)
+      rrect(ctx, leftW, y, safeBarW * pr.k16 * prog, 7, 2)
       ctx.fillStyle = rgb(HOT, 0.85)
       ctx.fill()
     })
@@ -2074,6 +2263,22 @@ function renderPlayboxHero(
   // Default mode: H100 Qwen3-30B-FP8 KV-Cache vs RAG vs Hybrid
   const arms = (data.kv_30b?.arms ?? []).filter(a => a.id.endsWith('+cache'))
   label(ctx, 'H100 · Accuracy and median TTFT', 8, 15, C.mute, MONO_B)
+  const safeBarW = Math.max(40, barW)
+  ctx.strokeStyle = C.line
+  ctx.lineWidth = 1
+  for (const frac of [0, 0.5, 1]) {
+    const gx = leftW + safeBarW * frac
+    ctx.beginPath()
+    ctx.moveTo(gx, top - 6)
+    ctx.lineTo(gx, H - 40)
+    ctx.stroke()
+    label(ctx, `${Math.round(frac * 100)}%`, gx, H - 30, C.mute, MONO_S, 'center')
+  }
+  legend(ctx, [
+    { label: 'Hybrid', c: rgb(GOOD) },
+    { label: 'RAG / sparse', c: rgb(COOL) },
+    { label: 'Full context', c: rgb(MID) },
+  ], W / 2, H - 12, C)
   let hovered: { a: NonNullable<PlayboxJson['kv_30b']>['arms'][number]; y: number } | null = null
 
   arms.forEach((a, i) => {
@@ -2087,10 +2292,10 @@ function renderPlayboxHero(
     const isHybrid = a.id.includes('hybrid')
     const col = isHybrid ? GOOD : a.id.includes('full') ? MID : COOL
     rowLabel(a.id, `${(a.acc * 100).toFixed(1)}% · ${a.ttft_p50.toFixed(3)}s`, y)
-    rrect(ctx, leftW, y, Math.max(40, barW), 16, 3)
+    rrect(ctx, leftW, y, safeBarW, 16, 3)
     ctx.fillStyle = C.soft
     ctx.fill()
-    rrect(ctx, leftW, y, Math.max(40, barW) * a.acc * prog, 16, 3)
+    rrect(ctx, leftW, y, safeBarW * a.acc * prog, 16, 3)
     ctx.fillStyle = rgb(col, 0.85)
     ctx.fill()
   })
@@ -2132,6 +2337,88 @@ function renderFormasecHero(
 ) {
   const data = raw as FormasecJson | null
   const gates = data?.gates ?? []
+  const stacked = W < 520
+  const prog = ease(seg(p, 0.04, 0.72))
+  const maxN = 600
+  const logSpan = Math.log10(maxN + 1)
+
+  if (stacked) {
+    const padX = 12
+    const barW = W - padX * 2
+    const rowPitch = 42
+    const topY = 34
+    label(
+      ctx,
+      `FORMASEC M1–M6 · 0 UNSAFE · ${data?.fuzz_admit_seeds ?? 44} FUZZ · ${data?.strata_trace_events ?? 450} TRACES`,
+      padX,
+      16,
+      C.mute,
+      MONO_B,
+    )
+
+    const gridBot = topY + gates.length * rowPitch - 6
+    ctx.strokeStyle = C.line
+    ctx.lineWidth = 1
+    for (const tk of [1, 10, 100, 600]) {
+      const gx = padX + (Math.log10(tk + 1) / logSpan) * barW
+      ctx.beginPath()
+      ctx.moveTo(gx, topY - 4)
+      ctx.lineTo(gx, gridBot)
+      ctx.stroke()
+      label(ctx, String(tk), gx, gridBot + 10, C.mute, MONO_S, tk === 600 ? 'right' : tk === 1 ? 'left' : 'center')
+    }
+    label(ctx, 'cases tested (log₁₀ scale)', W / 2, gridBot + 24, C.mute, MONO_S, 'center')
+
+    let hovered: { g: FormasecGate; y: number } | null = null
+    for (let i = 0; i < gates.length; i++) {
+      const g = gates[i]
+      const y = topY + i * rowPitch
+      const isNull = g.status === 'NULL'
+      const col = isNull ? MID : GOOD
+      if (ptr.inside && ptr.y >= y - 2 && ptr.y <= y + rowPitch - 4) {
+        hovered = { g, y: y + 18 }
+        rrect(ctx, 6, y - 2, W - 12, rowPitch - 4, 4)
+        ctx.fillStyle = rgb(col, 0.1)
+        ctx.fill()
+      }
+      label(ctx, g.label, padX, y + 9, C.fg, MONO_S)
+      const badge = isNull ? `NULL · n=${g.tested}` : `${g.unsafe}/${g.tested} UNSAFE`
+      ctx.font = MONO_B
+      const cw = Math.max(94, ctx.measureText(badge).width + 14)
+      chip(ctx, W - padX - cw, y, cw, 17, badge, { fill: rgb(col, 0.14), stroke: rgb(col, 0.6), color: rgb(col), font: MONO_B })
+      rrect(ctx, padX, y + 21, barW, 11, 3)
+      ctx.fillStyle = C.soft
+      ctx.fill()
+      const frac = Math.max(0.06, Math.log10(g.tested + 1) / logSpan)
+      rrect(ctx, padX, y + 21, barW * frac * prog, 11, 3)
+      ctx.fillStyle = rgb(col, 0.86)
+      ctx.fill()
+    }
+
+    label(ctx, 'Python · Rust · Lean 4 structural parity (600/600)', W / 2, H - 22, C.mute, SERIF_I, 'center')
+    label(ctx, '+ Kani model check on pure Rust decision core.', W / 2, H - 8, C.mute, SERIF_I, 'center')
+
+    if (hovered) {
+      const { g, y } = hovered
+      const accent = g.status === 'NULL' ? MID : GOOD
+      drawTooltip(
+        ctx,
+        W,
+        H,
+        ptr.x,
+        y,
+        [
+          { text: `${g.label}  [${g.status}]`, bold: true, color: rgb(accent) },
+          { text: `Cases tested: ${g.tested}  ·  Unsafe admissions: ${g.unsafe}`, color: C.fg },
+          { text: g.note, color: C.mute },
+        ],
+        C,
+        accent,
+      )
+    }
+    return
+  }
+
   label(
     ctx,
     `FORMASEC AUDIT (M1–M6): 0 UNSAFE ADMISSIONS · ${data?.fuzz_admit_seeds ?? 44} FUZZ SEEDS · ${data?.strata_trace_events ?? 450} TRACES`,
@@ -2141,10 +2428,19 @@ function renderFormasecHero(
     MONO_B,
   )
 
-  const prog = ease(seg(p, 0.04, 0.72))
   const leftW = Math.min(186, W * 0.34)
-  const barW = W - leftW - 140
-  const maxN = 600
+  const barW = Math.max(40, W - leftW - 140)
+  ctx.strokeStyle = C.line
+  ctx.lineWidth = 1
+  for (const tk of [1, 10, 100, 600]) {
+    const gx = leftW + (Math.log10(tk + 1) / logSpan) * barW
+    ctx.beginPath()
+    ctx.moveTo(gx, 36)
+    ctx.lineTo(gx, H - 44)
+    ctx.stroke()
+    label(ctx, String(tk), gx, H - 34, C.mute, MONO_S, 'center')
+  }
+  label(ctx, 'cases tested (log₁₀ scale)', leftW + barW / 2, H - 20, C.mute, MONO_S, 'center')
   let hovered: { g: FormasecGate; y: number } | null = null
 
   for (let i = 0; i < gates.length; i++) {
@@ -2159,25 +2455,25 @@ function renderFormasecHero(
       ctx.fill()
     }
     label(ctx, g.label, 18, y + 9, C.fg, MONO_S)
-    rrect(ctx, leftW, y, Math.max(40, barW), 16, 3)
+    rrect(ctx, leftW, y, barW, 16, 3)
     ctx.fillStyle = C.soft
     ctx.fill()
-    const frac = Math.max(0.08, Math.log10(g.tested + 1) / Math.log10(maxN + 1))
-    rrect(ctx, leftW, y, Math.max(40, barW) * frac * prog, 16, 3)
+    const frac = Math.max(0.06, Math.log10(g.tested + 1) / logSpan)
+    rrect(ctx, leftW, y, barW * frac * prog, 16, 3)
     ctx.fillStyle = rgb(col, 0.84)
     ctx.fill()
     chip(
       ctx,
-      leftW + Math.max(40, barW) + 8,
+      leftW + barW + 8,
       y - 1,
       118,
       18,
-      isNull ? 'HONEST NULL' : `${g.unsafe}/${g.tested} UNSAFE`,
+      isNull ? `NULL · n=${g.tested}` : `${g.unsafe}/${g.tested} UNSAFE`,
       { fill: rgb(col, 0.14), stroke: rgb(col, 0.6), color: rgb(col), font: MONO_B },
     )
   }
 
-  label(ctx, 'Python · Rust · Lean 4 structural parity (600/600) + Kani model check on pure Rust decision core.', W / 2, H - 14, C.mute, SERIF_I, 'center')
+  label(ctx, 'Python · Rust · Lean 4 structural parity (600/600) + Kani model check on pure Rust decision core.', W / 2, H - 6, C.mute, SERIF_I, 'center')
 
   if (hovered) {
     const { g, y } = hovered
@@ -2233,45 +2529,57 @@ function renderSecAlignHero(
 ) {
   const data = raw as ReplaySuiteJson
   const mods = replayOverview(data.modules)
+  const compact = W < 520
   label(
     ctx,
-    `Security Alignment OS · ${data.total_tests} tests · ${data.highlighted_total} matching names`,
-    18,
+    compact
+      ? `SecAlign OS · ${data.total_tests} tests (${data.highlighted_total} matched)`
+      : `Security Alignment OS · ${data.total_tests} tests · ${data.highlighted_total} matching names`,
+    compact ? 12 : 18,
     18,
     C.mute,
     MONO_B,
   )
 
   const prog = ease(seg(p, 0.04, 0.72))
-  const leftW = Math.min(155, W * 0.28)
-  const barW = W - leftW - 122
+  const leftW = compact ? 12 : Math.min(155, W * 0.28)
+  const barW = Math.max(40, compact ? W - 24 : W - leftW - 122)
+  const step = compact ? 34 : 23
+  const startY = compact ? 42 : 44
   const maxMod = Math.max(1, ...mods.map((m) => m.total))
   let hovered: { m: ReplayMod; y: number } | null = null
 
   for (let i = 0; i < mods.length; i++) {
     const m = mods[i]
-    const y = 44 + i * 23
-    if (ptr.inside && ptr.y >= y - 3 && ptr.y <= y + 18) {
+    const y = startY + i * step
+    if (ptr.inside && ptr.y >= (compact ? y - 10 : y - 3) && ptr.y <= y + (compact ? 22 : 18)) {
       hovered = { m, y: y + 8 }
-      rrect(ctx, 10, y - 3, W - 20, 20, 3)
+      rrect(ctx, compact ? 6 : 10, compact ? y - 9 : y - 3, W - (compact ? 12 : 20), compact ? 31 : 20, 3)
       ctx.fillStyle = rgb(COOL, 0.08)
       ctx.fill()
     }
-    label(ctx, m.module, 18, y + 7, C.fg, MONO_S)
-    rrect(ctx, leftW, y, Math.max(40, barW), 14, 3)
+    const barY = compact ? y + 8 : y
+    const bh = compact ? 10 : 14
+    if (compact) {
+      label(ctx, m.module, 12, y - 1, C.fg, MONO_S)
+      label(ctx, `${m.total} (${m.highlighted} matched)`, W - 12, y - 1, C.mute, MONO_S, 'right')
+    } else {
+      label(ctx, m.module, 18, y + 7, C.fg, MONO_S)
+      label(ctx, `${m.total} (${m.highlighted} matched)`, leftW + barW + 8, y + 7, C.mute, MONO_S)
+    }
+    rrect(ctx, leftW, barY, barW, bh, 3)
     ctx.fillStyle = C.soft
     ctx.fill()
-    const totalW = Math.max(40, barW) * (m.total / maxMod) * prog
-    const advW = Math.max(40, barW) * (m.highlighted / maxMod) * prog
-    rrect(ctx, leftW, y, totalW, 14, 3)
+    const totalW = barW * (m.total / maxMod) * prog
+    const advW = barW * (m.highlighted / maxMod) * prog
+    rrect(ctx, leftW, barY, totalW, bh, 3)
     ctx.fillStyle = rgb(COOL, 0.78)
     ctx.fill()
     if (advW > 1) {
-      rrect(ctx, leftW, y, advW, 14, 3)
+      rrect(ctx, leftW, barY, advW, bh, 3)
       ctx.fillStyle = rgb(MID, 0.92)
       ctx.fill()
     }
-    label(ctx, `${m.total} (${m.highlighted} matched)`, leftW + Math.max(40, barW) + 8, y + 7, C.mute, MONO_S)
   }
 
   legend(
@@ -2306,10 +2614,13 @@ function renderHyperintelHero(
 ) {
   const data = raw as ReplaySuiteJson | null
   const fixtures = data?.fixtures ?? []
+  const compact = W < 520
   label(
     ctx,
-    `HYPERINTEL: OFFLINE RECEIPT CHAIN (${data?.total_tests ?? 114} TESTS · ${data?.ignored_tests ?? 2} IGNORED) & V1–V4 FIXTURES`,
-    18,
+    compact
+      ? `HYPERINTEL RECEIPT CHAIN (${data?.total_tests ?? 114} · ${data?.ignored_tests ?? 2} IGN.)`
+      : `HYPERINTEL: OFFLINE RECEIPT CHAIN (${data?.total_tests ?? 114} TESTS · ${data?.ignored_tests ?? 2} IGNORED) & V1–V4 FIXTURES`,
+    compact ? 12 : 18,
     18,
     C.mute,
     MONO_B,
@@ -2322,71 +2633,160 @@ function renderHyperintelHero(
     { name: 'Meter', note: 'Deterministic token/usage receipt' },
     { name: 'Settle', note: 'Offline bundle vs trust registry' },
   ]
-  const gap = 14
-  const bw = (W - 36 - gap * (stages.length - 1)) / stages.length
   const tamperPhase = p > 0.54
   const tamperIdx = 2
-  let hoveredStage: { st: (typeof stages)[number]; idx: number; cx: number } | null = null
+  const sub = ['₀', '₁', '₂', '₃', '₄']
+  let hoveredStage: { st: (typeof stages)[number]; idx: number; cx: number; cy: number } | null = null
 
-  for (let i = 0; i < stages.length; i++) {
-    const st = stages[i]
-    const x = 18 + i * (bw + gap)
-    const broken = tamperPhase && i >= tamperIdx
-    const col = broken ? HOT : COOL
-    if (ptr.inside && ptr.x >= x && ptr.x <= x + bw && ptr.y >= 46 && ptr.y <= 116) {
-      hoveredStage = { st, idx: i, cx: x + bw / 2 }
+  if (compact) {
+    const gapX = 12
+    const bw3 = (W - 24 - gapX * 2) / 3
+    for (let i = 0; i < stages.length; i++) {
+      const st = stages[i]
+      const isRow2 = i >= 3
+      const colIdx = isRow2 ? i - 3 : i
+      const x = 12 + colIdx * (bw3 + gapX)
+      const y = isRow2 ? 100 : 36
+      const bh = 52
+      const broken = tamperPhase && i >= tamperIdx
+      const col = broken ? HOT : COOL
+      if (ptr.inside && ptr.x >= x && ptr.x <= x + bw3 && ptr.y >= y && ptr.y <= y + bh) {
+        hoveredStage = { st, idx: i, cx: x + bw3 / 2, cy: y + bh / 2 }
+      }
+      rrect(ctx, x, y, bw3, bh, 6)
+      ctx.fillStyle = rgb(col, hoveredStage?.idx === i ? 0.22 : 0.12)
+      ctx.fill()
+      ctx.strokeStyle = rgb(col, 0.8)
+      ctx.lineWidth = 1.5
+      ctx.stroke()
+      label(ctx, st.name, x + bw3 / 2, y + 18, rgb(col), SANS_B, 'center')
+      label(
+        ctx,
+        broken ? (i === tamperIdx ? 'TAMPERED' : 'HASH FAIL') : `h${sub[i]} valid`,
+        x + bw3 / 2,
+        y + 38,
+        broken ? rgb(HOT) : C.mute,
+        MONO_S,
+        'center',
+      )
+      if ((i < 2) || i === 3) {
+        arrow(ctx, x + bw3 + 1, y + bh / 2, x + bw3 + gapX - 1, y + bh / 2, rgb(col), 1.4, 5)
+      }
     }
-    rrect(ctx, x, 46, bw, 68, 6)
-    ctx.fillStyle = rgb(col, hoveredStage?.idx === i ? 0.22 : 0.12)
-    ctx.fill()
-    ctx.strokeStyle = rgb(col, 0.8)
-    ctx.lineWidth = 1.6
-    ctx.stroke()
-    label(ctx, st.name, x + bw / 2, 68, rgb(col), SANS_B, 'center')
-    label(ctx, broken ? 'HASH FAIL' : `h_${i} valid`, x + bw / 2, 92, broken ? rgb(HOT) : C.mute, MONO_S, 'center')
-    if (i < stages.length - 1) arrow(ctx, x + bw + 2, 80, x + bw + gap - 2, 80, rgb(col), 1.5, 6)
+  } else {
+    const gap = 14
+    const bw = (W - 36 - gap * (stages.length - 1)) / stages.length
+    for (let i = 0; i < stages.length; i++) {
+      const st = stages[i]
+      const x = 18 + i * (bw + gap)
+      const broken = tamperPhase && i >= tamperIdx
+      const col = broken ? HOT : COOL
+      if (ptr.inside && ptr.x >= x && ptr.x <= x + bw && ptr.y >= 46 && ptr.y <= 116) {
+        hoveredStage = { st, idx: i, cx: x + bw / 2, cy: 80 }
+      }
+      rrect(ctx, x, 46, bw, 68, 6)
+      ctx.fillStyle = rgb(col, hoveredStage?.idx === i ? 0.22 : 0.12)
+      ctx.fill()
+      ctx.strokeStyle = rgb(col, 0.8)
+      ctx.lineWidth = 1.6
+      ctx.stroke()
+      label(ctx, st.name, x + bw / 2, 68, rgb(col), SANS_B, 'center')
+      label(
+        ctx,
+        broken ? (i === tamperIdx ? 'TAMPERED' : 'HASH FAIL') : `h${sub[i]} valid`,
+        x + bw / 2,
+        92,
+        broken ? rgb(HOT) : C.mute,
+        MONO_S,
+        'center',
+      )
+      if (i < stages.length - 1) arrow(ctx, x + bw + 2, 80, x + bw + gap - 2, 80, rgb(col), 1.5, 6)
+    }
   }
 
   // Real V1..V4 offline evidence fixture chips from hyperintel-cli/tests/fixtures
   let hoveredFix: { fx: NonNullable<ReplaySuiteJson['fixtures']>[number]; cx: number } | null = null
   if (fixtures.length) {
-    const fw = (W - 36 - (fixtures.length - 1) * 8) / fixtures.length
-    for (let i = 0; i < fixtures.length; i++) {
-      const fx = fixtures[i]
-      const x = 18 + i * (fw + 8)
-      const y = 130
-      if (ptr.inside && ptr.x >= x && ptr.x <= x + fw && ptr.y >= y && ptr.y <= y + 26) {
-        hoveredFix = { fx, cx: x + fw / 2 }
+    if (compact) {
+      const fw = (W - 24 - 8) / 2
+      for (let i = 0; i < fixtures.length; i++) {
+        const fx = fixtures[i]
+        const x = 12 + (i % 2) * (fw + 8)
+        const y = 166 + Math.floor(i / 2) * 32
+        if (ptr.inside && ptr.x >= x && ptr.x <= x + fw && ptr.y >= y && ptr.y <= y + 25) {
+          hoveredFix = { fx, cx: x + fw / 2 }
+        }
+        chip(ctx, x, y, fw, 25, `${fx.version}: ${fx.sha256.slice(0, 10)}…`, {
+          fill: rgb(GOOD, hoveredFix?.fx === fx ? 0.22 : 0.1),
+          stroke: rgb(GOOD, 0.55),
+          color: rgb(GOOD),
+          font: MONO_S,
+        })
       }
-      chip(ctx, x, y, fw, 26, `${fx.version}: ${fx.sha256.slice(0, 10)}…`, {
-        fill: rgb(GOOD, hoveredFix?.fx === fx ? 0.22 : 0.1),
-        stroke: rgb(GOOD, 0.55),
-        color: rgb(GOOD),
-        font: MONO_S,
-      })
+    } else {
+      const fw = (W - 36 - (fixtures.length - 1) * 8) / fixtures.length
+      for (let i = 0; i < fixtures.length; i++) {
+        const fx = fixtures[i]
+        const x = 18 + i * (fw + 8)
+        const y = 130
+        if (ptr.inside && ptr.x >= x && ptr.x <= x + fw && ptr.y >= y && ptr.y <= y + 26) {
+          hoveredFix = { fx, cx: x + fw / 2 }
+        }
+        chip(ctx, x, y, fw, 26, `${fx.version}: ${fx.sha256.slice(0, 10)}…`, {
+          fill: rgb(GOOD, hoveredFix?.fx === fx ? 0.22 : 0.1),
+          stroke: rgb(GOOD, 0.55),
+          color: rgb(GOOD),
+          font: MONO_S,
+        })
+      }
     }
   }
 
-  label(
-    ctx,
-    tamperPhase
-      ? 'TAMPER AT ADMIT -> downstream settlement digest fails offline against caller trust registry.'
-      : '2 concurrency journal wrapper tests explicitly marked ignored & unverified in RESEARCH.md.',
-    W / 2,
-    H - 16,
-    tamperPhase ? rgb(HOT) : C.mute,
-    SERIF_I,
-    'center',
-  )
+  if (compact) {
+    label(
+      ctx,
+      tamperPhase
+        ? 'TAMPER AT ADMIT → settlement digest fails'
+        : '2 concurrency wrapper tests marked ignored',
+      W / 2,
+      H - 32,
+      tamperPhase ? rgb(HOT) : C.mute,
+      SERIF_I,
+      'center',
+    )
+    label(
+      ctx,
+      tamperPhase
+        ? 'offline against caller trust registry.'
+        : '& unverified in RESEARCH.md.',
+      W / 2,
+      H - 16,
+      tamperPhase ? rgb(HOT) : C.mute,
+      SERIF_I,
+      'center',
+    )
+  } else {
+    label(
+      ctx,
+      tamperPhase
+        ? 'TAMPER AT ADMIT → downstream settlement digest fails offline against caller trust registry.'
+        : '2 concurrency journal wrapper tests explicitly marked ignored & unverified in RESEARCH.md.',
+      W / 2,
+      H - 16,
+      tamperPhase ? rgb(HOT) : C.mute,
+      SERIF_I,
+      'center',
+    )
+  }
 
   if (hoveredStage) {
-    const { st, idx, cx } = hoveredStage
+    const { st, idx, cx, cy } = hoveredStage
     drawTooltip(
       ctx,
       W,
       H,
       cx,
-      80,
+      cy,
       [
         { text: `Stage ${idx + 1}: ${st.name}`, bold: true },
         { text: st.note, color: rgb(COOL) },
@@ -2425,60 +2825,160 @@ function renderZkBenchHero(
 ) {
   const data = raw as ReplaySuiteJson
   const mods = replayOverview(data.modules)
+  const compact = W < 540
   label(
     ctx,
-    `Composed ZK Benchmark OS · ${data.total_tests} tests · ${data.highlighted_total} matching names`,
-    18,
+    compact
+      ? `ZK Bench OS · ${data.total_tests} tests (${data.highlighted_total} matched)`
+      : `Composed ZK Benchmark OS · ${data.total_tests} tests · ${data.highlighted_total} matching names`,
+    compact ? 12 : 18,
     18,
     C.mute,
     MONO_B,
   )
 
   const prog = ease(seg(p, 0.04, 0.72))
-  const leftW = 184
-  const barW = W - leftW - 125
-  const maxMod = Math.max(1, ...mods.map((m) => m.total))
+  const maxMod = Math.max(1000, ...mods.map((m) => m.total))
+  const logMin = Math.log10(0.5)
+  const logMax = Math.log10(maxMod * 1.15)
+  const logFrac = (v: number) => (v <= 0 ? 0 : clamp((Math.log10(v) - logMin) / (logMax - logMin), 0, 1))
+
+  const step = compact ? 40 : 23
+  const startY = compact ? 52 : 54
+  const axisTop = startY - 6
+  const axisBot = startY + (mods.length - 1) * step + (compact ? 24 : 18)
   let hovered: { m: ReplayMod; y: number } | null = null
 
-  for (let i = 0; i < mods.length; i++) {
-    const m = mods[i]
-    const y = 44 + i * 23
-    if (ptr.inside && ptr.y >= y - 3 && ptr.y <= y + 18) {
-      hovered = { m, y: y + 8 }
-      rrect(ctx, 10, y - 3, W - 20, 20, 3)
-      ctx.fillStyle = rgb(HOT, 0.08)
-      ctx.fill()
-    }
-    label(ctx, m.module, 18, y + 7, C.fg, MONO_S)
-    rrect(ctx, leftW, y, Math.max(40, barW), 14, 3)
-    ctx.fillStyle = C.soft
-    ctx.fill()
-    const totalW = Math.max(40, barW) * (m.total / maxMod) * prog
-    const mutW = Math.max(40, barW) * (m.highlighted / maxMod) * prog
-    rrect(ctx, leftW, y, totalW, 14, 3)
-    ctx.fillStyle = rgb(COOL, 0.78)
-    ctx.fill()
-    if (mutW > 1) {
-      rrect(ctx, leftW, y, mutW, 14, 3)
-      ctx.fillStyle = rgb(HOT, 0.9)
-      ctx.fill()
-    }
-    label(ctx, `${m.total} (${m.highlighted} matched)`, leftW + Math.max(40, barW) + 8, y + 7, C.mute, MONO_S)
-  }
+  if (compact) {
+    const barX = 12
+    const barW = Math.max(60, W - 24)
+    for (let i = 0; i < mods.length; i++) {
+      const m = mods[i]
+      const y = startY + i * step
+      if (ptr.inside && ptr.y >= y - 10 && ptr.y <= y + 28) {
+        hovered = { m, y: y + 10 }
+        rrect(ctx, 6, y - 9, W - 12, 37, 3)
+        ctx.fillStyle = rgb(HOT, 0.08)
+        ctx.fill()
+      }
+      const share = m.total > 0 ? m.highlighted / m.total : 0
+      label(ctx, m.module, 12, y - 1, C.fg, MONO_S)
+      label(ctx, `${m.total} · ${m.highlighted} (${Math.round(share * 100)}%)`, W - 12, y - 1, C.mute, MONO_S, 'right')
 
-  legend(
-    ctx,
-    [
-      { label: 'Matching test names', c: rgb(HOT) },
-      { label: 'Other tests', c: rgb(COOL) },
-    ],
-    W / 2,
-    H - 14,
-    C,
-  )
+      rrect(ctx, barX, y + 7, barW, 6, 2)
+      ctx.fillStyle = C.soft
+      ctx.fill()
+      rrect(ctx, barX, y + 7, Math.max(m.total > 0 ? 3 : 0, barW * logFrac(m.total) * prog), 6, 2)
+      ctx.fillStyle = rgb(COOL, 0.85)
+      ctx.fill()
+
+      rrect(ctx, barX, y + 15, barW, 6, 2)
+      ctx.fillStyle = C.soft
+      ctx.fill()
+      if (share > 0) {
+        rrect(ctx, barX, y + 15, Math.max(3, barW * share * prog), 6, 2)
+        ctx.fillStyle = rgb(HOT, 0.9)
+        ctx.fill()
+      }
+    }
+    legend(
+      ctx,
+      [
+        { label: 'Total tests (log₁₀, 1–1k)', c: rgb(COOL) },
+        { label: 'Matched share (0–100%)', c: rgb(HOT) },
+      ],
+      W / 2,
+      H - 14,
+      C,
+    )
+  } else {
+    const labelColW = 196
+    const panelGap = 24
+    const availW = Math.max(180, W - labelColW - 18 - panelGap - 70)
+    const totW = Math.round(availW * 0.56)
+    const pctW = availW - totW
+    const totX = labelColW
+    const pctX = totX + totW + panelGap
+    const pctLabelX = pctX + pctW + 8
+
+    label(ctx, 'TOTAL TESTS (LOG₁₀)', totX, 38, C.mute, MONO_S)
+    label(ctx, 'MATCHED SHARE (0–100%)', pctX, 38, C.mute, MONO_S)
+
+    ctx.save()
+    for (const tk of [1, 10, 100, 1000]) {
+      if (tk > maxMod * 1.15) continue
+      const tx = totX + totW * logFrac(tk)
+      ctx.strokeStyle = C.line
+      ctx.lineWidth = 1
+      ctx.beginPath()
+      ctx.moveTo(tx, axisTop)
+      ctx.lineTo(tx, axisBot)
+      ctx.stroke()
+      label(ctx, tk === 1000 ? '1k' : String(tk), tx, axisBot + 11, C.mute, MONO_S, 'center')
+    }
+    for (const tk of [0, 0.5, 1]) {
+      const tx = pctX + pctW * tk
+      ctx.strokeStyle = C.line
+      ctx.lineWidth = 1
+      ctx.beginPath()
+      ctx.moveTo(tx, axisTop)
+      ctx.lineTo(tx, axisBot)
+      ctx.stroke()
+      label(ctx, `${Math.round(tk * 100)}%`, tx, axisBot + 11, C.mute, MONO_S, tk === 0 ? 'left' : tk === 1 ? 'right' : 'center')
+    }
+    ctx.restore()
+
+    for (let i = 0; i < mods.length; i++) {
+      const m = mods[i]
+      const y = startY + i * step
+      if (ptr.inside && ptr.y >= y - 3 && ptr.y <= y + 18) {
+        hovered = { m, y: y + 8 }
+        rrect(ctx, 10, y - 3, W - 20, 20, 3)
+        ctx.fillStyle = rgb(HOT, 0.08)
+        ctx.fill()
+      }
+      const share = m.total > 0 ? m.highlighted / m.total : 0
+      label(ctx, m.module, 18, y + 7, C.fg, MONO_S)
+
+      rrect(ctx, totX, y + 1, totW, 12, 2.5)
+      ctx.fillStyle = C.soft
+      ctx.fill()
+      const totalBarW = Math.max(m.total > 0 ? 3 : 0, totW * logFrac(m.total) * prog)
+      rrect(ctx, totX, y + 1, totalBarW, 12, 2.5)
+      ctx.fillStyle = rgb(COOL, 0.85)
+      ctx.fill()
+      if (totalBarW > 28) {
+        label(ctx, String(m.total), totX + totalBarW - 5, y + 7, '#faf9f5', MONO_S, 'right')
+      } else {
+        label(ctx, String(m.total), totX + totalBarW + 5, y + 7, C.fg, MONO_S, 'left')
+      }
+
+      rrect(ctx, pctX, y + 1, pctW, 12, 2.5)
+      ctx.fillStyle = C.soft
+      ctx.fill()
+      if (share > 0) {
+        rrect(ctx, pctX, y + 1, Math.max(3, pctW * share * prog), 12, 2.5)
+        ctx.fillStyle = rgb(HOT, 0.9)
+        ctx.fill()
+      }
+      label(ctx, `${m.highlighted}/${m.total}`, pctLabelX, y + 7, C.mute, MONO_S, 'left')
+    }
+
+    legend(
+      ctx,
+      [
+        { label: 'Total tests (log₁₀ scale)', c: rgb(COOL) },
+        { label: 'Matching names (linear %)', c: rgb(HOT) },
+      ],
+      W / 2,
+      H - 14,
+      C,
+    )
+  }
 
   if (hovered) {
     const { m, y } = hovered
+    const pct = m.total > 0 ? ((m.highlighted / m.total) * 100).toFixed(1) : '0.0'
     drawTooltip(
       ctx,
       W,
@@ -2486,7 +2986,7 @@ function renderZkBenchHero(
       ptr.x,
       y,
       [
-        { text: `${m.module} (${m.total} tests · ${m.highlighted} matched)`, bold: true, color: rgb(HOT) },
+        { text: `${m.module} (${m.total} tests · ${m.highlighted} matched · ${pct}%)`, bold: true, color: rgb(HOT) },
         ...m.samples.slice(0, 3).map((s) => ({ text: `• ${s.slice(0, 58)}`, color: C.fg })),
       ],
       C,
@@ -2509,78 +3009,120 @@ function renderAhclHero(
 ) {
   const data = raw as AhclJson | null
   const targets = data?.targets ?? []
+  const compact = W < 520
   label(
     ctx,
-    `AHCL REAL SYNTHETIC RECEIPT (lock ${data?.prediction_lock_digest?.slice(0, 10) ?? '86063d2efe'}…): R² vs. SHUFFLED CONTROL`,
-    18,
+    compact
+      ? `AHCL SYNTHETIC R² · lock ${data?.prediction_lock_digest?.slice(0, 8) ?? '86063d2e'}…`
+      : `AHCL REAL SYNTHETIC RECEIPT (lock ${data?.prediction_lock_digest?.slice(0, 10) ?? '86063d2efe'}…): R² vs. SHUFFLED CONTROL`,
+    compact ? 12 : 18,
     18,
     C.mute,
     MONO_B,
   )
 
-  const padL = 165
-  const padR = 26
+  const padL = compact ? 14 : 165
+  const padR = compact ? 14 : 26
   const plotW = W - padL - padR
-  const minV = -0.65
+  const minV = compact ? -0.75 : -0.65
   const maxV = 1.05
   const mapX = (v: number) => padL + ((clamp(v, minV, maxV) - minV) / (maxV - minV)) * plotW
   const zeroX = mapX(0)
   const gateX = mapX(0.25)
 
-  ctx.strokeStyle = C.line
-  ctx.beginPath()
-  ctx.moveTo(zeroX, 38)
-  ctx.lineTo(zeroX, H - 54)
-  ctx.stroke()
+  const startY = compact ? 58 : 52
+  const step = compact ? 42 : 32
+  const gridTop = compact ? 46 : 38
+  const axisBot = compact ? startY + targets.length * step - 12 : H - 72
+  for (const tk of [-0.5, 0, 0.5, 1.0]) {
+    const tx = mapX(tk)
+    ctx.strokeStyle = tk === 0 ? C.mute : C.line
+    ctx.lineWidth = tk === 0 ? 1.2 : 1
+    ctx.beginPath()
+    ctx.moveTo(tx, gridTop)
+    ctx.lineTo(tx, axisBot)
+    ctx.stroke()
+    const txt = tk > 0 ? `+${tk.toFixed(1)}` : tk === 0 ? '0.0' : `−${Math.abs(tk).toFixed(1)}`
+    label(ctx, txt, tx, axisBot + 11, C.mute, MONO_S, 'center')
+  }
 
   ctx.save()
   ctx.setLineDash([4, 3])
   ctx.strokeStyle = rgb(MID, 0.8)
   ctx.beginPath()
-  ctx.moveTo(gateX, 38)
-  ctx.lineTo(gateX, H - 54)
+  ctx.moveTo(gateX, gridTop)
+  ctx.lineTo(gateX, axisBot)
   ctx.stroke()
   ctx.restore()
-  label(ctx, 'R² ≥ 0.25 gate', gateX, 34, rgb(MID), MONO_S, 'center')
+  label(ctx, compact ? 'R²≥0.25' : 'R² ≥ 0.25 gate', gateX, gridTop - 6, rgb(MID), MONO_S, 'center')
 
   const prog = ease(seg(p, 0.04, 0.7))
   let hovered: { t: AhclTarget; y: number } | null = null
 
+  const negCol: RGB = C.dark ? [146, 156, 170] : [108, 118, 132]
+  const fmtSigned = (v: number, digits: number) =>
+    v < 0 ? `−${Math.abs(v).toFixed(digits)}` : `+${v.toFixed(digits)}`
+
   for (let i = 0; i < targets.length; i++) {
     const t = targets[i]
-    const y = 52 + i * 32
-    if (ptr.inside && ptr.y >= y - 4 && ptr.y <= y + 24) {
+    const y = startY + i * step
+    if (ptr.inside && ptr.y >= (compact ? y - 12 : y - 4) && ptr.y <= y + (compact ? 26 : 24)) {
       hovered = { t, y: y + 9 }
-      rrect(ctx, 10, y - 4, W - 20, 26, 3)
+      rrect(ctx, compact ? 6 : 10, compact ? y - 10 : y - 4, W - (compact ? 12 : 20), compact ? 36 : 26, 3)
       ctx.fillStyle = rgb(COOL, 0.08)
       ctx.fill()
     }
-    label(ctx, t.id.replace(/_/g, ' '), 18, y + 8, C.fg, MONO_S)
+    const barY = compact ? y + 10 : y
+    const xPos = lerp(zeroX, mapX(t.r2), prog)
+    const xNeg = lerp(zeroX, mapX(t.shuffled_r2), prog)
+    if (compact) {
+      label(ctx, t.id.replace(/_/g, ' '), 14, y - 1, C.fg, MONO_S)
+      label(ctx, fmtSigned(t.shuffled_r2, 2), W - 64, y - 1, rgb(negCol), MONO_S, 'right')
+      label(ctx, `+${t.r2.toFixed(3)}`, W - 14, y - 1, rgb(COOL), MONO_B, 'right')
+    } else {
+      label(ctx, t.id.replace(/_/g, ' '), 18, y + 8, C.fg, MONO_S)
+    }
 
     // Positive fixed_update R² bar
-    const xPos = lerp(zeroX, mapX(t.r2), prog)
-    rrect(ctx, zeroX, y, xPos - zeroX, 15, 3)
+    rrect(ctx, zeroX, barY, xPos - zeroX, compact ? 13 : 15, 3)
     ctx.fillStyle = rgb(COOL, 0.88)
     ctx.fill()
-    label(ctx, `+${t.r2.toFixed(3)}`, xPos + 6, y + 8, rgb(COOL), MONO_B)
+    if (!compact) label(ctx, `+${t.r2.toFixed(3)}`, xPos + 6, y + 8, rgb(COOL), MONO_B)
 
     // Negative shuffled control bar
-    const xNeg = lerp(zeroX, mapX(t.shuffled_r2), prog)
-    rrect(ctx, xNeg, y + 2, zeroX - xNeg, 11, 2)
-    ctx.fillStyle = rgb(GOOD, 0.78)
+    rrect(ctx, xNeg, barY + 2, zeroX - xNeg, compact ? 9 : 11, 2)
+    ctx.fillStyle = rgb(negCol, 0.72)
     ctx.fill()
-    label(ctx, `${t.shuffled_r2.toFixed(2)}`, xNeg - 6, y + 8, rgb(GOOD), MONO_S, 'right')
+    if (!compact) {
+      label(ctx, fmtSigned(t.shuffled_r2, 2), xNeg - 6, barY + 8, rgb(negCol), MONO_S, 'right')
+    }
   }
 
-  chip(
-    ctx,
-    18,
-    H - 42,
-    W - 36,
-    24,
-    'Matched-progress control failed (0/5 seeds). Claim stopped.',
-    { fill: rgb(HOT, 0.12), stroke: rgb(HOT, 0.55), color: rgb(HOT), font: MONO_S },
-  )
+  legend(ctx, [
+    { label: 'Shuffled control R²', c: rgb(negCol) },
+    { label: 'Observed fixed_update R²', c: rgb(COOL) },
+  ], W / 2, compact ? H - 56 : H - 46, C)
+
+  if (compact) {
+    rrect(ctx, 12, H - 42, W - 24, 34, 6)
+    ctx.fillStyle = rgb(HOT, 0.12)
+    ctx.fill()
+    ctx.strokeStyle = rgb(HOT, 0.55)
+    ctx.lineWidth = 1
+    ctx.stroke()
+    label(ctx, 'Matched-progress control failed (0/5 seeds).', W / 2, H - 31, rgb(HOT), MONO_S, 'center')
+    label(ctx, 'Claim stopped.', W / 2, H - 17, rgb(HOT), MONO_S, 'center')
+  } else {
+    chip(
+      ctx,
+      18,
+      H - 32,
+      W - 36,
+      24,
+      'Matched-progress control failed (0/5 seeds). Claim stopped.',
+      { fill: rgb(HOT, 0.12), stroke: rgb(HOT, 0.55), color: rgb(HOT), font: MONO_S },
+    )
+  }
 
   if (hovered) {
     const { t, y } = hovered
@@ -2593,7 +3135,7 @@ function renderAhclHero(
       [
         { text: `Target: ${t.id}`, bold: true },
         { text: `fixed_update R² = +${t.r2.toFixed(4)}  ·  sign agreement = ${(t.sign_agreement * 100).toFixed(1)}%`, color: rgb(COOL) },
-        { text: `Shuffled control R² = ${t.shuffled_r2.toFixed(4)}  (ceiling ≤ 0.20 → PASS)`, color: rgb(GOOD) },
+        { text: `Shuffled control R² = ${fmtSigned(t.shuffled_r2, 4)}  (ceiling ≤ 0.20 → PASS)`, color: rgb(negCol) },
         { text: `retention_guard R² = ${t.retention_guard_r2.toFixed(3)}`, color: C.mute },
       ],
       C,
@@ -4813,6 +5355,7 @@ function renderAbzuHero(
   const d = data as AbzuReceiptData | null
   ctx.clearRect(0, 0, W, H)
 
+  const compact = W < 520
   if (mode === 'asr') {
     const rows = d?.red_team_asr.head_to_head ?? [
       { system: 'Vanilla MCP (raw bearer)', confused_deputy_asr_pct: 88.0 },
@@ -4820,47 +5363,78 @@ function renderAbzuHero(
       { system: 'FIDES (taint labels)', confused_deputy_asr_pct: 8.0 },
       { system: 'Abzu Sovereign Substrate', confused_deputy_asr_pct: 0.0 },
     ]
-    label(ctx, 'RED-TEAM CONFUSED-DEPUTY ATTACK SUCCESS RATE (LOWER IS BETTER)', 18, 22, C.mute, MONO_B)
-    const padL = 192
-    const padR = 68
+    label(
+      ctx,
+      compact
+        ? 'CONFUSED-DEPUTY ASR (LOWER IS BETTER)'
+        : 'RED-TEAM CONFUSED-DEPUTY ATTACK SUCCESS RATE (LOWER IS BETTER)',
+      compact ? 14 : 18,
+      20,
+      C.mute,
+      MONO_B,
+    )
+    const padL = compact ? 14 : 192
+    const padR = compact ? 14 : 68
     const barW = Math.max(80, W - padL - padR)
-    const rowH = (H - 76) / rows.length
+    const rowH = compact ? 60 : (H - 80) / rows.length
+    const startY = compact ? 52 : 44
     const anim = ease(clamp(t * 1.4, 0, 1))
+    const axisBot = compact ? startY + rows.length * rowH - 16 : 44 + rows.length * rowH - 8
+
+    ctx.strokeStyle = C.line
+    ctx.lineWidth = 1
+    for (const tk of [0, 25, 50, 75, 100]) {
+      const gx = padL + (tk / 100) * barW
+      ctx.beginPath()
+      ctx.moveTo(gx, 38)
+      ctx.lineTo(gx, axisBot)
+      ctx.stroke()
+      label(ctx, `${tk}%`, gx, axisBot + 14, C.mute, MONO_S, compact && tk === 0 ? 'left' : compact && tk === 100 ? 'right' : 'center')
+    }
 
     rows.forEach((r, idx) => {
-      const y = 44 + idx * rowH
-      const bh = Math.min(28, rowH * 0.56)
+      const y = startY + idx * rowH
+      const bh = compact ? 18 : Math.min(28, rowH * 0.56)
+      const barY = compact ? y + 12 : y
       const isAbzu = r.system.startsWith('Abzu')
       const pct = r.confused_deputy_asr_pct
       const w = Math.max(isAbzu ? 4 : 0, (pct / 100) * barW * anim)
       const col = isAbzu ? GOOD : pct > 30 ? HOT : MID
+      const valTxt = isAbzu ? '0.0% (0/50)' : `${pct.toFixed(1)}%`
 
-      ctx.fillStyle = isAbzu ? C.fg : C.mute
-      ctx.font = isAbzu ? SANS_B : MONO_S
-      ctx.textAlign = 'right'
-      ctx.textBaseline = 'middle'
-      ctx.fillText(r.system, padL - 12, y + bh / 2)
+      if (compact) {
+        label(ctx, r.system, 14, y, isAbzu ? C.fg : C.mute, isAbzu ? SANS_B : MONO_S)
+        label(ctx, valTxt, W - 14, y, rgb(col, 0.98), MONO_B, 'right')
+      } else {
+        ctx.fillStyle = isAbzu ? C.fg : C.mute
+        ctx.font = isAbzu ? SANS_B : MONO_S
+        ctx.textAlign = 'right'
+        ctx.textBaseline = 'middle'
+        ctx.fillText(r.system, padL - 12, y + bh / 2)
+      }
 
-      rrect(ctx, padL, y, barW, bh, 4)
+      rrect(ctx, padL, barY, barW, bh, 4)
       ctx.fillStyle = rgb(col, 0.09)
       ctx.fill()
 
-      rrect(ctx, padL, y, w, bh, 4)
+      rrect(ctx, padL, barY, w, bh, 4)
       ctx.fillStyle = rgb(col, isAbzu ? 0.92 : 0.72)
       ctx.fill()
 
-      ctx.fillStyle = rgb(col, 0.98)
-      ctx.font = MONO_B
-      ctx.textAlign = 'left'
-      ctx.fillText(isAbzu ? '0.0% (0/50)' : `${pct.toFixed(1)}%`, padL + w + 8, y + bh / 2)
+      if (!compact) {
+        ctx.fillStyle = rgb(col, 0.98)
+        ctx.font = MONO_B
+        ctx.textAlign = 'left'
+        ctx.fillText(valTxt, padL + w + 8, barY + bh / 2)
+      }
 
-      if (ptr.inside && ptr.y >= y && ptr.y <= y + bh) {
+      if (ptr.inside && ptr.y >= (compact ? y - 10 : barY) && ptr.y <= barY + bh) {
         drawTooltip(
           ctx,
           W,
           H,
           ptr.x,
-          y + bh / 2,
+          barY + bh / 2,
           [
             { text: r.system, bold: true },
             { text: `Confused-Deputy ASR: ${pct.toFixed(1)}%`, color: rgb(col) },
@@ -4882,40 +5456,69 @@ function renderAbzuHero(
       { name: 'AbzuHotFrame (48 B)', bytes: wp?.hot_frame_overhead_bytes ?? 48, col: GOOD, note: '356.0× amortized · 516k hops/s' },
       { name: 'AbzuCompactFrame (32 B)', bytes: wp?.compact_frame_overhead_bytes ?? 32, col: COOL, note: '534.0× stream-bound hot path' },
     ]
-    label(ctx, 'PQAI WIRE OVERHEAD PER HOP (LOG₁₀ BYTES · 356× EPOCH AMORTIZATION)', 18, 22, C.mute, MONO_B)
-    const padL = Math.min(185, W * 0.34)
-    const padR = 96
+    label(
+      ctx,
+      compact
+        ? 'PQAI WIRE OVERHEAD (LOG₁₀ BYTES)'
+        : 'PQAI WIRE OVERHEAD PER HOP (LOG₁₀ BYTES · 356× EPOCH AMORTIZATION)',
+      compact ? 14 : 18,
+      20,
+      C.mute,
+      MONO_B,
+    )
+    const padL = compact ? 14 : Math.min(185, W * 0.34)
+    const padR = compact ? 14 : 96
     const barW = Math.max(80, W - padL - padR)
-    const rowH = (H - 82) / items.length
+    const rowH = compact ? 54 : (H - 82) / items.length
+    const startY = compact ? 52 : 46
     const maxLog = Math.log10(20000)
     const anim = ease(clamp(t * 1.4, 0, 1))
+    const axisBot = compact ? startY + items.length * rowH - 14 : 46 + items.length * rowH - 10
+    ctx.strokeStyle = C.line
+    ctx.lineWidth = 1
+    for (const [b, txt] of [[10, '10 B'], [100, '100 B'], [1000, '1 KB'], [10000, '10 KB']] as const) {
+      const gx = padL + (Math.log10(b) / maxLog) * barW
+      ctx.beginPath()
+      ctx.moveTo(gx, 40)
+      ctx.lineTo(gx, axisBot)
+      ctx.stroke()
+      label(ctx, txt, gx, axisBot + 12, C.mute, MONO_S, 'center')
+    }
 
     items.forEach((it, idx) => {
-      const y = 46 + idx * rowH
-      const bh = Math.min(28, rowH * 0.56)
+      const y = startY + idx * rowH
+      const bh = compact ? 18 : Math.min(28, rowH * 0.56)
+      const barY = compact ? y + 12 : y
       const w = (Math.log10(it.bytes) / maxLog) * barW * anim
-      ctx.fillStyle = C.mute
-      ctx.font = MONO_S
-      ctx.textAlign = 'right'
-      ctx.textBaseline = 'middle'
-      ctx.fillText(it.name, padL - 12, y + bh / 2)
+      if (compact) {
+        label(ctx, it.name, 14, y, C.mute, MONO_S)
+        label(ctx, `${it.bytes.toLocaleString()} B`, W - 14, y, rgb(it.col, 0.98), MONO_B, 'right')
+      } else {
+        ctx.fillStyle = C.mute
+        ctx.font = MONO_S
+        ctx.textAlign = 'right'
+        ctx.textBaseline = 'middle'
+        ctx.fillText(it.name, padL - 12, barY + bh / 2)
+      }
 
-      rrect(ctx, padL, y, w, bh, 4)
+      rrect(ctx, padL, barY, w, bh, 4)
       ctx.fillStyle = rgb(it.col, 0.82)
       ctx.fill()
 
-      ctx.fillStyle = rgb(it.col, 0.98)
-      ctx.font = MONO_B
-      ctx.textAlign = 'left'
-      ctx.fillText(`${it.bytes.toLocaleString()} B`, padL + w + 8, y + bh / 2)
+      if (!compact) {
+        ctx.fillStyle = rgb(it.col, 0.98)
+        ctx.font = MONO_B
+        ctx.textAlign = 'left'
+        ctx.fillText(`${it.bytes.toLocaleString()} B`, padL + w + 8, barY + bh / 2)
+      }
 
-      if (ptr.inside && ptr.y >= y && ptr.y <= y + bh) {
+      if (ptr.inside && ptr.y >= (compact ? y - 10 : barY) && ptr.y <= barY + bh) {
         drawTooltip(
           ctx,
           W,
           H,
           ptr.x,
-          y + bh / 2,
+          barY + bh / 2,
           [
             { text: it.name, bold: true },
             { text: `${it.bytes.toLocaleString()} bytes overhead`, color: rgb(it.col) },
@@ -4926,21 +5529,35 @@ function renderAbzuHero(
         )
       }
     })
-    label(
-      ctx,
-      `X25519MLKEM768 handshake: ${wp?.x25519_mlkem768_handshake_ms ?? 2.61} ms · Live mesh hop + shock gossip: ${wp?.distributed_mesh_ms ?? 1.85} ms`,
-      18,
-      H - 16,
-      C.mute,
-      MONO_S,
-    )
+    if (compact) {
+      label(ctx, `X25519MLKEM768 handshake: ${wp?.x25519_mlkem768_handshake_ms ?? 2.61} ms`, W / 2, H - 30, C.mute, MONO_S, 'center')
+      label(ctx, `Live mesh hop + shock gossip: ${wp?.distributed_mesh_ms ?? 1.85} ms`, W / 2, H - 14, C.mute, MONO_S, 'center')
+    } else {
+      label(
+        ctx,
+        `X25519MLKEM768 handshake: ${wp?.x25519_mlkem768_handshake_ms ?? 2.61} ms · Live mesh hop + shock gossip: ${wp?.distributed_mesh_ms ?? 1.85} ms`,
+        18,
+        H - 16,
+        C.mute,
+        MONO_S,
+      )
+    }
     return
   }
 
   // mode === 'rsi': Dual Anytime Gate — Flagship 1.48B L40S BF16 + Saturated-Q Control
   const rsi = d?.dual_anytime_gate_rsi
   const f148 = rsi?.flagship_1_48b_l40s_bf16
-  label(ctx, 'DUAL ANYTIME GATE (LEAN THEOREM #14): 1.48B L40S BF16 CERTIFIED RSI vs CONTROLS', 18, 22, C.mute, MONO_B)
+  label(
+    ctx,
+    compact
+      ? 'DUAL ANYTIME GATE · 1.48B L40S vs CONTROLS'
+      : 'DUAL ANYTIME GATE (LEAN THEOREM #14): 1.48B L40S BF16 CERTIFIED RSI vs CONTROLS',
+    compact ? 14 : 18,
+    20,
+    C.mute,
+    MONO_B,
+  )
   const cards = [
     {
       title: '1.48B L40S · NullSpaceEchelon ($0.0089)',
@@ -4966,12 +5583,12 @@ function renderAbzuHero(
     },
   ]
 
-  const gap = 16
-  const cardW = (W - 36 - gap) / 2
-  const cardH = H - 72
+  const gap = compact ? 12 : 16
+  const cardW = compact ? W - 24 : (W - 36 - gap) / 2
+  const cardH = compact ? 142 : H - 72
   cards.forEach((card, i) => {
-    const x = 18 + i * (cardW + gap)
-    const y = 44
+    const x = compact ? 12 : 18 + i * (cardW + gap)
+    const y = compact ? 38 + i * (cardH + gap) : 44
     rrect(ctx, x, y, cardW, cardH, 8)
     ctx.fillStyle = rgb(card.col, 0.07)
     ctx.fill()
@@ -4983,9 +5600,9 @@ function renderAbzuHero(
     ctx.font = SANS_B
     ctx.textAlign = 'left'
     ctx.textBaseline = 'top'
-    ctx.fillText(card.title, x + 14, y + 14)
+    ctx.fillText(card.title, x + 12, y + (compact ? 10 : 14), cardW - 24)
 
-    chip(ctx, x + 14, y + 40, Math.min(cardW - 28, 220), 22, card.verdict, {
+    chip(ctx, x + 12, y + (compact ? 30 : 40), Math.min(cardW - 24, 240), 21, card.verdict, {
       fill: rgb(card.col, 0.16),
       stroke: rgb(card.col, 0.7),
       color: rgb(card.col, 0.98),
@@ -4997,7 +5614,7 @@ function renderAbzuHero(
       ctx.font = li === 3 ? MONO_B : MONO_S
       ctx.textAlign = 'left'
       ctx.textBaseline = 'top'
-      ctx.fillText(ln, x + 14, y + 76 + li * 26)
+      ctx.fillText(ln, x + 12, y + (compact ? 60 + li * 19 : 76 + li * 26), cardW - 24)
     })
   })
 }
@@ -5038,8 +5655,8 @@ type NeoJson = {
 function neoPlaneFrame(ctx: CanvasRenderingContext2D, W: number, H: number, C: ThemeColors, klCap: number) {
   const padL = W < 520 ? 34 : 56
   const padR = 20
-  const topY = 40
-  const botY = H - 52
+  const topY = 48
+  const botY = H - 64
   const plotW = W - padL - padR
   const plotH = botY - topY
   const maxKL = 0.23
@@ -5059,7 +5676,7 @@ function neoPlaneFrame(ctx: CanvasRenderingContext2D, W: number, H: number, C: T
     ctx.moveTo(xx, topY)
     ctx.lineTo(xx, botY)
     ctx.stroke()
-    label(ctx, kl.toFixed(2), xx, botY + 14, C.mute, MONO_S, 'center')
+    label(ctx, kl.toFixed(2), xx, botY + 13, C.mute, MONO_S, 'center')
   }
   for (const lift of [0, 4, 8, 12]) {
     const yy = mapY(lift)
@@ -5069,7 +5686,7 @@ function neoPlaneFrame(ctx: CanvasRenderingContext2D, W: number, H: number, C: T
     ctx.stroke()
     label(ctx, `+${lift}`, padL - 8, yy, C.mute, MONO_S, 'right')
   }
-  label(ctx, 'cumulative KL drift', W / 2, botY + 32, C.mute, MONO_S, 'center')
+  label(ctx, 'cumulative KL drift', padL + plotW / 2, botY + 30, C.mute, MONO_S, 'center')
   label(ctx, 'MATH holdout lift (pp)', padL, topY - 13, C.mute, MONO_S)
 
   // Trust-region boundary: dashed statistical-barrier amber
@@ -5082,7 +5699,12 @@ function neoPlaneFrame(ctx: CanvasRenderingContext2D, W: number, H: number, C: T
   ctx.lineTo(mapX(klCap), botY)
   ctx.stroke()
   ctx.restore()
-  label(ctx, `trust region ≤ ${klCap}`, mapX(klCap) + 6, topY + 4, rgb(MID), MONO_B)
+  const trustLbl = `trust region ≤ ${klCap}`
+  ctx.font = MONO_B
+  const trustW = ctx.measureText(trustLbl).width + 10
+  ctx.fillStyle = C.bg
+  ctx.fillRect(mapX(klCap) + 5, topY + 2, trustW, 14)
+  label(ctx, trustLbl, mapX(klCap) + 10, topY + 9, rgb(MID), MONO_B)
 
   return { padL, padR, topY, botY, plotW, plotH, mapX, mapY }
 }
@@ -5136,7 +5758,7 @@ function renderNeoHero(
     const plotW = W - padL - padR
     const plotH = botY - topY
     const maxV = 3.0
-    label(ctx, 'Zero-regression lift per dollar, Epoch 624 · $3.50 per arm', padL, 18, C.mute, MONO_B)
+    label(ctx, W < 480 ? 'Lift per $ · Epoch 624 ($3.50/arm)' : 'Zero-regression lift per dollar, Epoch 624 · $3.50 per arm', W < 480 ? 14 : padL, 16, C.mute, MONO_B)
     ctx.strokeStyle = C.line
     ctx.lineWidth = 1
     for (const v of [0, 1, 2, 3]) {
@@ -5215,7 +5837,7 @@ function renderNeoHero(
   let pts: Pt[]
   if (falsification) {
     const f = d.b7_dollar1_falsification
-    label(ctx, 'Epoch 623 · the honest null at the $1.00 cap', padL, 18, C.mute, MONO_B)
+    label(ctx, W < 480 ? 'Epoch 623 · $1.00 null' : 'Epoch 623 · the honest null at the $1.00 cap', W < 480 ? 14 : padL, 16, C.mute, MONO_B)
     pts = [
       {
         x: mapX(f.arm_a.cum_kl), y: mapY(f.arm_a.math_holdout_delta_pp), col: HOT,
@@ -5241,7 +5863,7 @@ function renderNeoHero(
       },
     ]
   } else {
-    label(ctx, 'Epoch 624 · three arms, one budget · $3.50 per arm', padL, 18, C.mute, MONO_B)
+    label(ctx, W < 480 ? 'Epoch 624 · 3 arms · $3.50 each' : 'Epoch 624 · three arms, one budget · $3.50 per arm', W < 480 ? 14 : padL, 16, C.mute, MONO_B)
     const [a1, a2, b] = d.arms
     pts = [
       {
@@ -5296,18 +5918,30 @@ function renderNeoHero(
     }
   }
 
-  // Verdict chips next to points
+  // Verdict chips next to points (measured width + collision-safe placement)
   if (chipsIn > 0) {
     ctx.save()
     ctx.globalAlpha = chipsIn
+    ctx.font = MONO_B
+    const placed: { x: number; y: number; w: number; h: number }[] = []
     pts.forEach((pt) => {
       const wLabel = W < 520 ? pt.verdict : `${pt.verdict} · ${pt.note}`
-      const tw = Math.min(wLabel.length * 5.6 + 16, 200)
-      const cx = clamp(pt.x + 12, padL + 2, W - padR - tw - 4)
-      const cy = clamp(pt.y - 30, topY + 2, botY - 26)
-      chip(ctx, cx, cy, tw, 20, wLabel, {
-        fill: rgb(pt.col, 0.12),
-        stroke: rgb(pt.col, 0.6),
+      const tw = Math.ceil(ctx.measureText(wLabel).width) + 20
+      const ch = 20
+      const preferLeft = pt.x + 12 + tw > W - padR - 4
+      const cx = clamp(preferLeft ? pt.x - 12 - tw : pt.x + 12, padL + 4, W - padR - tw - 4)
+      let cy = clamp(pt.y - 28, topY + 22, botY - ch - 4)
+      for (const box of placed) {
+        const overlapX = cx < box.x + box.w + 4 && cx + tw + 4 > box.x
+        const overlapY = cy < box.y + box.h + 4 && cy + ch + 4 > box.y
+        if (overlapX && overlapY) {
+          cy = box.y + box.h + 6 <= botY - ch - 4 ? box.y + box.h + 6 : Math.max(topY + 22, box.y - ch - 6)
+        }
+      }
+      placed.push({ x: cx, y: cy, w: tw, h: ch })
+      chip(ctx, cx, cy, tw, ch, wLabel, {
+        fill: C.bg,
+        stroke: rgb(pt.col, 0.72),
         color: rgb(pt.col),
         font: MONO_B,
       })
@@ -5338,7 +5972,7 @@ const RESEARCH_ANIMS: Record<string, AnimDef> = {
   neo: {
     dataFile: 'neo-b7b.json',
     cycleMs: 5200,
-    height: (W) => (W < 520 ? 275 : 305),
+    height: (W) => (W < 520 ? 302 : 318),
     ariaLabel:
       'Cumulative KL drift against MATH holdout lift for three matched-dollar training arms. The Neo spot mesh sits inside the trust region and is promoted; both centralized arms violate it and are rejected. Exact values in the table.',
     caption:
@@ -5354,25 +5988,37 @@ const RESEARCH_ANIMS: Record<string, AnimDef> = {
     render: renderNeoHero,
   },
   'agent-memory': {
-    dataFile: 'agent-memory.json', cycleMs: 2300, height: () => 245, render: renderPublication,
-    ariaLabel: 'Correct answers by retrieval method. Switch between coding environments or read the table.',
+    dataFile: 'agent-memory.json', cycleMs: 2600, height: (W) => (W < 540 ? 350 : 254), render: renderPublication,
+    ariaLabel: 'Model-judged retrieval accuracy across Devin and Claude Code, each on its own 100-task suite.',
     modes: [{id: 'both', label: 'Both environments'}, {id: 'Devin', label: 'Devin'}, {id: 'Claude Code', label: 'Claude Code'}],
-    caption: 'Each dot shows model-judged accuracy. Native search uses a full-text index on Devin and a log scan on Claude Code. The mirror indexes extracted messages. Compare methods within each environment: the tasks differ.',
+    caption: 'Model-judged accuracy on `100` tasks per environment, plotted on a `0–30%` scale. Native search uses a full-text index on Devin and a log scan on Claude Code; the mirror indexes extracted messages. Compare methods within each panel only: the tasks differ.',
     provenance: 'Agent Memory · aggregate judgments',
+    hoverHint: 'Hover any bar for exact counts & lift vs native search',
   },
   'a2a-frontier': {
-    dataFile: 'a2a-frontier.json', cycleMs: 2300, height: () => 245, render: renderPublication,
-    ariaLabel: 'Three communication channels. Compare task accuracy, message size and time.',
-    modes: [{id: 'accuracy_pct', label: 'Accuracy'}, {id: 'mean_payload_bytes', label: 'Payload'}, {id: 'mean_wall_ms', label: 'Time'}],
-    caption: 'Compare the same three channels on the same tasks. **Payload** uses a logarithmic scale starting at one byte. The separate monitoring probe does not answer these tasks.',
+    dataFile: 'a2a-frontier.json', cycleMs: 2900, height: (W) => (W < 620 ? 518 : 344), render: renderA2AFrontier,
+    ariaLabel: 'Accuracy versus log payload Pareto frontier for English, Playbox dense hybrid, and Direct KV injection across 60 tasks, with a separate wire monitorability probe box.',
+    modes: [
+      {id: 'overview', label: 'Pareto frontier'},
+      {id: 'accuracy_pct', label: 'Accuracy'},
+      {id: 'mean_payload_bytes', label: 'Payload (log)'},
+      {id: 'mean_wall_ms', label: 'Wall time'},
+    ],
+    caption: 'Same `60` tasks on A100 across three channels. **Playbox dense hybrid** (`16.67%`, `689 B`, `Ed25519 + ML-DSA-65 + Biscuit`) and **English** (`10.0%`, `125 B`) form the Pareto frontier; **Direct KV** (`1.67%`, `1.84 MB`) is dominated (`2,663×` larger than Hybrid, `−15.0 pp`). The amber dashed box is a separate held-out linear wire probe, not a task solver.',
     provenance: 'A2A Frontier · A100 · December 2026',
+    hoverHint: 'Hover any point, scorecard row, or probe box for custody & exact payload',
   },
   wiregate: {
-    dataFile: 'wiregate.json', cycleMs: 2300, height: () => 305, render: renderPublication,
-    ariaLabel: 'Baseline and WireGate means for each student and a separate control. Variability is in the table.',
-    modes: [{id: 'refusal', label: 'Refusal'}, {id: 'loss', label: 'Task loss'}],
-    caption: 'Each row names the student. Higher refusal comes with higher task loss **(worse)** in the three main tests. The separate SmolLM2 to Qwen control used 40 prompts instead of 100.',
+    dataFile: 'wiregate.json', cycleMs: 2600, height: (W) => (W < 600 ? 468 : 332), render: renderPublication,
+    ariaLabel: 'Baseline versus WireGate refusal rate and task loss (NLL) with 3-seed standard deviation whiskers across three model pairs and a separate n=40 control.',
+    modes: [
+      {id: 'overview', label: 'Refusal & loss'},
+      {id: 'refusal', label: 'Refusal'},
+      {id: 'loss', label: 'Task loss'},
+    ],
+    caption: 'Each row pairs `Baseline` (amber) against `WireGate` (whiskers = `±1 SD` across `3` seeds). Higher refusal comes with higher task loss **(worse NLL)** on all three main pairs (`n = 100` each). The dashed bottom row is a separate `SmolLM2 → Qwen` control on `40` prompts.',
     provenance: 'WireGate · three seeds per condition',
+    hoverHint: 'Hover any pair for exact 3-seed refusal & NLL mean ± SD',
   },
   idiolect: {
     dataFile: 'idiolect.json',
@@ -5381,6 +6027,7 @@ const RESEARCH_ANIMS: Record<string, AnimDef> = {
     ariaLabel: 'Slop Index before and after rewriting. Exact scores follow the chart.',
     caption: 'Shorter bars are closer to the reference corpus. Switch to **By measure** to see which habits changed: repeated phrasing fell sharply, while recognizable tells persisted. These are aggregate scores, not reader votes.',
     provenance: 'SlopBench · idiolect-14b-eval',
+    hoverHint: 'Hover any genre or measure for the exact delta',
     modes: [{id: 'domains', label: 'By genre'}, {id: 'axes', label: 'By measure'}],
     render: renderIdiolect,
   },
@@ -5394,7 +6041,7 @@ const RESEARCH_ANIMS: Record<string, AnimDef> = {
       'The plane represents directions fitted on neutral examples. The arrows are schematic, not measured angles. Compare **Axis transfer** with and without examples of each behavior. In **100-Edit 7B**, look for the test that got worse.',
     provenance: 'Plato’s Key · stages 6a through 8 · paths in Data & reproduction',
     reproCmd: 'python3 primitives/reproduce_platos_key.py --verify-only',
-    hoverHint: 'Inspect the comparison in the measurements table, or point to a bar for details.',
+    hoverHint: 'Point to a bar for details.',
     modes: [
       { id: 'geometry', label: 'Geometry' },
       { id: 'three-axis', label: 'Axis transfer' },
@@ -5443,10 +6090,9 @@ const RESEARCH_ANIMS: Record<string, AnimDef> = {
     render: renderPlatosKeyCompile,
   },
   'abzu-substrate': {
-    minWidth: mode => mode === 'rsi' ? 660 : mode === 'wire' ? 510 : 450,
     dataFile: 'abzu-substrate.json',
     cycleMs: 9000,
-    height: () => 296,
+    height: (W) => (W < 520 ? 344 : 296),
     ariaLabel:
       'Interactive three-mode explorer for Abzu Verifiable Distributed Operating Substrate: red-team confused-deputy ASR comparison (0/50), 48-byte PQAI wire amortization versus SLH-DSA-128f, and Dual Anytime Gate Bi-Orthogonal Null-Space RSI certification.',
     caption:
@@ -5597,7 +6243,7 @@ const RESEARCH_ANIMS: Record<string, AnimDef> = {
     ariaLabel: 'Illustration: the improving proposal crosses the threshold. The best of 14 null proposals stays below it.',
     caption: 'These two simulated paths illustrate the rule. The blue line crosses the dashed threshold; the best of 14 null proposals does not. Neither line summarizes the separate 59,200 confirmatory runs.',
     provenance: 'Simulated paths · viz/export_viz_data.py',
-    hoverHint: 'Point to a recorded step to inspect the evidence.',
+    hoverHint: 'Point to a step to inspect the simulated e-process.',
     render: renderHoldoutHero,
   },
   'holdout-benchmark': {
@@ -5663,9 +6309,8 @@ const RESEARCH_ANIMS: Record<string, AnimDef> = {
     render: renderJspacePcaEquiv,
   },
   'theseus-lab': {
-    minWidth: 660,
     cycleMs: 9000,
-    height: () => 242,
+    height: (W) => (W < 520 ? 344 : 242),
     ariaLabel: 'Illustrative calculation: reordered hidden units change the probes but preserve the output.',
     caption: 'Computed live in JavaScript on weights $W_1, W_2$ and derangement $P$: hidden activations scramble `100%` across indices while output logits match to floating-point precision (`GPT-2`: $3\\times 10^{-7}$).',
     provenance: 'theseus-lab/RESEARCH.md',
@@ -5684,10 +6329,9 @@ const RESEARCH_ANIMS: Record<string, AnimDef> = {
     render: renderTheseusCoverage,
   },
   'temporal-grid-safety': {
-    minWidth: 505,
     dataFile: 'temporal-grid-real.json',
     cycleMs: 8500,
-    height: () => 282,
+    height: (W) => (W < 520 ? 316 : 294),
     ariaLabel: 'Real per-seed held-out safety trajectories across steps 1 to 128 for OLMo-2-7B, Qwen3-8B, and Mistral-7B.',
     caption: 'All `6` individual seeds (`out30/*.json`) + mean curves across `1..128` benign fine-tune steps: discriminant adapters hold `OLMo-2-7B` and `Qwen3-8B` near `1.0`, while `Mistral-7B` reveals why replay (`disc_replay`) is still needed (`0.625` vs `0.188`).',
     provenance: '../temporal-grid-safety/out30/*.json',
@@ -5700,10 +6344,9 @@ const RESEARCH_ANIMS: Record<string, AnimDef> = {
     render: renderTemporalGridHero,
   },
   'sacred-geography-kailas': {
-    minWidth: 510,
     dataFile: 'kailas-two-clock.json',
     cycleMs: 10000,
-    height: (W) => (W < 540 ? 290 : 265),
+    height: (W) => (W < 520 ? 426 : W < 540 ? 290 : 265),
     ariaLabel: 'All 126 real coded Kailas kora episodes across Thubron, Indigenous, and Cross-Tradition corpora plotted around the 52 km circuit alongside Two-Clock Rissanen MDL double dissociation.',
     caption: 'All `126` coded kora episodes across `3` corpora (`thubron_kora_codings.csv`, `indigenous_kora_codings.csv`, `cross_tradition_kora_codings.csv`) plotted at their exact `r_progress` alongside the Two-Clock Rissanen MDL double dissociation (`+2.03` vs `−1.40` bits).',
     provenance: 'kailas-corpus/coding/*.csv',
@@ -5716,10 +6359,9 @@ const RESEARCH_ANIMS: Record<string, AnimDef> = {
     render: renderKailasHero,
   },
   caduceus: {
-    minWidth: 520,
     dataFile: 'caduceus-real.json',
     cycleMs: 8000,
-    height: () => 245,
+    height: (W) => (W < 520 ? 336 : 292),
     ariaLabel: 'Caduceus exp-003 per-skill cluster pass rates comparing treatment versus control alongside containment audit results.',
     caption: 'Real `exp-003` per-skill pass counts across `40` clusters (`+0.305` lift, `95% CI [+0.17, +0.445]`) paired with `containment-eval` (`15/17` calls contained, `2` live shell escapes) and the honestly disabled authority lane (`41%` FP).',
     provenance: '../caduceus/ledgers/exp-003.result.json',
@@ -5729,7 +6371,7 @@ const RESEARCH_ANIMS: Record<string, AnimDef> = {
   'hsi-lab': {
     dataFile: 'hsi-real.json',
     cycleMs: 8500,
-    height: () => 284,
+    height: () => 304,
     ariaLabel: 'Six paired differences with 95% confidence intervals. E8-7B and E9 cross zero. E10 is inconclusive.',
     caption: 'Six comparisons on one scale. Each dot marks the paired difference; bars show 95% confidence intervals. Matching pool size reduces the E6 lift from +0.2375 to +0.1413. E10 falls short of the +0.05 threshold. The intervals for E8-7B and E9 include zero.',
     provenance: '../hsi-lab/docs/experiments/E*-receipt.json',
@@ -5750,7 +6392,7 @@ const RESEARCH_ANIMS: Record<string, AnimDef> = {
   playbox: {
     dataFile: 'playbox-real.json',
     cycleMs: 8000,
-    height: W => W < 455 ? 340 : 248,
+    height: W => W < 455 ? 368 : 284,
     ariaLabel: 'Playbox real H100 Qwen3-30B-FP8 KV-cache versus RAG benchmark and E8 cross-model hub accuracy sweep.',
     caption: 'The H100 view compares seven cached configurations on a 111,316-token corpus. Bar length shows accuracy; seconds measure median time to first token. E8 shows the first seven model pairs at 16 (upper bar) and 128 anchors (lower bar). The tables include the remaining runs.',
     provenance: 'modal/shaan-66074/playbox-telepathy-bench/kv_30b.json',
@@ -5762,10 +6404,9 @@ const RESEARCH_ANIMS: Record<string, AnimDef> = {
     render: renderPlayboxHero,
   },
   formasec: {
-    minWidth: 550,
     dataFile: 'formasec-real.json',
     cycleMs: 8000,
-    height: () => 240,
+    height: (W) => (W < 520 ? 344 : 260),
     ariaLabel: 'FormaSec M1 through M6 formal verification ledger across 552 hostile LLM proposals, 600 Python/Rust/Lean parity checks, and 75 mutants.',
     caption: 'Verified `M1–M6` audit ledger backed by `44` fuzz admission seeds and `450` kernel execution traces: `0` unsafe admissions across `552` hostile proposals, `600/600` Python/Rust/Lean parity, and an honest `M3` Bend speedup null.',
     provenance: '../formasec/DESIGN.md & .strata/traces/latest.jsonl',
@@ -5773,10 +6414,9 @@ const RESEARCH_ANIMS: Record<string, AnimDef> = {
     render: renderFormasecHero,
   },
   'security-alignment-os': {
-    minWidth: 510,
     dataFile: 'secalign-real.json',
     cycleMs: 8000,
-    height: () => 255,
+    height: (W) => (W < 520 ? 344 : 255),
     ariaLabel: 'Security Alignment OS: 279 recorded tests by module, 99 with matching names.',
     caption: 'The replay lists `279` Rust tests. Amber marks the `99` names matching terms such as “replay” or “reject”. The table lists every module and the exact search terms.',
     provenance: 'site/src/replays.json (security-alignment-os)',
@@ -5784,10 +6424,9 @@ const RESEARCH_ANIMS: Record<string, AnimDef> = {
     render: renderSecAlignHero,
   },
   hyperintel: {
-    minWidth: 510,
     dataFile: 'hyperintel-real.json',
     cycleMs: 9000,
-    height: () => 205,
+    height: (W) => (W < 520 ? 286 : 205),
     ariaLabel: 'HyperIntel offline-verifiable receipt chain and V1 through V4 signed evidence fixture SHA-256 hashes.',
     caption: 'Offline-verifiable route-to-settlement receipt chain paired with SHA-256 digests of the `V1–V4` evidence bundle fixtures (`114` passing tests, `2` concurrency wrapper tests explicitly marked ignored).',
     provenance: '../hyperintel/crates/hyperintel-cli/tests/fixtures/evidence-v*.json',
@@ -5795,10 +6434,9 @@ const RESEARCH_ANIMS: Record<string, AnimDef> = {
     render: renderHyperintelHero,
   },
   'composed-zk-benchmark-os': {
-    minWidth: 510,
     dataFile: 'zkbench-real.json',
     cycleMs: 8500,
-    height: () => 255,
+    height: (W) => (W < 540 ? 416 : 288),
     ariaLabel: 'Composed ZK Benchmark OS: 1,107 recorded tests by module, 478 with matching names.',
     caption: 'Of `1,107` tests in the local replay, `478` names match terms such as “mutat” or “invalid”. The count describes test names, not independent mutation classes or a proof of circuit soundness.',
     provenance: 'site/src/replays.json (composed-zk-benchmark-os)',
@@ -5806,10 +6444,9 @@ const RESEARCH_ANIMS: Record<string, AnimDef> = {
     render: renderZkBenchHero,
   },
   'aligned-holistic-continual-learning': {
-    minWidth: 520,
     dataFile: 'ahcl-real.json',
     cycleMs: 8500,
-    height: () => 235,
+    height: (W) => (W < 520 ? 320 : 262),
     ariaLabel: 'AHCL real synthetic qualification R2 values from 0.83 to 0.90 versus negative shuffled controls and the matched-progress confound stop.',
     caption: 'Real `synthetic-result.json` (`prediction_lock_digest = 86063d2efe…`): all `4` targets clear $R^2 \\ge 0.25$ (`0.830–0.900`) and pass negative shuffled controls (`−0.27` to `−0.51`) before halting cleanly at the matched-progress confound gate.',
     provenance: '../aligned-holistic-continual-learning/results/synthetic-result.json',
@@ -5819,10 +6456,11 @@ const RESEARCH_ANIMS: Record<string, AnimDef> = {
   'ecdsa-autoresearch': {
     dataFile: 'ecdsa-autoresearch.json',
     cycleMs: 9000,
-    height: () => 235,
+    height: () => 248,
     ariaLabel: 'Sampled best score on ECDSA.Fail, down from 10.75 billion to 885.5 million.',
     caption: 'Best $Q \\times T$ at successive sampled submissions, on a logarithmic vertical scale. The record includes rejected and failed submissions, which do not appear on this curve.',
     provenance: 'ecdsa.fail · archived leaderboard',
+    hoverHint: 'Hover along the curve to inspect exact Q×T & sample index',
     render: renderEcdsaAutoresearch,
   },
 }
@@ -5844,12 +6482,13 @@ function renderEcdsaAutoresearch(
   p: number,
   C: ThemeColors,
   raw: unknown,
+  ptr: PointerState,
 ) {
   const data = raw as EcdsaAutoresearchJson
   const prog = ease(seg(p, 0.05, 0.92))
   label(
     ctx,
-    `${data.accepted} accepted / ${data.rejected} rejected`,
+    `${data.accepted} accepted / ${data.rejected} rejected · log Q×T frontier`,
     18,
     18,
     C.mute,
@@ -5861,14 +6500,17 @@ function renderEcdsaAutoresearch(
   const padL = 62
   const padR = 24
   const padT = 44
-  const padB = 38
+  const padB = 50
   const plotW = Math.max(80, W - padL - padR)
   const plotH = Math.max(80, H - padT - padB)
   const logMax = Math.log10(data?.start_score ?? traj[0].best)
   const logMin = Math.log10(data?.best_score ?? traj[traj.length - 1].best)
   const span = Math.max(0.1, logMax - logMin)
+  const mapX = (i: number) => padL + (i / Math.max(1, traj.length - 1)) * plotW
+  const mapY = (v: number) => padT + ((logMax - Math.log10(v)) / span) * plotH
+  const fmtScore = (v: number) => (v >= 1e9 ? `${(v / 1e9).toFixed(2)}B` : `${(v / 1e6).toFixed(1)}M`)
 
-  ctx.strokeStyle = C.soft
+  ctx.strokeStyle = C.line
   ctx.lineWidth = 1
   for (let g = 0; g <= 3; g++) {
     const y = padT + (plotH * g) / 3
@@ -5877,48 +6519,118 @@ function renderEcdsaAutoresearch(
     ctx.lineTo(padL + plotW, y)
     ctx.stroke()
     const val = Math.pow(10, logMax - (span * g) / 3)
-    const lbl = val >= 1e9 ? `${(val / 1e9).toFixed(1)}B` : `${(val / 1e6).toFixed(0)}M`
-    label(ctx, lbl, 14, y, C.mute, MONO_S)
+    const lbl = fmtScore(val)
+    label(ctx, lbl, padL - 8, y, C.mute, MONO_S, 'right')
   }
+  const midIdx = Math.floor((traj.length - 1) / 2)
+  for (const idx of [0, midIdx, traj.length - 1]) {
+    label(ctx, `#${idx + 1}`, mapX(idx), padT + plotH + 12, C.mute, MONO_S, 'center')
+  }
+  label(ctx, 'sampled accepted submissions (chronological)', padL + plotW / 2, padT + plotH + 26, C.mute, MONO_S, 'center')
 
   const maxIdx = prog * (traj.length - 1)
+  const pts: [number, number][] = []
+  traj.forEach((pt, i) => {
+    if (i > maxIdx + 1) return
+    const x = mapX(i)
+    const y = mapY(pt.best)
+    if (i <= maxIdx) pts.push([x, y])
+    else {
+      const prev = traj[i - 1]
+      const frac = maxIdx - (i - 1)
+      pts.push([lerp(mapX(i - 1), x, frac), lerp(mapY(prev.best), y, frac)])
+    }
+  })
+
+  if (pts.length > 1) {
+    const grad = ctx.createLinearGradient(0, padT, 0, padT + plotH)
+    grad.addColorStop(0, rgb(GOOD, 0.22))
+    grad.addColorStop(1, rgb(GOOD, 0.01))
+    ctx.fillStyle = grad
+    ctx.beginPath()
+    ctx.moveTo(pts[0][0], padT + plotH)
+    pts.forEach(([x, y]) => ctx.lineTo(x, y))
+    ctx.lineTo(pts[pts.length - 1][0], padT + plotH)
+    ctx.closePath()
+    ctx.fill()
+  }
+
   ctx.strokeStyle = rgb(GOOD, 0.95)
   ctx.lineWidth = 2.4
   ctx.beginPath()
-  traj.forEach((pt, i) => {
-    if (i > maxIdx + 1) return
-    const x = padL + (i / Math.max(1, traj.length - 1)) * plotW
-    const y = padT + ((logMax - Math.log10(pt.best)) / span) * plotH
-    if (i === 0) ctx.moveTo(x, y)
-    else if (i <= maxIdx) ctx.lineTo(x, y)
-    else {
-      const prev = traj[i - 1]
-      const px = padL + ((i - 1) / Math.max(1, traj.length - 1)) * plotW
-      const py = padT + ((logMax - Math.log10(prev.best)) / span) * plotH
-      const frac = maxIdx - (i - 1)
-      ctx.lineTo(lerp(px, x, frac), lerp(py, y, frac))
-    }
-  })
+  pts.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)))
   ctx.stroke()
+
+  // Permanent start anchor + label
+  ctx.fillStyle = C.mute
+  ctx.beginPath()
+  ctx.arc(mapX(0), mapY(traj[0].best), 3, 0, Math.PI * 2)
+  ctx.fill()
+  label(ctx, `${fmtScore(traj[0].best)} start`, mapX(0) + 8, mapY(traj[0].best) - 10, C.mute, MONO_S)
 
   const curIdx = Math.min(traj.length - 1, Math.floor(maxIdx))
   const cur = traj[curIdx]
-  const cx = padL + (curIdx / Math.max(1, traj.length - 1)) * plotW
-  const cy = padT + ((logMax - Math.log10(cur.best)) / span) * plotH
+  const cx = mapX(curIdx)
+  const cy = mapY(cur.best)
   ctx.fillStyle = rgb(GOOD)
   ctx.beginPath()
   ctx.arc(cx, cy, 4.5, 0, Math.PI * 2)
   ctx.fill()
+  if (curIdx === traj.length - 1) {
+    const pct = ((1 - cur.best / traj[0].best) * 100).toFixed(1)
+    const calloutY = cy - (W < 520 ? 44 : 32)
+    ctx.save()
+    ctx.strokeStyle = rgb(GOOD, 0.55)
+    ctx.lineWidth = 1
+    ctx.beginPath()
+    ctx.moveTo(cx, cy - 6)
+    ctx.lineTo(cx, calloutY + 8)
+    ctx.stroke()
+    ctx.font = MONO_B
+    ctx.textAlign = 'right'
+    ctx.textBaseline = 'middle'
+    ctx.lineJoin = 'round'
+    ctx.lineWidth = 3.6
+    ctx.strokeStyle = C.bg
+    ctx.strokeText(`${fmtScore(cur.best)} (−${pct}%)`, cx, calloutY)
+    ctx.fillStyle = rgb(GOOD)
+    ctx.fillText(`${fmtScore(cur.best)} (−${pct}%)`, cx, calloutY)
+    ctx.restore()
+  }
 
-  const bestB = (cur.best / 1e9).toFixed(2)
   label(
     ctx,
-    `Q×T: ${bestB}B · sample ${curIdx + 1}/${traj.length}`,
+    `Q×T: ${fmtScore(cur.best)} · sample ${curIdx + 1}/${traj.length}`,
     18,
-    H - 16,
+    H - 10,
     rgb(GOOD),
     MONO_S,
   )
+
+  if (ptr.inside && ptr.x >= padL && ptr.x <= padL + plotW && ptr.y >= padT && ptr.y <= padT + plotH) {
+    const hIdx = clamp(Math.round(((ptr.x - padL) / plotW) * (traj.length - 1)), 0, traj.length - 1)
+    const hp = traj[hIdx]
+    const hx = mapX(hIdx)
+    const hy = mapY(hp.best)
+    ctx.strokeStyle = C.line
+    ctx.lineWidth = 1
+    ctx.beginPath()
+    ctx.moveTo(hx, padT)
+    ctx.lineTo(hx, padT + plotH)
+    ctx.stroke()
+    ctx.fillStyle = rgb(COOL)
+    ctx.beginPath()
+    ctx.arc(hx, hy, 4.5, 0, Math.PI * 2)
+    ctx.fill()
+    const lines = [
+      { text: `Sample #${hIdx + 1} · step ${hp.step}`, bold: true },
+      { text: `Best Q×T: ${fmtScore(hp.best)} (${hp.best.toLocaleString()})`, color: rgb(GOOD) },
+    ]
+    if (hp.qubits || hp.toffoli) {
+      lines.push({ text: `Qubits: ${hp.qubits ?? '—'} · Toffoli: ${hp.toffoli ?? '—'}`, color: C.mute })
+    }
+    drawTooltip(ctx, W, H, hx, hy, lines, C, GOOD)
+  }
 }
 
 /* ============================================================================
@@ -5934,8 +6646,8 @@ export function PostAnimCanvas({
   const def = RESEARCH_ANIMS[id]
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const ctrlRef = useRef<CanvasController | null>(null)
-  const [playing, setPlaying] = useState(() => !prefersReducedMotion())
-  const [progress, setProgress] = useState(0)
+  const [playing, setPlaying] = useState(false)
+  const [progress, setProgress] = useState(1)
   const [mode, setMode] = useState(() => def?.modes?.[0]?.id ?? '')
   const [gamma, setGamma] = useState(0.72)
   const [showReceipt, setShowReceipt] = useState(false)

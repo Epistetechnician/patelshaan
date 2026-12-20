@@ -472,7 +472,7 @@ export const threads: Thread[] = [
     ],
     essay: [
       'Every system that learns is a ship being repaired at sea. The Athenians kept the galley of Theseus for centuries, replacing each plank as it rotted, and philosophers kept asking whether it was still his ship. At Ise in Japan the question is answered by ritual and not by argument: the main shrine is rebuilt beside itself every twenty years, and has been, with some long interruptions, since the late seventh century. The building is the same because the practice of rebuilding it is the same.',
-      'A model that keeps learning forces both answers at once. We want it to stay the thing we tested, keeping its refusals through fine-tuning (`temporal-grid-safety`) and its prior facts across tasks (`hsi-lab` / `cl7b`),and we want it to change. Borges imagined the cost of the extreme case in Funes, who remembers everything and therefore cannot think; to think, his narrator says, is to forget differences.',
+      'A model that keeps learning forces both answers at once. We want it to stay the thing we tested, keeping its refusals through fine-tuning (`temporal-grid-safety`) and its prior facts across tasks (`hsi-lab` / `cl7b`), and we want it to change. Borges imagined the cost of the extreme case in Funes, who remembers everything and therefore cannot think; to think, his narrator says, is to forget differences.',
     ],
     works: ['plutarch', 'hobbes', 'parfit', 'quine', 'borges', 'luria', 'mccloskey'],
   },
@@ -501,7 +501,7 @@ export const threads: Thread[] = [
   {
     id: 'measure',
     title: 'Measure and its distortions',
-    question: 'What happens to a number once people, or self-improving loops,optimize against it?',
+    question: 'What happens to a number once people, or self-improving loops, optimize against it?',
     inquiries: [
       'holdout-ledger',
       'mech-interp-unified',

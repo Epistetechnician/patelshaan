@@ -23,6 +23,7 @@ export type ManimFilmSpec = {
 }
 
 const MIN_RATE = 0.55
+const REPEAT_PAUSE_MS = 2500
 
 /**
  * Calibrated end-to-end variable speed curves (> 0.50x) matched to what each
@@ -199,6 +200,8 @@ export function ManimFilm({ film }: { film: ManimFilmSpec }) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const endedRef = useRef(false)
   const userPausedRef = useRef(false)
+  const visibleRef = useRef(false)
+  const repeatTimerRef = useRef<number | null>(null)
   const dark = useIsDarkTheme()
   const activeSrc = themedSrc(film.src, dark, film.themeVariants !== false)
   const curve = useMemo(() => resolveRateCurve(film), [film])
@@ -216,21 +219,34 @@ export function ManimFilm({ film }: { film: ManimFilmSpec }) {
     }
   }, [curve])
 
+  const clearRepeatTimer = useCallback(() => {
+    if (repeatTimerRef.current !== null) {
+      window.clearTimeout(repeatTimerRef.current)
+      repeatTimerRef.current = null
+    }
+  }, [])
+
   useEffect(() => {
+    clearRepeatTimer()
     endedRef.current = false
     userPausedRef.current = false
-  }, [activeSrc])
+  }, [activeSrc, clearRepeatTimer])
 
   useEffect(() => {
     const v = videoRef.current
     if (!v) return
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const stopMotion = () => { if (motion.matches) v.pause() }
+    const stopMotion = () => {
+      if (!motion.matches) return
+      clearRepeatTimer()
+      v.pause()
+    }
     motion.addEventListener('change', stopMotion)
 
     applyProgressRate(v, 0)
     const io = new IntersectionObserver(
       ([entry]) => {
+        visibleRef.current = entry.intersectionRatio >= 0.06
         if (entry.intersectionRatio >= 0.3) {
           if (motion.matches || userPausedRef.current) return
           if (endedRef.current || v.ended) return
@@ -238,6 +254,7 @@ export function ManimFilm({ film }: { film: ManimFilmSpec }) {
           applyProgressRate(v, v.currentTime / d)
           v.play().then(() => setPlaying(true)).catch(() => setPlaying(false))
         } else if (entry.intersectionRatio < 0.06) {
+          clearRepeatTimer()
           if (!v.paused) {
             v.pause()
             setPlaying(false)
@@ -255,14 +272,16 @@ export function ManimFilm({ film }: { film: ManimFilmSpec }) {
     )
     io.observe(v)
     return () => {
+      clearRepeatTimer()
       io.disconnect()
       motion.removeEventListener('change', stopMotion)
     }
-  }, [activeSrc, applyProgressRate])
+  }, [activeSrc, applyProgressRate, clearRepeatTimer])
 
   const togglePlay = () => {
     const v = videoRef.current
     if (!v) return
+    clearRepeatTimer()
     if (v.paused || endedRef.current || v.ended) {
       if (endedRef.current || v.ended || (v.duration && v.currentTime >= v.duration - 0.05)) {
         v.currentTime = 0
@@ -286,6 +305,7 @@ export function ManimFilm({ film }: { film: ManimFilmSpec }) {
   const replay = () => {
     const v = videoRef.current
     if (!v) return
+    clearRepeatTimer()
     endedRef.current = false
     userPausedRef.current = false
     setEnded(false)
@@ -298,6 +318,7 @@ export function ManimFilm({ film }: { film: ManimFilmSpec }) {
   const seek = (frac: number) => {
     const v = videoRef.current
     if (!v || !duration) return
+    clearRepeatTimer()
     v.currentTime = frac * duration
     setProgress(frac * 100)
     applyProgressRate(v, frac)
@@ -337,6 +358,20 @@ export function ManimFilm({ film }: { film: ManimFilmSpec }) {
               setEnded(true)
               setPlaying(false)
               setProgress(100)
+              clearRepeatTimer()
+              const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
+              if (motion.matches || userPausedRef.current || !visibleRef.current) return
+              repeatTimerRef.current = window.setTimeout(() => {
+                repeatTimerRef.current = null
+                const v = videoRef.current
+                if (!v || motion.matches || userPausedRef.current || !visibleRef.current) return
+                endedRef.current = false
+                setEnded(false)
+                v.currentTime = 0
+                setProgress(0)
+                applyProgressRate(v, 0)
+                v.play().then(() => setPlaying(true)).catch(() => setPlaying(false))
+              }, REPEAT_PAUSE_MS)
             }}
             onTimeUpdate={(e) => {
               const d = e.currentTarget.duration || 1

@@ -24,6 +24,7 @@ import {
   legend,
   lerp,
   lerpMat2,
+  prefersReducedMotion,
   rgb,
   rrect,
   runCanvas,
@@ -6646,8 +6647,8 @@ export function PostAnimCanvas({
   const def = RESEARCH_ANIMS[id]
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const ctrlRef = useRef<CanvasController | null>(null)
-  const [playing, setPlaying] = useState(false)
-  const [progress, setProgress] = useState(1)
+  const [playing, setPlaying] = useState(() => !prefersReducedMotion())
+  const [progress, setProgress] = useState(() => (prefersReducedMotion() ? 1 : 0))
   const [mode, setMode] = useState(() => def?.modes?.[0]?.id ?? '')
   const [gamma, setGamma] = useState(0.72)
   const [showReceipt, setShowReceipt] = useState(false)
@@ -6689,6 +6690,9 @@ export function PostAnimCanvas({
       },
       {
         cycleMs: effectiveCycleMs,
+        autoPlay: true,
+        loop: true,
+        holdMs: 2500,
         onProgress: setProgress,
         onEnd: () => setPlaying(false),
       },

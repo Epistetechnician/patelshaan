@@ -32,51 +32,68 @@ const SUMMARY: Record<string, string> = {
   'theseus-lab': 'test modules passed',
 }
 
+const REPEAT_PAUSE_MS = 2500
+
 function useRun(total: number, durationMs: number) {
   const [n, setN] = useState(() => prefersReducedMotion() ? total : 0)
   const [run, setRun] = useState(0)
   const ref = useRef<HTMLDivElement>(null)
-  const [started, setStarted] = useState(false)
+  const [visible, setVisible] = useState(false)
 
   useEffect(() => {
     const el = ref.current
-    if (!el || started || prefersReducedMotion()) return
+    if (!el) return
     const io = new IntersectionObserver(([e]) => {
-      if (e.isIntersecting) setStarted(true)
+      setVisible(e.isIntersecting)
     })
     io.observe(el)
     return () => io.disconnect()
-  }, [started])
+  }, [])
 
   useEffect(() => {
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
     let raf = 0
+    let timer = 0
+    let dead = false
     const finish = () => {
       if (!motion.matches) return
       cancelAnimationFrame(raf)
+      window.clearTimeout(timer)
       setN(total)
     }
     motion.addEventListener('change', finish)
-    const begin = performance.now()
-    const tick = (now: number) => {
-      const p = Math.min(1, (now - begin) / durationMs)
-      setN(Math.floor(p * total))
-      if (p < 1) raf = requestAnimationFrame(tick)
-      else setN(total)
+    const startCycle = () => {
+      if (dead || (motion.matches && run === 0)) return
+      const begin = performance.now()
+      const tick = (now: number) => {
+        if (dead) return
+        const p = Math.min(1, (now - begin) / durationMs)
+        setN(Math.floor(p * total))
+        if (p < 1) {
+          raf = requestAnimationFrame(tick)
+        } else {
+          setN(total)
+          if (!motion.matches) {
+            timer = window.setTimeout(startCycle, REPEAT_PAUSE_MS)
+          }
+        }
+      }
+      raf = requestAnimationFrame(tick)
     }
-    if (started && (!motion.matches || run > 0)) raf = requestAnimationFrame(tick)
+    if (visible && (!motion.matches || run > 0)) startCycle()
     return () => {
+      dead = true
       cancelAnimationFrame(raf)
+      window.clearTimeout(timer)
       motion.removeEventListener('change', finish)
     }
-  }, [started, run, total, durationMs])
+  }, [visible, run, total, durationMs])
 
   return {
     n,
     ref,
     replay: () => {
       setN(0)
-      setStarted(true)
       setRun((r) => r + 1)
     },
   }

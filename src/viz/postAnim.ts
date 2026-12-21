@@ -534,6 +534,8 @@ export function runCanvas(
   options?: {
     cycleMs?: number
     autoPlay?: boolean
+    loop?: boolean
+    holdMs?: number
     onProgress?: (p: number) => void
     onEnd?: () => void
   },
@@ -543,16 +545,38 @@ export function runCanvas(
     return { redraw: () => {}, setPlaying: () => {}, seekProgress: () => {}, replay: () => {}, destroy: () => {} }
   }
   const cycleMs = options?.cycleMs ?? 9000
+  const autoPlay = options?.autoPlay ?? true
+  const loop = options?.loop ?? true
+  const holdMs = options?.holdMs ?? 2500
   let W = 0
   let H = 0
   let visible = false
   let printing = false
-  let playing = Boolean(options?.autoPlay) && !prefersReducedMotion()
+  let playing = autoPlay && !prefersReducedMotion()
   let elapsed = playing ? 0 : cycleMs
   let lastNow = performance.now()
   let raf = 0
+  let holdTimer: number | null = null
   let dead = false
   const ptr: PointerState = { x: -1, y: -1, inside: false }
+
+  function clearHold() {
+    if (holdTimer !== null) {
+      window.clearTimeout(holdTimer)
+      holdTimer = null
+    }
+  }
+
+  function scheduleRepeat() {
+    if (dead || !playing || !visible || printing || !loop || holdTimer !== null || holdMs <= 0) return
+    holdTimer = window.setTimeout(() => {
+      holdTimer = null
+      if (dead || !playing || !visible || printing) return
+      elapsed = 0
+      lastNow = performance.now()
+      redraw()
+    }, holdMs)
+  }
 
   function redraw() {
     if (visible && !dead && !raf) raf = requestAnimationFrame(frame)
@@ -582,11 +606,13 @@ export function runCanvas(
 
   function beforePrint() {
     printing = true
+    clearHold()
     resize()
   }
   function afterPrint() {
     printing = false
     resize()
+    if (visible && playing && elapsed >= cycleMs && loop) scheduleRepeat()
   }
   window.addEventListener('beforeprint', beforePrint)
   window.addEventListener('afterprint', afterPrint)
@@ -619,8 +645,13 @@ export function runCanvas(
   const io = new IntersectionObserver(
     (entries) => {
       visible = entries.some((e) => e.isIntersecting)
-      if (visible) lastNow = performance.now()
-      redraw()
+      if (visible) {
+        lastNow = performance.now()
+        if (playing && elapsed >= cycleMs && loop) scheduleRepeat()
+        redraw()
+      } else {
+        clearHold()
+      }
     },
     { threshold: 0.05 },
   )
@@ -636,10 +667,20 @@ export function runCanvas(
     const dt = Math.min(100, Math.max(0, now - lastNow))
     lastNow = now
     if (visible && playing) {
-      elapsed = Math.min(cycleMs, elapsed + dt)
-      if (elapsed >= cycleMs) {
-        playing = false
-        options?.onEnd?.()
+      if (elapsed < cycleMs) {
+        elapsed = Math.min(cycleMs, elapsed + dt)
+        if (elapsed >= cycleMs) {
+          if (loop) {
+            if (holdMs <= 0) elapsed = 0
+            else scheduleRepeat()
+          } else {
+            playing = false
+            options?.onEnd?.()
+          }
+        }
+      } else if (loop) {
+        if (holdMs <= 0) elapsed = 0
+        else scheduleRepeat()
       }
     }
     const C = colors(canvas)
@@ -653,23 +694,26 @@ export function runCanvas(
         options.onProgress(p)
       }
     }
-    if (playing) redraw()
+    if (playing && elapsed < cycleMs) redraw()
   }
 
   return {
     redraw,
     setPlaying(p: boolean) {
+      clearHold()
       if (p && elapsed >= cycleMs) elapsed = 0
       playing = p
       lastNow = performance.now()
       redraw()
     },
     seekProgress(p: number) {
+      clearHold()
       elapsed = clamp(p, 0, 1) * cycleMs
       lastNow = performance.now()
       redraw()
     },
     replay() {
+      clearHold()
       elapsed = 0
       playing = true
       lastNow = performance.now()
@@ -677,6 +721,7 @@ export function runCanvas(
     },
     destroy() {
       dead = true
+      clearHold()
       cancelAnimationFrame(raf)
       window.removeEventListener('beforeprint', beforePrint)
       window.removeEventListener('afterprint', afterPrint)

@@ -14,6 +14,9 @@ export type FieldStrand = {
   slug: string
   kind: 'field'
   year?: string
+  startedAt?: string
+  updatedAt?: string
+  dateNote?: string
   category?: 'humanities' | 'economics' | 'security' | 'evaluation' | 'interpretability'
   format?: 'Working paper' | 'Preprint' | 'Paper' | 'Research article' | 'Technical note' | 'Perspective'
   restricted?: boolean
@@ -38,6 +41,10 @@ export type FieldStrand = {
 export const kailas: FieldStrand = {
   slug: 'sacred-geography-kailas',
   kind: 'field',
+  year: '2026',
+  startedAt: '2026-10-26',
+  updatedAt: '2026-11-23',
+  dateNote: 'local kailas-corpus files from Oct 26, proposal Oct 28; kailas-corpus git Nov 9–23, 2026',
   name: 'Sacred Geography as Multi-Temporal Structure',
   tagline:
     'Across 2,626 blind-labeled passages in 15+ languages and 416+ coded pilgrimage windows (including Colin Thubron’s full 52-km kora circuit), Mount Kailash turns out to be a route-locked spatial mandala (φ = f(r)) rather than an asynchronous two-clock calendar.',

@@ -453,7 +453,12 @@ function StudyHeading({ study, limitsId, essay }: { study: FieldStrand | Researc
         {hasData && <span className="rp-verified-pill">SHA-256 Verified</span>}
       </div>
       <div className="post-byline">
-        <span>{'format' in study && study.format === 'Paper' ? study.people : 'Shaan Patel'}{'year' in study && study.year && ` · ${study.year}`}</span>
+        <span title={'dateNote' in study ? study.dateNote : undefined}>
+          {'format' in study && study.format === 'Paper' ? study.people : 'Shaan Patel'}
+          {formatDateRange(study.startedAt, study.updatedAt, 'year' in study ? study.year : undefined)
+            ? ` · ${formatDateRange(study.startedAt, study.updatedAt, 'year' in study ? study.year : undefined)}`
+            : ''}
+        </span>
         {'format' in study && study.format && <span>{study.format}</span>}
       </div>
       <h1>{study.name}</h1>
@@ -694,16 +699,62 @@ const topics = {
   humanities: 'Computational humanities',
   economics: 'Economics & public goods',
 }
-const entries = [...researchRepos, ...fieldStrands].map((study) => {
-  const topic = study.category ?? 'humanities'
-  const year = 'year' in study && study.year || '2026'
-  const brief = summaries[study.slug]
-  const text = [study.name, study.slug, study.question, study.headline, study.tagline,
-    brief?.question, brief?.finding, brief?.limit, study.notShown, studyData[study.slug]?.label,
-    ...study.results.flatMap(r => [r.value, r.label]), topics[topic], year, 'format' in study ? study.format : '',
-    'people' in study ? study.people : ''].join(' ').toLowerCase()
-  return { study, topic, text, year }
-})
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+function dateSortKey(raw?: string): string {
+  if (!raw) return '0000-00-00'
+  const m = raw.match(/^(\d{4})(?:-(\d{2}))?(?:-(\d{2}))?$/)
+  if (!m) return '0000-00-00'
+  return `${m[1]}-${m[2] ?? '00'}-${m[3] ?? '00'}`
+}
+
+function formatDateShort(raw?: string): string {
+  if (!raw) return ''
+  const m = raw.match(/^(\d{4})(?:-(\d{2}))?(?:-(\d{2}))?$/)
+  if (!m) return raw
+  const [, y, mo, d] = m
+  if (!mo) return y
+  const label = MONTHS[Number(mo) - 1] ?? mo
+  return d ? `${label} ${Number(d)}, ${y}` : `${label} ${y}`
+}
+
+function formatDateRange(start?: string, end?: string, fallbackYear?: string): string {
+  const s = start ?? fallbackYear ?? ''
+  const e = end ?? ''
+  if (!s) return ''
+  if (!e || e === s) return formatDateShort(s)
+  const sm = s.match(/^(\d{4})(?:-(\d{2}))?(?:-(\d{2}))?$/)
+  const em = e.match(/^(\d{4})(?:-(\d{2}))?(?:-(\d{2}))?$/)
+  if (sm && em) {
+    const [sy, smo, sd] = [sm[1], sm[2], sm[3]]
+    const [ey, emo, ed] = [em[1], em[2], em[3]]
+    if (sy === ey && smo && emo && sd && ed) {
+      if (smo === emo) return `${MONTHS[Number(smo) - 1]} ${Number(sd)}–${Number(ed)}, ${sy}`
+      return `${MONTHS[Number(smo) - 1]} ${Number(sd)}–${MONTHS[Number(emo) - 1]} ${Number(ed)}, ${sy}`
+    }
+    if (sy === ey && !smo && !emo) return sy
+  }
+  return `${formatDateShort(s)}–${formatDateShort(e)}`
+}
+
+const entries = [...researchRepos, ...fieldStrands]
+  .map((study) => {
+    const topic = study.category ?? 'humanities'
+    const year = ('year' in study && study.year) || study.startedAt?.slice(0, 4) || '2026'
+    const startedAt = study.startedAt ?? year
+    const updatedAt = study.updatedAt ?? startedAt
+    const dateNote = study.dateNote
+    const startKey = dateSortKey(startedAt)
+    const endKey = dateSortKey(updatedAt)
+    const dateLabel = formatDateRange(startedAt, updatedAt, year)
+    const brief = summaries[study.slug]
+    const text = [study.name, study.slug, study.question, study.headline, study.tagline,
+      brief?.question, brief?.finding, brief?.limit, study.notShown, studyData[study.slug]?.label,
+      ...study.results.flatMap(r => [r.value, r.label]), topics[topic], year, startedAt, updatedAt, dateLabel,
+      'format' in study ? study.format : '', 'people' in study ? study.people : ''].join(' ').toLowerCase()
+    return { study, topic, text, year, startedAt, updatedAt, dateNote, startKey, endKey, dateLabel }
+  })
+  .sort((a, b) => b.startKey.localeCompare(a.startKey) || b.endKey.localeCompare(a.endKey) || a.study.name.localeCompare(b.study.name))
 
 const econHub = 'https://github.com/Epistetechnician/EconHub/blob/gh-pages'
 const earlierResearch = [
@@ -738,6 +789,13 @@ function readResearchParams() {
   return new URLSearchParams(qIdx >= 0 ? hash.slice(qIdx + 1) : '')
 }
 
+type SortMode = 'started' | 'oldest' | 'latest' | 'title' | 'verified'
+
+function normalizeSortMode(raw: string | null | undefined): SortMode {
+  if (raw === 'started' || raw === 'oldest' || raw === 'latest' || raw === 'title' || raw === 'verified') return raw
+  return 'started'
+}
+
 export function ResearchIndex({ thread, section }: { thread?: string; section?: string }) {
   const [query, setQuery] = useState<string>(() => readResearchParams().get('q') ?? history.state?.researchQuery ?? '')
   const [topic, setTopic] = useState<string>(() => readResearchParams().get('topic') ?? history.state?.researchTopic ?? '')
@@ -745,10 +803,10 @@ export function ResearchIndex({ thread, section }: { thread?: string; section?: 
     const p = readResearchParams().get('data')
     return p === '1' ? true : p === '0' ? false : Boolean(history.state?.researchData)
   })
-  const [sortBy, setSortBy] = useState<'year' | 'title' | 'verified'>(() => {
+  const [sortBy, setSortBy] = useState<SortMode>(() => {
     const p = readResearchParams().get('sort')
-    if (p === 'year' || p === 'title' || p === 'verified') return p
-    return history.state?.researchSort ?? 'year'
+    if (p) return normalizeSortMode(p)
+    return normalizeSortMode(history.state?.researchSort)
   })
   const [viewMode, setViewMode] = useState<'list' | 'grid'>(() => {
     const p = readResearchParams().get('view')
@@ -763,7 +821,7 @@ export function ResearchIndex({ thread, section }: { thread?: string; section?: 
     else params.delete('topic')
     if (dataOnly) params.set('data', '1')
     else params.delete('data')
-    if (sortBy !== 'year') params.set('sort', sortBy)
+    if (sortBy !== 'started') params.set('sort', sortBy)
     else params.delete('sort')
     if (viewMode !== 'list') params.set('view', viewMode)
     else params.delete('view')
@@ -799,7 +857,10 @@ export function ResearchIndex({ thread, section }: { thread?: string; section?: 
     [],
   )
   const spotlight = useMemo(
-    () => spotlightSlugs.flatMap((slug) => entries.filter((e) => e.study.slug === slug)),
+    () =>
+      spotlightSlugs
+        .flatMap((slug) => entries.filter((e) => e.study.slug === slug))
+        .sort((a, b) => b.startKey.localeCompare(a.startKey) || b.endKey.localeCompare(a.endKey)),
     [],
   )
 
@@ -815,12 +876,18 @@ export function ResearchIndex({ thread, section }: { thread?: string; section?: 
     )
     return [...base].sort((a, b) => {
       if (sortBy === 'title') return a.study.name.localeCompare(b.study.name)
+      if (sortBy === 'oldest') {
+        return a.startKey.localeCompare(b.startKey) || a.endKey.localeCompare(b.endKey) || a.study.name.localeCompare(b.study.name)
+      }
+      if (sortBy === 'latest') {
+        return b.endKey.localeCompare(a.endKey) || b.startKey.localeCompare(a.startKey) || a.study.name.localeCompare(b.study.name)
+      }
       if (sortBy === 'verified') {
         const av = studyData[a.study.slug] ? 0 : 1
         const bv = studyData[b.study.slug] ? 0 : 1
         if (av !== bv) return av - bv
       }
-      return b.year.localeCompare(a.year) || a.study.name.localeCompare(b.study.name)
+      return b.startKey.localeCompare(a.startKey) || b.endKey.localeCompare(a.endKey) || a.study.name.localeCompare(b.study.name)
     })
   }, [topic, dataOnly, words, sortBy])
 
@@ -879,7 +946,7 @@ export function ResearchIndex({ thread, section }: { thread?: string; section?: 
                   <span>Flagship evidence strands</span>
                 </div>
                 <div className="rp-featured-grid">
-                  {spotlight.map(({ study, topic: tKey, year }) => {
+                  {spotlight.map(({ study, topic: tKey, dateLabel, dateNote }) => {
                     const brief = summaries[study.slug]
                     const hasData = Boolean(studyData[study.slug])
                     return (
@@ -890,7 +957,7 @@ export function ResearchIndex({ thread, section }: { thread?: string; section?: 
                       >
                         <div className="rp-feature-card__meta">
                           <span>{topicShort[tKey]}</span>
-                          <span>{year}</span>
+                          <span title={dateNote}>{dateLabel}</span>
                         </div>
                         <h3>{study.name}</h3>
                         <p>{brief?.finding ?? study.tagline}</p>
@@ -909,7 +976,7 @@ export function ResearchIndex({ thread, section }: { thread?: string; section?: 
               <div className="rp-section-head">
                 <h2>{filtered ? 'Filtered Results' : 'Complete Index'}</h2>
                 <span role="status">
-                  {count} {count === 1 ? 'entry' : 'entries'}
+                  {count} {count === 1 ? 'entry' : 'entries'} · real start–end dates
                 </span>
               </div>
 
@@ -930,9 +997,11 @@ export function ResearchIndex({ thread, section }: { thread?: string; section?: 
                       aria-label="Sort research"
                       className="rp-select"
                       value={sortBy}
-                      onChange={(e) => setSortBy(e.target.value as 'year' | 'title' | 'verified')}
+                      onChange={(e) => setSortBy(normalizeSortMode(e.target.value))}
                     >
-                      <option value="year">Newest</option>
+                      <option value="started">Started (newest)</option>
+                      <option value="oldest">Started (oldest)</option>
+                      <option value="latest">Last active</option>
                       <option value="verified">Verified first</option>
                       <option value="title">Title A–Z</option>
                     </select>
@@ -1022,13 +1091,13 @@ export function ResearchIndex({ thread, section }: { thread?: string; section?: 
                 </div>
               ) : viewMode === 'grid' ? (
                 <div className="rp-card-grid">
-                  {results.map(({ study, topic: tKey, year }) => {
+                  {results.map(({ study, topic: tKey, dateLabel, dateNote }) => {
                     const brief = summaries[study.slug]
                     const hasData = Boolean(studyData[study.slug])
                     return (
                       <a key={study.slug} className="rp-grid-card" href={`#/research/${study.slug}`}>
                         <div className="rp-grid-card__top">
-                          <span>{year}</span>
+                          <span title={dateNote}>{dateLabel}</span>
                           <span>{topicShort[tKey]}</span>
                         </div>
                         <h3>{study.name}</h3>
@@ -1043,12 +1112,15 @@ export function ResearchIndex({ thread, section }: { thread?: string; section?: 
                 </div>
               ) : (
                 <ul className="rp-ledger">
-                  {results.map(({ study, topic: tKey, year }) => {
+                  {results.map(({ study, topic: tKey, startedAt, updatedAt, dateNote }) => {
                     const brief = summaries[study.slug]
                     const hasData = Boolean(studyData[study.slug])
                     return (
                       <li key={study.slug} className="rp-ledger-row">
-                        <span className="rp-ledger-year">{year}</span>
+                        <span className="rp-ledger-year" title={dateNote}>
+                          <span>{startedAt}</span>
+                          {updatedAt !== startedAt && <span className="rp-ledger-end">→ {updatedAt}</span>}
+                        </span>
                         <div className="rp-ledger-main">
                           <a className="rp-ledger-title" href={`#/research/${study.slug}`}>
                             {study.name}

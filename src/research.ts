@@ -10,6 +10,9 @@ export type ResearchRepo = {
   category: ResearchCategory
   name: string
   repo: string
+  startedAt?: string
+  updatedAt?: string
+  dateNote?: string
   releaseLabel?: string
   tagline: string
   question: string
@@ -50,6 +53,9 @@ export const repoUrl = (repo: string) => `${GH}/${repo}`
 export const researchRepos: ResearchRepo[] = [
   {
     slug: 'platos-key',
+    startedAt: '2026-11-30',
+    updatedAt: '2026-12-19',
+    dateNote: 'patelshaan-lab & primitives/paper commits (Nov 30–Dec 19, 2026)',
     category: 'interpretability',
     name: "Plato's Key — Three-Axis Universal Alignment Factorization & Safe 7B Weight Compilation",
     repo: 'patelshaan-lab',
@@ -113,6 +119,9 @@ export const researchRepos: ResearchRepo[] = [
   },
   {
     slug: 'neo',
+    startedAt: '2026-12-08',
+    updatedAt: '2026-12-20',
+    dateNote: 'neo repo git history (124 commits, Dec 8–20, 2026)',
     category: 'evaluation',
     name: 'Neo — Certified Continual Learning Across Byzantine Spot Meshes',
     repo: 'neo',
@@ -170,6 +179,9 @@ export const researchRepos: ResearchRepo[] = [
   },
   {
     slug: 'abzu-substrate',
+    startedAt: '2026-11-29',
+    updatedAt: '2026-12-21',
+    dateNote: 'abzu repo git history (208 commits, Nov 29–Dec 21, 2026)',
     category: 'security',
     name: 'Abzu — Verifiable Distributed Operating Substrate',
     repo: 'abzu',
@@ -231,6 +243,9 @@ export const researchRepos: ResearchRepo[] = [
   },
   {
     slug: 'echelon-nullspace',
+    startedAt: '2026-11-29',
+    updatedAt: '2026-12-16',
+    dateNote: 'echelon_nullspace & patelshaan-lab commits (Nov 29–Dec 16, 2026)',
     category: 'evaluation',
     name: 'Null-Space Bi-Orthogonal Echelon',
     repo: 'patelshaan-lab',
@@ -321,6 +336,9 @@ python3 -m echelon_nullspace.fleet_orchestrator --merge-only`,
   },
   {
     slug: 'arc-membrane',
+    startedAt: '2026-11-21',
+    updatedAt: '2026-12-04',
+    dateNote: 'local arc_membrane files from Nov 21; git commits Nov 24–Dec 4, 2026',
     category: 'evaluation',
     name: 'ARC Membrane (Sovereign Self-Compiling Stack)',
     repo: 'patelshaan-lab',
@@ -382,6 +400,9 @@ delta_perp = delta_w - (delta_w @ Q) @ Q.T    # ||delta_perp @ Q|| ~ 1e-8`,
   },
   {
     slug: 'holdout-ledger',
+    startedAt: '2026-11-04',
+    updatedAt: '2026-12-08',
+    dateNote: 'holdout-ledger repo git history (Nov 4–Dec 8, 2026)',
     category: 'evaluation',
     name: 'Holdout Ledger',
     repo: 'holdout-ledger',
@@ -442,6 +463,9 @@ cert = ledger.certify(admitted_gain=0.217, verdict_bits=96, core_desc_bits=104)`
   },
   {
     slug: 'caduceus',
+    startedAt: '2026-10-15',
+    updatedAt: '2026-11-14',
+    dateNote: 'caduceus repo git history (134 commits, Oct 15–Nov 14, 2026)',
     category: 'evaluation',
     name: 'Caduceus',
     repo: 'caduceus',
@@ -490,6 +514,9 @@ cert = ledger.certify(admitted_gain=0.217, verdict_bits=96, core_desc_bits=104)`
   },
   {
     slug: 'hsi-lab',
+    startedAt: '2026-10-12',
+    updatedAt: '2026-12-08',
+    dateNote: 'hsi-lab repo git history (99 commits, Oct 12–Dec 8, 2026)',
     category: 'evaluation',
     name: 'HSI Lab',
     repo: 'hsi-lab',
@@ -538,6 +565,9 @@ cert = ledger.certify(admitted_gain=0.217, verdict_bits=96, core_desc_bits=104)`
   },
   {
     slug: 'playbox',
+    startedAt: '2026-10-28',
+    updatedAt: '2026-12-01',
+    dateNote: 'playbox repo git history (736 commits, Oct 28–Dec 1, 2026)',
     category: 'evaluation',
     name: 'Playbox',
     repo: 'playbox',
@@ -587,6 +617,9 @@ cert = ledger.certify(admitted_gain=0.217, verdict_bits=96, core_desc_bits=104)`
   },
   {
     slug: 'formasec',
+    startedAt: '2026-10-26',
+    updatedAt: '2026-11-30',
+    dateNote: 'formasec repo git history (66 commits, Oct 26–Nov 30, 2026)',
     category: 'security',
     name: 'FormaSec',
     repo: 'formasec',
@@ -640,6 +673,9 @@ cert = ledger.certify(admitted_gain=0.217, verdict_bits=96, core_desc_bits=104)`
   },
   {
     slug: 'security-alignment-os',
+    startedAt: '2026-09-06',
+    updatedAt: '2026-12-08',
+    dateNote: 'security-alignment-os repo git history (119 commits, Sep 6–Dec 8, 2026)',
     category: 'security',
     name: 'Security Alignment OS',
     repo: 'security-alignment-os-maintenance',
@@ -691,6 +727,9 @@ cert = ledger.certify(admitted_gain=0.217, verdict_bits=96, core_desc_bits=104)`
   },
   {
     slug: 'hyperintel',
+    startedAt: '2026-07-20',
+    updatedAt: '2026-11-25',
+    dateNote: 'HyperIntel repo git history (62 commits, Jul 20–Nov 25, 2026; precursor hyperAI Jul 10)',
     category: 'security',
     name: 'HyperIntel',
     repo: 'HyperIntel',
@@ -741,6 +780,9 @@ hyperintel-cli $f/evidence-v4.json $f/empty-trusted-keys.json
   },
   {
     slug: 'composed-zk-benchmark-os',
+    startedAt: '2026-06-08',
+    updatedAt: '2026-11-25',
+    dateNote: 'composed-zk-benchmark-os repo git history (1,502 commits, Jun 8–Nov 25, 2026)',
     category: 'security',
     name: 'Composed ZK Benchmark OS',
     repo: 'composed-zk-benchmark-os',
@@ -788,6 +830,9 @@ hyperintel-cli $f/evidence-v4.json $f/empty-trusted-keys.json
   },
   {
     slug: 'mech-interp-unified',
+    startedAt: '2026-11-02',
+    updatedAt: '2026-12-08',
+    dateNote: 'mech-interp-unified repo git history (60 commits, Nov 2–Dec 8, 2026)',
     category: 'interpretability',
     name: 'Mechanistic Interpretability Unified',
     repo: 'mech-interp-unified',
@@ -844,6 +889,9 @@ hyperintel-cli $f/evidence-v4.json $f/empty-trusted-keys.json
   },
   {
     slug: 'temporal-grid-safety',
+    startedAt: '2026-10-21',
+    updatedAt: '2026-12-19',
+    dateNote: 'temporal-grid-safety repo git history (73 commits, Oct 21–Dec 19, 2026)',
     category: 'interpretability',
     name: 'Temporal Grid Safety',
     repo: 'temporal-grid-safety',
@@ -892,6 +940,9 @@ hyperintel-cli $f/evidence-v4.json $f/empty-trusted-keys.json
   },
   {
     slug: 'theseus-lab',
+    startedAt: '2026-09-14',
+    updatedAt: '2026-11-15',
+    dateNote: 'theseus-lab repo git history (116 commits, Sep 14–Nov 15, 2026)',
     category: 'interpretability',
     name: 'Theseus Lab',
     repo: 'theseus-lab',
@@ -949,6 +1000,9 @@ hyperintel-cli $f/evidence-v4.json $f/empty-trusted-keys.json
   },
   {
     slug: 'aligned-holistic-continual-learning',
+    startedAt: '2026-09-07',
+    updatedAt: '2026-10-28',
+    dateNote: 'aligned-holistic-continual-learning repo git history (Sep 7–Oct 28, 2026)',
     category: 'interpretability',
     name: 'Aligned Holistic Continual Learning',
     repo: 'aligned-holistic-continual-learning',

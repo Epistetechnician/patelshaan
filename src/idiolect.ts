@@ -5,6 +5,8 @@ const copy = editorial.idiolect
 export const idiolect: FieldStrand = {
   slug: 'idiolect', kind: 'field', category: 'evaluation', name: 'Idiolect',
   status: 'Prose experiment', year: '2026',
+  startedAt: '2026-12-11', updatedAt: '2026-12-12',
+  dateNote: 'local idiolect-14b created Dec 11; evidence exported Dec 12, 2026',
   question: copy.question, headline: copy.finding, tagline: copy.question, notShown: copy.limit,
   threads: [], shelf: [], people: 'Shaan Patel',
   results: [

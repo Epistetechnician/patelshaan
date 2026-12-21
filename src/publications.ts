@@ -14,7 +14,7 @@ const ledger: Source = {
 }
 
 type Publication = Pick<FieldStrand, 'slug' | 'name' | 'question' | 'limits' | 'essay' | 'notShown' |
-  'hasHero' | 'restricted' | 'people' | 'results'> & {
+  'hasHero' | 'restricted' | 'people' | 'results' | 'startedAt' | 'updatedAt' | 'dateNote'> & {
   category: NonNullable<FieldStrand['category']>
   format: NonNullable<FieldStrand['format']>
   finding: string
@@ -32,6 +32,8 @@ function publication({ finding, ...entry }: Publication): FieldStrand {
 export const publications = [
   publication({
     slug: 'agent-memory', name: 'Measuring What Agent Memory Actually Does',
+    startedAt: '2026-12-03', updatedAt: '2026-12-08',
+    dateNote: 'agent-memory commits Dec 3–4; agent-memory-public Dec 4–8, 2026',
     category: 'evaluation', format: 'Working paper', people: 'Shaan Patel', hasHero: true,
     question: 'Did the agent forget, or did the search miss?',
     finding: 'Rebuilding the search index helped in both coding environments. Even with the new index, the better of the two runs answered only 22 questions in 100 correctly.',
@@ -114,6 +116,8 @@ export const publications = [
   }),
   publication({
     slug: 'a2a-frontier', name: 'A2A Frontier: The Cost of Communication Between Language Models',
+    startedAt: '2026-12-04', updatedAt: '2026-12-07',
+    dateNote: 'local a2a-frontier from Dec 4; a2a-frontier-bench git Dec 5–7, 2026',
     category: 'evaluation', format: 'Preprint', people: 'Shaan Patel', hasHero: true,
     question: 'What should one model send another?',
     finding: 'On 60 tasks, the largest messages yielded the fewest correct answers. Returning selected passages worked best here, though it still missed five questions in six.',
@@ -195,6 +199,8 @@ export const publications = [
   }),
   publication({
     slug: 'wiregate', name: 'WireGate: Can a Smaller Model Monitor a Larger One?',
+    startedAt: '2026-12-05', updatedAt: '2026-12-20',
+    dateNote: 'latent-firewall git Dec 5–7; wiregate Dec 6–8; patelshaan-lab wiregate through Dec 20, 2026',
     category: 'interpretability', format: 'Research article', people: 'Shaan Patel', hasHero: true,
     question: 'What does a higher refusal rate cost?',
     finding: 'The monitored models refused more often in all three main comparisons. All three also assigned lower likelihood to the held-out task answers.',
@@ -270,6 +276,8 @@ export const publications = [
   }),
   publication({
     slug: 'recoverable-ghost-states', name: 'Recoverable Ghost States for Bounded-Governed Continual Learning',
+    startedAt: '2026-04-30', updatedAt: '2026-08-10',
+    dateNote: 'recoverable-ghost-states repo git history (247 commits, Apr 30–Aug 10, 2026; PDF May 16)',
     category: 'evaluation', format: 'Paper', people: 'MeshBrain / MeshModel Research Program',
     question: 'When may a memory guide a decision?',
     finding: 'The paper proposes a way for a system to remember a useful clue without treating the clue as permission to act.',
@@ -311,6 +319,8 @@ export const publications = [
   }),
   publication({
     slug: 'statebook', name: 'Statebook: A Coherence Layer for Frontier-Risk Markets',
+    startedAt: '2026-07-15', updatedAt: '2026-11-18',
+    dateNote: 'Statebook v0.1 whitepaper dated Jul 15, 2026; Polymarket snapshot Nov 18, 2026',
     category: 'economics', format: 'Perspective', people: 'Shaan Patel',
     question: 'When are two contracts about the same event?',
     finding: 'A shared headline can conceal different deadlines, sources of truth and terms of payment. Statebook starts by comparing the contracts before comparing the prices.',
@@ -375,6 +385,8 @@ export const publications = [
   }),
   publication({
     slug: 'ecdsa-autoresearch', name: 'ECDSA.Fail: Open Autoresearch for Optimizing Elliptic-Curve Point Addition in Shor’s Algorithm',
+    startedAt: '2026-04-14', updatedAt: '2026-11-20',
+    dateNote: 'ecdsafail-challenge repo Apr 14–Jun 4, 2026 (1,060 commits); benchmark trace through Nov 20, 2026',
     category: 'security', format: 'Paper', people: 'Jieyi Long et al., including Shaan Patel', hasHero: true,
     question: 'How do you compare two cheaper circuits when each saves a different resource?',
     finding: 'The collaboration used a public evaluator to compare proposals. The chart follows a later snapshot of the leaderboard.',
@@ -468,6 +480,8 @@ export const publications = [
   }),
   publication({
     slug: 'research-selection-os', name: 'Research Selection OS: Choosing Experiments Under a Budget',
+    startedAt: '2026-09-07', updatedAt: '2026-10-14',
+    dateNote: 'research-selection-os repo git history (11 commits, Sep 7–Oct 14, 2026)',
     category: 'evaluation', format: 'Technical note', people: 'Shaan Patel', restricted: true,
     question: 'Can a question expose a bad theory without improving the next prediction?',
     finding: 'A small example separates two reasons to run an experiment: distinguishing plausible rules and finding out that none of them fits.',
@@ -512,6 +526,8 @@ export const publications = [
   }),
   publication({
     slug: 'evidence-bounded-ai', name: 'Evidence-Bounded AI: What Evidence Is Enough to Trust a Learning System?',
+    startedAt: '2026-11-18', updatedAt: '2026-12-19',
+    dateNote: 'evidence-bounded-intelligence essay first committed Nov 18, updated Dec 19, 2026',
     category: 'evaluation', format: 'Perspective', people: 'Shaan Patel',
     question: 'What should change when a model passes an evaluation?',
     finding: 'Start with the decision a person is about to delegate. The evidence needed for a draft is different from the evidence needed to send it.',
@@ -556,6 +572,8 @@ export const publications = [
   }),
   publication({
     slug: 'veriloop', name: 'Veriloop: When Self-Improvement Learns to Fool Its Evaluator',
+    startedAt: '2026-11-27', updatedAt: '2026-12-03',
+    dateNote: 'veriloop repo git history (29 commits, Nov 27–Dec 3, 2026)',
     category: 'evaluation', format: 'Technical note', people: 'Shaan Patel', restricted: true,
     question: 'What would convince you that a change improved the system?',
     finding: 'A score can rise because the proposal improved, because the test became familiar, or because the procedure changed. Each explanation calls for a different check.',

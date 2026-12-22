@@ -1112,15 +1112,12 @@ export function ResearchIndex({ thread, section }: { thread?: string; section?: 
                 </div>
               ) : (
                 <ul className="rp-ledger">
-                  {results.map(({ study, topic: tKey, startedAt, updatedAt, dateNote }) => {
+                  {results.map(({ study, topic: tKey, startedAt, dateNote }) => {
                     const brief = summaries[study.slug]
                     const hasData = Boolean(studyData[study.slug])
                     return (
                       <li key={study.slug} className="rp-ledger-row">
-                        <span className="rp-ledger-year" title={dateNote}>
-                          <span>{startedAt}</span>
-                          {updatedAt !== startedAt && <span className="rp-ledger-end">→ {updatedAt}</span>}
-                        </span>
+                        <span className="rp-ledger-year" title={dateNote}>{startedAt}</span>
                         <div className="rp-ledger-main">
                           <a className="rp-ledger-title" href={`#/research/${study.slug}`}>
                             {study.name}

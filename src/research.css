@@ -585,17 +585,10 @@ html.paper.light-mode .rp.site-modern {
   background: var(--gray-100);
 }
 .rp-ledger-year {
-  display: flex;
-  flex-direction: column;
-  gap: 0.08rem;
   font: 0.74rem/1.35 var(--font-mono);
   font-variant-numeric: tabular-nums;
   color: var(--color-link);
   white-space: nowrap;
-}
-.rp-ledger-end {
-  font-size: 0.68rem;
-  opacity: 0.65;
 }
 .rp-ledger-main {
   min-width: 0;

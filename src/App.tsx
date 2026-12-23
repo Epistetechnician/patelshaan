@@ -1387,7 +1387,7 @@ function App() {
                     >
                       Hugging Face
                     </a>
-                    : models{' '}
+                    : model{' '}
                     <a
                       href="https://huggingface.co/Episte/inkling2-mini-kernel-nullspace"
                       target="_blank"
@@ -1396,25 +1396,7 @@ function App() {
                     >
                       inkling2-mini-kernel-nullspace
                     </a>{' '}
-                    (746),{' '}
-                    <a
-                      href="https://huggingface.co/Episte/inkling2-mini-prose-modern-dpo"
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-link"
-                    >
-                      inkling2-mini-prose-modern-dpo
-                    </a>{' '}
-                    (80),{' '}
-                    <a
-                      href="https://huggingface.co/Episte/inkling2-mini-prose-dpo-inverse"
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-link"
-                    >
-                      inkling2-mini-prose-dpo-inverse
-                    </a>{' '}
-                    (71); datasets{' '}
+                    (746); dataset{' '}
                     <a
                       href="https://huggingface.co/datasets/Episte/a2a-frontier-benchmark"
                       target="_blank"
@@ -1423,34 +1405,7 @@ function App() {
                     >
                       a2a-frontier-benchmark
                     </a>{' '}
-                    (418),{' '}
-                    <a
-                      href="https://huggingface.co/datasets/Episte/inkling2-kernel-eval"
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-link"
-                    >
-                      inkling2-kernel-eval
-                    </a>{' '}
-                    (404),{' '}
-                    <a
-                      href="https://huggingface.co/datasets/Episte/inkling2-kernel-rlvr-data"
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-link"
-                    >
-                      inkling2-kernel-rlvr-data
-                    </a>{' '}
-                    (136),{' '}
-                    <a
-                      href="https://huggingface.co/datasets/Episte/agent-memory"
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-link"
-                    >
-                      agent-memory
-                    </a>{' '}
-                    (133).
+                    (418).
                   </p>
                 </div>
               </div>

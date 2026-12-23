@@ -12,11 +12,11 @@
     "generate:discovery": "node scripts/generate-discovery.mjs",
     "prebuild": "node scripts/generate-discovery.mjs",
     "build": "tsc -b && vite build",
-    "lint": "pnpm run verify:full",
+    "lint": "eslint . && tsc -b && node scripts/generate-discovery.mjs && vite build",
     "lint:fast": "eslint .",
     "test:focused": "tsc -b",
     "verify:contracts": "node scripts/generate-discovery.mjs && vite build",
-    "verify:full": "pnpm run lint:fast && pnpm run test:focused && pnpm run verify:contracts",
+    "verify:full": "eslint . && tsc -b && node scripts/generate-discovery.mjs && vite build",
     "preview": "vite preview"
   },
   "dependencies": {

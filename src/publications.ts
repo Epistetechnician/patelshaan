@@ -112,6 +112,8 @@ export const publications = [
       { label: 'Working paper', url: `${github}/agent-memory/blob/master/PAPER.md`, why: 'Sections 3 and 7 describe the comparisons. Section 6 explains why exact word overlap can miss a correct answer.' },
       { label: 'Code and harness', url: `${github}/agent-memory`, why: 'Build a search mirror and generate tasks locally.' },
       { label: 'Aggregate results', url: `${github}/agent-memory/tree/master/results`, why: 'Compare the summary in results-judge.json and the counts in results-cc.json.' },
+      { label: 'Hugging Face dataset', url: 'https://huggingface.co/datasets/Episte/agent-memory', why: 'Public dataset artifacts (133 downloads as of Dec 2026).' },
+      { label: 'HF collection', url: 'https://huggingface.co/collections/Episte/continual-learning-agent-memory-and-verifiable-compute-6b15d61bf9c14d0fe317e842', why: 'Continual Learning, Agent Memory & Verifiable Compute collection.' },
     ],
   }),
   publication({
@@ -194,6 +196,7 @@ export const publications = [
       { label: 'Preprint (PDF)', url: `${benchmark}/resolve/main/paper/a2a_frontier_preprint.pdf`, why: 'The Five-Axis Pareto Frontier of Agent-to-Agent Communication, December 2026.' },
       receipts,
       { label: 'Live benchmark', url: 'https://huggingface.co/spaces/Episte/a2a-frontier', why: 'Later submissions can differ from the December snapshot.' },
+      { label: 'HF collection', url: 'https://huggingface.co/collections/Episte/a2a-frontier-agent-to-agent-communication-benchmark-6b15d61b1966063404dd8bf2', why: 'A2A Frontier — Agent-to-Agent Communication Benchmark collection.' },
       { label: 'WireGate', url: '#/research/wiregate', why: 'A separate evaluation of monitoring during training.' },
     ],
   }),

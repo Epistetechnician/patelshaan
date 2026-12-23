@@ -41,34 +41,6 @@ function launchPi5Verify(target: string) {
 
 const PROOFS: ProofEntry[] = [
   {
-    id: 'platos-key',
-    tab: 'Plato’s Key',
-    domain: 'Four 7B–8B families · Representation geometry',
-    title: 'Mapping refusal, honesty and sycophancy across four model families',
-    metric: '100 edits · 0.0 QR leak',
-    metricLabel: 'MMLU +2pp, GSM8K +8pp, TruthfulQA −2pp',
-    interactiveId: 'platos-key-orbital',
-    film: {
-      title: 'How a map fitted to one behavior differs from a map fitted to facts',
-      src: '/viz-media/platos-key-subspaces-3d.mp4',
-      caption:
-        'Schematic, not measured angles. Each frame represents one model. Fitting a rotation to 30 examples of one behavior improves the match for that behavior. The study reports the individual comparisons.',
-      scriptPath: 'viz/manimgx/platos_key_subspaces_3d.py',
-    },
-    prose:
-      'A map trained on facts transferred refusal poorly. With behavioral examples, refusal matched more closely among Qwen, Llama and Mistral than it did between Qwen and OLMo. A separate test of 100 edits found 56.6× lower replay KL with QR protection than without it. TruthfulQA still fell two percentage points.',
-    ceiling:
-      'Single-turn probes in four 7B–8B families and expanded benchmark subsets of 50–200 items. These tests do not establish general safety.',
-    monographHref: '#/research/platos-key',
-    monographLabel: 'Read Plato’s Key →',
-    secondaryHref: '/publications/platos-key-paper.pdf',
-    secondaryLabel: 'Preprint PDF ↗',
-    wikiId: 'platos-key',
-    wikiLabel: 'Plato’s Key',
-    dispatchAliases: ['platos-key', 'platos-key-subspaces-3d'],
-    verifyTarget: 'platos-key',
-  },
-  {
     id: 'arc-membrane',
     tab: 'ARC Membrane',
     domain: 'Two-Domain Orthogonal Null-Space Projection · Qwen3-30B-A3B',
@@ -148,6 +120,34 @@ const PROOFS: ProofEntry[] = [
     wikiLabel: 'Playbox & PQAI',
     dispatchAliases: ['ecdsa-fail', 'maverick-lpn-delegation', 'zk-mutation-lattice', 'pqai'],
     includeEcdsaGraph: true,
+  },
+  {
+    id: 'platos-key',
+    tab: 'Plato’s Key',
+    domain: 'Four 7B–8B families · Representation geometry',
+    title: 'Mapping refusal, honesty and sycophancy across four model families',
+    metric: '100 edits · 0.0 QR leak',
+    metricLabel: 'MMLU +2pp, GSM8K +8pp, TruthfulQA −2pp',
+    interactiveId: 'platos-key-orbital',
+    film: {
+      title: 'How a map fitted to one behavior differs from a map fitted to facts',
+      src: '/viz-media/platos-key-subspaces-3d.mp4',
+      caption:
+        'Schematic, not measured angles. Each frame represents one model. Fitting a rotation to 30 examples of one behavior improves the match for that behavior. The study reports the individual comparisons.',
+      scriptPath: 'viz/manimgx/platos_key_subspaces_3d.py',
+    },
+    prose:
+      'A map trained on facts transferred refusal poorly. With behavioral examples, refusal matched more closely among Qwen, Llama and Mistral than it did between Qwen and OLMo. A separate test of 100 edits found 56.6× lower replay KL with QR protection than without it. TruthfulQA still fell two percentage points.',
+    ceiling:
+      'Single-turn probes in four 7B–8B families and expanded benchmark subsets of 50–200 items. These tests do not establish general safety.',
+    monographHref: '#/research/platos-key',
+    monographLabel: 'Read Plato’s Key →',
+    secondaryHref: '/publications/platos-key-paper.pdf',
+    secondaryLabel: 'Preprint PDF ↗',
+    wikiId: 'platos-key',
+    wikiLabel: 'Plato’s Key',
+    dispatchAliases: ['platos-key', 'platos-key-subspaces-3d'],
+    verifyTarget: 'platos-key',
   },
   {
     id: 'psychohistory-nulls',

@@ -2,7 +2,7 @@
 
 [![Live Site](https://img.shields.io/badge/live-shaan4d.xyz-black)](https://shaan4d.xyz)
 [![Terminal CV](https://img.shields.io/badge/terminal%20CV-spatel--cv-orange)](https://github.com/Epistetechnician/spatel-cv)
-[![Deploy Pages](https://github.com/Epistetechnician/patelshaan/actions/workflows/deploy-pages.yml/badge.svg)](https://github.com/Epistetechnician/patelshaan/actions/workflows/deploy-pages.yml)
+[![Deploy](https://github.com/Epistetechnician/patelshaan/actions/workflows/deploy.yml/badge.svg)](https://github.com/Epistetechnician/patelshaan/actions/workflows/deploy.yml)
 
 Personal site and interactive research monograph for **Shaan Patel**, built with React, TypeScript, Vite, and KaTeX.
 
@@ -65,4 +65,4 @@ pnpm run preview       # preview production dist/ bundle
 
 ## Deployment
 
-Pushes to `main` build `dist/` and deploy automatically to GitHub Pages (`https://shaan4d.xyz`) via [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml).
+Pushes to `main` build `dist/` and deploy automatically to Cloudflare Workers (`https://shaan4d.xyz`) via [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml). Deploys need the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets.

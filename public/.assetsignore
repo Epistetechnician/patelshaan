@@ -1,0 +1,5 @@
+# Over Cloudflare's 25 MiB per-file limit and unused by the site
+/interstellarblackhole-20s-4k.mp4
+/loomhalo.mp4
+# GitHub Pages only
+/CNAME

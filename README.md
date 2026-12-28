@@ -66,3 +66,5 @@ pnpm run preview       # preview production dist/ bundle
 ## Deployment
 
 Pushes to `main` build `dist/` and deploy automatically to Cloudflare Workers (`https://shaan4d.xyz`) via [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml). Deploys need the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets.
+
+Pull requests from branches in this repository deploy to staging at `https://preview.shaan4d.xyz`. It is shared, so it shows whichever pull request deployed last.

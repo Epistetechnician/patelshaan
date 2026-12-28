@@ -8,5 +8,11 @@
   "routes": [
     { "pattern": "shaan4d.xyz/*", "zone_name": "shaan4d.xyz" },
     { "pattern": "www.shaan4d.xyz/*", "zone_name": "shaan4d.xyz" }
-  ]
+  ],
+  "env": {
+    "staging": {
+      "name": "shaan4d-staging",
+      "routes": [{ "pattern": "preview.shaan4d.xyz", "custom_domain": true }]
+    }
+  }
 }
